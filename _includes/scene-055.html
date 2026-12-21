@@ -1,0 +1,901 @@
+{% raw %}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';
+// Four relaxation times approximate the response of dust at different
+// depths. Angular slip is bounded in the gas, free in the stellar halo.
+// Positive screen winding is clockwise. Lock both the radial travel and
+// the angular wake at launch, even while a new pivot is being fitted.
+const storm={launch:-20,returnAt:-20,correction:-20,rebound:-20,sign:1,turn:1,arc:0,boost:0,fresh:true,began:-20,sense:0,impulse:0,straight:false,span:165,shell:[0,0,0,0]};
+const blueInterval=2*TAU;
+const tide={
+ near:0,outer:0,middle:0,core:0, spin:0,lag:0,shear:0,spray:0,sweep:0,brush:[0,0,0,0],
+ torque:0,travel:0,drive:0,heat:0,visit:-20,charge:0,pressure:0,depth:0,dive:0,bank:0,gazeX:0,gazeY:0,lookX:0,lookY:0,gate:1,
+ last:-10,wave:0,brushX:0,brushY:0,strokeX:0,strokeY:0,vx:0,vy:0,whirl:0,flare:0,lock:-10,
+ frame:[0,0,0,0],flow:[0,0,0,0],velocity:[0,0,0,0],wake:[0,0,0,0]
+};
+function stopDisc(){
+ centreEye();tide.torque=tide.travel=tide.strokeX=tide.strokeY=0;storm.arc=storm.sense=storm.impulse=0
+}
+const whaleDuration=10.8,whaleReturn=whaleDuration-1.48;
+function whaleShade(t){
+ const age=t-tide.visit;
+ return smooth(age/.92)*(1-smooth((age-9.83)/(whaleDuration-9.83)))*tide.gate
+}
+function whaleCamera(t){
+ const age=t-tide.visit;
+ // Ease out of the interactive lens. The camera can start tracking back
+ // toward the disc while the last, distant wake is still visible.
+ return smooth(age/1.42)*(1-smooth((age-whaleReturn)/(whaleDuration-whaleReturn)))*tide.gate
+}
+function leaveDisc(){
+ for(const key of ['near','outer','middle','core','strokeX','strokeY','vx','vy','lag','shear','drive','heat','charge','pressure','depth','dive','bank','gazeX','gazeY','lookX','lookY','whirl','flare','spray','sweep'])tide[key]=0;
+ Object.assign(storm,{launch:-20,returnAt:-20,correction:-20,rebound:-20,boost:0,fresh:true});
+ stopDisc();tide.visit=-20;tide.gate=1;tide.last=-10;tide.spin%=TAU;
+ if(field.star)field.time=-10;discTaps.length=0;
+ setTide(1)
+}
+function shiftEye(x,y){
+ tide.gazeX=2*clamp(x/W)-1;
+ tide.gazeY=2*clamp(y/H)-1
+}
+canvas.addEventListener('pointermove',e=>{
+ if(!reduced&&visibleMode===2&&!journey&&!guide&&e.pointerType==='mouse'&&!e.buttons){tide.eyeDrag=false;shiftEye(e.clientX,e.clientY)}
+},{passive:true});
+function centreEye(){tide.gazeX=tide.gazeY=0;tide.eyeDrag=false}
+for(const action of ['pointerleave','pointercancel','pointerup'])canvas.addEventListener(action,centreEye);
+window.addEventListener('blur',centreEye);
+// A hand may draw around the viewport or a small patch of a spiral,
+// especially after the camera dives. Recover the pivot from a short
+// curved stroke. Straight swipes keep their horizontal control.
+function fitDiscOrbit(hand,x,y){
+ if(hand.fitted)return;
+ const run=hand.samples ??= [[hand.x,hand.y]];
+ const [lx,ly]=run[run.length-1],step=Math.hypot(x-lx,y-ly);
+ if(step<17*unit)return;
+ // Keep a single distant sample from moving the centre of the whole
+ // orbit. It can still add momentum, just like a fast straight swipe.
+ if(run.length>=4&&step>Math.max(112*unit,4*hand.bounds.path/(run.length-1)))return;
+ run.push([x,y]);
+ if(run.length>88){hand.fitted=true;hand.samples=null;return}
+ const box=hand.bounds ??= {left:hand.x,right:hand.x,top:hand.y,bottom:hand.y,path:0};
+ box.left=Math.min(x,box.left);box.right=Math.max(x,box.right);
+ box.top=Math.min(y,box.top);box.bottom=Math.max(y,box.bottom);box.path+=step;
+ if(run.length<4)return;
+ const [ax,ay]=run[0],[bx,by]=run[run.length>>1];
+ const u=bx-ax,v=by-ay,s=x-ax,t=y-ay;
+ const det=u*t-v*s;
+ let px,py;
+ if(!hand.curve){
+  const ab=u*u+v*v,ac=s*s+t*t,bc=(s-u)**2+(t-v)**2;
+  // Read the handedness before we know the centre. A few pixels of
+  // sagitta on a long chord distinguish a real bend from hand jitter.
+  if(ac>(101*unit)**2&&Math.abs(det)<.042*Math.sqrt(ab*bc)
+   &&run.every(([a,b])=>Math.abs((a-ax)*t-(b-ay)*s)<Math.max(1.36,1.62*unit)*Math.sqrt(ac)))hand.straight=true;
+  if(!hand.sense&&ac>=ab&&ac>=bc&&Math.abs(det)>.368*Math.sqrt(ab*bc)
+   &&Math.abs(det)>Math.sqrt(ac)*Math.max(3.5,5.8*unit))hand.sense=Math.sign(det);
+  if(ac<ab||ac<bc||Math.abs(det)<.57*Math.sqrt(ab*bc))return;
+  const dx=(ab*t-ac*v)/(2*det),dy=(u*ac-s*ab)/(2*det),r=Math.hypot(dx,dy);
+  if(r<22*unit||r>410*unit)return;
+  px=ax+dx;py=ay+dy;
+  if(run.some(([a,b])=>Math.abs(Math.hypot(a-px,b-py)-r)>r*.20))return;
+  hand.curve=Math.sign(det);
+  if(hand.orbit&&Math.hypot(cx+unit*hand.pivotX-px,cy+unit*hand.pivotY-py)<.48*r)return;
+ }else{
+  // The centre of curvature of a flat oval can be outside it. Fit its
+  // bounds again at the far side and near the end of the first turn.
+  const diagonal=Math.hypot(box.right-box.left,box.bottom-box.top);
+  if(box.path<(hand.refined?1.99:1.29)*diagonal)return;
+  const reversed=hand.curve*det<0;
+  if(hand.refined||reversed){hand.fitted=true;hand.samples=null}
+  if(reversed)return;
+  hand.refined=true;
+  px=(box.left+box.right)*.5;py=(box.top+box.bottom)*.5
+ }
+ hand.pivotX=(px-cx)/unit;hand.pivotY=(py-cy)/unit;
+ hand.orbit=true;
+ if(hand.firstTurn&&clock-hand.began<1.84&&storm.returnAt<hand.began){
+  if(!hand.refined)storm.correction=clock;
+  // Re-evaluate the first turn about the corrected centre. dragDisc
+  // adds the current segment, so stop at the preceding sample.
+  const a=hand.x-px,b=hand.y-py,c=hand.lastX-px,d=hand.lastY-py;
+  const arc=Math.atan2(a*d-b*c,a*c+b*d);
+  storm.arc=hand.refined&&hand.curve*arc<0?arc+hand.curve*TAU:arc
+ }
+}
+function dragDisc(x,y,hand=pointer){
+ if(!reduced){tide.eyeDrag=true;shiftEye(x,y)}
+ const dx=x-hand.lastX,dy=y-hand.lastY;
+ if(!hand.trail){
+  hand.trail=true;
+  hand.began=clock;hand.firstTurn=clock-tide.last>.32;
+  storm.began=clock;storm.impulse=0;
+  hand.pivotX=tide.frame[0];hand.pivotY=tide.frame[1]-4;
+  // On a wide display a turn around the screen can start near the
+  // displaced nucleus. Give the first arc a plausible centre there.
+  if(hand.firstTurn&&!portrait&&!guide){
+   const px=hand.x-W*.5,py=hand.y-H*.5,span=Math.hypot(px,py);
+   const off=Math.hypot(hand.x-cx-hand.pivotX*unit,hand.y-cy-hand.pivotY*unit);
+   if(off<102*unit&&span>off*1.43&&Math.abs(px*dy-py*dx)>.81*span*Math.hypot(dx,dy)){
+    hand.pivotX=(W*.5-cx)/unit;hand.pivotY=(H*.5-cy)/unit
+   }
+  }
+  if(clock-tide.last>.22){
+   tide.brush[0]=(hand.x-cx)/unit;tide.brush[1]=(hand.y-cy)/unit
+  }
+ }
+ fitDiscOrbit(hand,x,y);
+ storm.sense=hand.curve||hand.sense||0;storm.straight=!!hand.straight;
+ hand.lastX=x;hand.lastY=y;
+ const px=(x-.5*dx-cx)/unit,py=(y-.5*dy-cy)/unit;
+ const u=px-hand.pivotX,v=py-hand.pivotY;
+ const d=Math.hypot(u,v),tangent=(u*dy-v*dx)/Math.max(1,d);
+ // Orbit with a circular gesture, or sweep horizontally through the centre.
+ const radius=Math.max(94,Math.min(192,Math.min(W,H)/unit*.39));
+ // Anchor cross-screen grabs to the near edge. A stroke beginning on
+ // the rim keeps its orbital direction even when it crosses the centre.
+ if(hand.orbit===undefined && dx*dx+dy*dy>0){
+  const off=Math.hypot((hand.x-cx)/unit-hand.pivotX,(hand.y-cy)/unit-hand.pivotY);
+  hand.orbit=off>36&&Math.abs(tangent)>.42*Math.hypot(dx,dy)
+ }
+ const arc=hand.orbit?tangent:-dx;
+ // Count path length before temporal smoothing. Event coalescing no longer
+ // starves fast swipes or short bursts on a lower refresh display.
+ if(!reduced)tide.charge=Math.min(1,tide.charge+.23*Math.min(1.8,Math.hypot(dx,dy)/(unit*radius)));
+ const signed=arc/(unit*radius);
+ // Integrate signed angle about the point grabbed, before smoothing or
+ // limiting the torque. A full turn counts equally at any radius and Hz.
+ // Straight swipes through the core have no winding number.
+ if(!reduced&&hand.orbit&&d>28){
+  const cross=(u*dy-v*dx)/unit,dot=d*d-(dx*dx+dy*dy)/(4*unit*unit);
+  storm.arc+=Math.atan2(cross,dot)
+ }
+ if(signed*tide.torque<0)tide.torque*=.14;
+ tide.torque=Math.max(-.36,Math.min(.36,tide.torque+signed));
+ tide.travel=Math.min(.48,tide.travel+Math.hypot(dx,dy)/(unit*radius));
+ tide.strokeX+=dx/unit;tide.strokeY+=dy/unit;
+ tide.brushX=px;tide.brushY=py;tide.last=clock
+}
+function advanceDisc(t,dt){
+ const f=tide;
+ const h=Math.min(.068,Math.max(0,dt));
+ if(!h)return;
+ const ease=tau=>1-Math.exp(-h/tau);
+ const k=ease(.044),speed=f.torque*k/h;
+ const traction=Math.tanh(speed*.31),effort=Math.tanh(f.travel*k/(h*2.88));
+ f.torque*=1-k;f.travel*=1-k;
+ const limit=reduced?.24:1;
+ const pull=limit*effort/Math.max(.05,Math.hypot(f.strokeX,f.strokeY));
+ const drag=ease(effort>.044?.059:.182);
+ f.vx+=(f.strokeX*pull-f.vx)*drag;f.vy+=(f.strokeY*pull-f.vy)*drag;
+ f.strokeX*=1-k;f.strokeY*=1-k;
+ f.brush[0]+=(f.brushX-f.brush[0])*ease(.081);
+ f.brush[1]+=(f.brushY-f.brush[1])*ease(.081);
+ f.drive+=(traction*limit-f.drive)*ease(.036);
+ f.heat+=(effort*limit-f.heat)*ease(effort>f.heat?.057:.24);
+ f.near+=(f.drive*3.78-f.near)*ease(effort>.035?.061:.255);
+ f.outer+=(f.drive*2.57-f.outer)*ease(effort>.035?.136:.54);
+ f.middle+=(f.drive*1.48-f.middle)*ease(effort>.035?.285:.86);
+ f.core+=(f.drive*.57-f.core)*ease(.69);
+ f.spin+=f.middle*h;
+ f.sweep+=f.near*h;
+ f.spray+=(f.outer-f.middle)*h;
+ f.lag+=(f.middle-f.core-f.lag*1.19)*h;
+ f.shear+=(f.outer-f.middle-f.shear*1.75)*h;
+ f.whirl+=(f.drive-f.whirl)*ease(.114);
+ f.wave+=h*(1.4+f.heat*2.1);
+ // A flick produces a wake. Staying in motion builds radial pressure.
+ if(effort>.025)f.charge=Math.min(reduced?.12:1,f.charge+effort*h*(reduced?.83:.49)*limit);
+ if(t-f.last>(reduced?.46:1.10)&&t-f.visit>3.64&&!(pointer?.since&&!pointer.moved&&!pointer.fired))f.charge*=Math.exp(-h/(reduced?.33:2.30));
+ f.pressure+=(smooth((f.charge-.065)/.91)-f.pressure)*ease(.197);
+ f.depth+=(f.pressure-f.depth)*ease(.21);
+ if(reduced||journey||guide||(!pointer&&f.eyeDrag&&t-f.last>.22))centreEye();
+ const easeEye=ease(pointer ? .209 : .236);
+ const xEye=(f.gazeX-f.lookX)*easeEye,yEye=(f.gazeY-f.lookY)*easeEye;
+ f.lookX+=xEye;f.lookY+=yEye;
+ if(Math.abs(xEye)+Math.abs(yEye)>.00012)lastAirFrame=-10;
+ const rush=reduced?0:clamp(.61*f.heat+.14*Math.abs(f.near));
+ f.dive+=(rush-f.dive)*ease(rush>f.dive?.14:.43);
+ f.bank+=((reduced?0:.53*f.vy+.47*f.whirl)-f.bank)*ease(.32);
+ if(f.depth<.0002&&f.charge<.001)f.depth=0;
+ const z=storm;
+ if(t-f.last>.29&&effort<.19){z.fresh=true;z.arc=z.impulse=0}
+ if(!journey&&!reduced){
+  // A reversal owns the next beat. Start counting the new direction
+  // from the rebound, without stacking another front on the red one.
+  // A narrow orbit has less linear momentum. Relax the threshold only
+  // when the hand is actively pushing against an established winding.
+  const opposed=f.drive*z.arc<-1.08&&!z.fresh&&t-f.last<.12;
+  const slip=Math.min(f.drive*f.outer,f.drive*f.middle*1.9);
+  if(!z.fresh&&t-z.correction>.26&&Math.abs(f.drive)>(opposed ? .28 : .38)&&slip<(opposed ? -.044 : -.14)&&t-z.returnAt>1.85){
+   z.turn=Math.sign(f.drive);z.returnAt=t;z.rebound=t+.64;z.fresh=false;z.arc=0
+  }else if(z.rebound>0&&t>=z.rebound){
+   z.launch=t;z.sign=z.turn;z.rebound=-20;z.arc=0
+  }else if(t-z.launch>.63&&t-z.returnAt>1.27){
+   if(z.fresh&&effort>.67)z.impulse=Math.sign(traction);
+   const read=z.sense||guide||z.straight||t-z.began>.294||t-f.last>Math.max(.048,1.25*h);
+   const dir=(z.fresh&&z.sense)||Math.sign(traction)||z.impulse||1;
+   const repeat=z.arc*dir>=blueInterval-.001&&t-f.last<.092;
+   // A small but steady orbit may never reach the linear flick speed.
+   const orbit=z.arc*dir>1.21&&effort>.294&&t-f.last<.09;
+   if((z.fresh&&read&&(z.impulse||orbit)&&t-z.launch>1.13)||repeat){
+    z.sign=dir;z.launch=t;z.fresh=false;
+    z.arc=dir*Math.min(repeat?Math.PI:1.94,Math.max(0,z.arc*dir-(repeat?blueInterval:0)))
+   }
+  }
+ }
+ // When two turns take less than the usual wave lifetime, let the front
+ // complete its trip earlier without changing direction on release.
+ const age=t-z.launch;
+ if(age===0){z.boost=0;z.span=170-42*f.depth}
+ else if(age<1.04){
+  const lead=1.04*clamp(z.sign*z.arc/blueInterval)-age;
+  z.boost+=Math.min(.82*h,Math.max(0,lead-z.boost))
+ }
+ const impact=t-z.returnAt;
+ if(!reduced&&!journey&&music&&ac.state==='running'&&(z.launch===t||z.returnAt===t)){
+  const reversal=z.returnAt===t;
+  shockSound(reversal,f.drive)
+ }
+ f.flare=reduced?0:smooth(impact/.2)*(1-smooth((impact-.44)/.79));
+ setTide(1);
+ while(discTaps.length&&t-discTaps[0].time>=.9)discTaps.shift();
+ if(discTaps.length){
+  const flat=galaxyFrame(t);
+  for(const p of discTaps)if(p.radius<225){
+   [p.x,p.y]=starPosition(p.radius,flat[0]+p.phi+.118*Math.sin(t*.23+p.radius*.012),0,flat)
+  }
+ }
+}
+function setTide(gate){
+ const f=tide;
+ f.gate=gate;
+ const far=whaleCamera(clock);
+ const d=(f.depth+.56*(1-f.depth)*f.dive)*gate*(1-far);
+ const z=storm,out=clock-z.launch+z.boost,back=clock-z.returnAt;
+ const aperture=(reduced?0:gate)*(1-.93*whaleShade(clock));
+ // The blue shell has two polarities. Keep a fixed starting radius
+ // for this particular dive so camera motion cannot reverse its path.
+ const inward=z.sign<0,u=clamp(out/1.04);
+ const fade=inward?smooth((out-.773)/.267):smooth((out-.52)/.52);
+ const yieldToRed=z.returnAt>z.launch?1-smooth((back-.049)/.244):1;
+ z.shell[0]=inward?6+z.span*(1-u)*(1-.17*u):11+188*u;
+ z.shell[1]=z.sign*aperture*smooth(out/.116)*(1-fade)*yieldToRed;
+ z.shell[2]=171-162*clamp(back/.74);
+ z.shell[3]=z.turn*aperture*smooth(back/.12)*(1-smooth((back-.52)/.22));
+ // Arc around a distant nucleus. The near field is free to cross the frame.
+ // In landscape let the disc cross the space vacated by the title.
+ const x=((portrait?.366:.541)*W-cx+W*.056*f.bank)*d/unit-W*.011*gate*f.lookX*(1-far)/unit;
+ const y=((portrait?.471:.447)*H-cy-H*.020*f.bank)*d/unit-H*.008*gate*f.lookY*(1-far)/unit;
+ const shot=f.shot=far>0?whaleShot(clock-f.visit):null;
+ const dx=shot?(shot.sx-cx)/unit:0,dy=shot?(shot.sy-cy)/unit+4:0;
+ f.frame=[x+dx*far,y+dy*far,d*.789+gate*.065*f.heat*(1-far),d];
+ f.flow=[f.lag,f.shear,f.spray,gate*(f.heat+.36*f.flare)];
+ f.velocity=[f.core,f.middle,f.outer,f.near];
+ f.wake=[f.brush[0],f.brush[1],gate*f.whirl*(1-far),f.wave];
+ f.brush[2]=gate*f.vx;f.brush[3]=gate*f.vy
+}
+// A single short, damped recoil on each pressure front. The far sky
+// lags behind the disc. Keep the title, controls and pointer steady.
+function tideKick(t){
+ const s=storm,out=t-s.launch,back=t-s.returnAt;
+ const strength=reduced?0:1-whaleShade(t);
+ function recoil(age,hz){
+  if(age<0||age>.52)return 0;
+  return strength*Math.exp(-8.8*age)*Math.sin(age*hz)*(1-smooth((age-.32)/.20))
+ }
+ const pull=s.sign<0&&s.returnAt<s.launch;
+ const launch=pull?.56:1,arrive=pull?recoil(out+s.boost-.831,23):0;
+ const across=launch*s.sign*recoil(out,42)+s.turn*.74*recoil(back,42)-.28*arrive;
+ const vertical=launch*recoil(out,33)-.69*recoil(back,33)+.34*arrive;
+ const push=(pull?-.54:1)*recoil(out,18)-.55*recoil(back,18)+.83*arrive;
+ const gain=Math.min(1.22,unit);
+ camera.x=-4.2*gain*across;
+ camera.y=3.5*gain*vertical;
+ camera.z=1+.047*push;
+ camera.roll=.0072*across;
+ camera.sky[0]=camera.x/unit/990;camera.sky[1]=camera.y/unit/990;
+ camera.sky[2]=1+.007*push;camera.sky[3]=.0014*across;
+ const view=tide.shot;
+ if(view){
+  const far=whaleCamera(t),plane=12.7+view.eyeZ;
+  const pan=far*view.focal*view.size/(plane*480*unit);
+  camera.sky[0]-=pan*view.eyeX;
+  camera.sky[1]-=pan*view.eyeY;
+  camera.sky[2]+=far*(15.1/plane-1);
+  camera.sky[3]+=far*.028*Math.sin((t-tide.visit)*.81)
+ }
+}
+function galaxyFrame(t,yaw=angle){
+ if(rewind&&rewind.source===2)yaw=rewind.originAngle-rewind.stamp*.045;
+ const d=tide.frame[3],v=t*.071;
+ const look=(reduced?0:tide.gate)*(1-.63*d);
+ const drive=d*d*tide.dive*(1-whaleShade(t));
+ const tilt=-.153*drive+mix(.582+.069*Math.sin(yaw+v),.541+.035*Math.sin(v+yaw),d)+.073*tide.bank*d-.096*look*tide.lookY;
+ const base=Math.min(1.78,W*(portrait?.619:.689)/(210*unit),H*.467/(210*unit));
+ const roll=mix(-(portrait?.604:.487)+.038*Math.sin(.8*yaw+v),portrait?-.501:-.396,d)+.094*tide.bank*d+.041*look*tide.lookX;
+ const shot=tide.shot,far=shot?whaleCamera(t):0;
+ const scale=mix(base*(1+.391*d+.25*drive),shot?shot.diameter*shot.size/(367*unit):base,far);
+ return [t*.085+yaw*.60+1.16+tide.spin+.148*look*tide.lookX,mix(tilt,shot?.tilt??tilt,far),scale,mix(roll-.052*drive,shot?.rollDisc??roll,far)]
+}
+// Lens curvature multiplies orbital depth at the midplane. Above and
+// below it, altitude also contributes to line-of-sight distance.
+function eyeDepth(){return .001+.00092*tide.frame[3]}
+function armPitch(r){return 2.73*Math.log(1+r/31)}
+function radialScale(r){return 1+tide.frame[2]*(.25+.00525*r)}
+function twist(r){
+ const q=storm.shell;
+ const warp=q[1]*(1-smooth(Math.abs(r-q[0])/37))+q[3]*(1-smooth(Math.abs(r-q[2])/37));
+ return warp*.128+tide.shear*smooth((r-53)/129)-tide.lag*(1-smooth((r-6)/83))}
+function reverseDisc(x,y,flat){
+ const [,s,k,r]=flat,c=Math.cos(r),b=Math.sin(r);
+ const [wx,wy,w]=tide.wake;
+ if(w){
+  const u=x-wx,v=y-wy,a=-.21*w*Math.exp(-(u*u+v*v)/4880);
+  x=wx+Math.cos(a)*u-Math.sin(a)*v;y=wy+Math.sin(a)*u+Math.cos(a)*v
+ }
+ x-=tide.frame[0];y+=4-tide.frame[1];
+ const u=(x*c+y*b)/k,v=(-x*b+y*c)/k;
+ const R=Math.hypot(u,v/s)/Math.max(.21,1+eyeDepth()*v/s);
+ const e=tide.frame[2],j=1+e*.25;
+ const radius=2*R/(j+Math.sqrt(j*j+4*.00525*e*R));
+ return [radius,Math.atan2(v/s,u)-twist(radius)]
+}
+function discRadius(x,y,flat){return reverseDisc(x,y,flat)[0]}
+function starPosition(r,az,z,flat){
+ const [,s,k,rot]=flat,c=Math.cos(rot),b=Math.sin(rot);
+ az+=twist(r);r*=radialScale(r);
+ const lift=z*(1+.97*tide.frame[2]),vertical=Math.sqrt(1-s*s),x=r*Math.cos(az),depth=r*Math.sin(az),y=depth*s+vertical*lift,m=k/Math.max(.14,1-eyeDepth()*(depth-lift*s/vertical));
+ const X=(c*x-b*y)*m+tide.frame[0],Y=(b*x+c*y)*m-4+tide.frame[1];
+ const [wx,wy,w]=tide.wake;
+ if(!w)return [X,Y];
+ const u=X-wx,v=Y-wy,a=.21*w*Math.exp(-(u*u+v*v)/4880);
+ return [wx+Math.cos(a)*u-Math.sin(a)*v,wy+Math.sin(a)*u+Math.cos(a)*v]
+}
+// The observer grazes the closest part of a broad orbit. A positive
+// rotation moves left across the near limb and right across the far limb.
+// Sample the shutter in angular space so the streak bows with the orbit.
+function nearTrail(ctx,x,y,mx,my,tx,ty,r,tint,alpha){
+ const len=Math.hypot(x-tx,y-ty);
+ if(len<.6||alpha<.012)return;
+ const ax=(ty-y)/len,ay=(x-tx)/len;
+ const qx=2*mx-.5*(x+tx),qy=2*my-.5*(y+ty);
+ const ink=ctx.createLinearGradient(x,y,tx,ty);
+ ink.addColorStop(0,'#fffefa');ink.addColorStop(.26,tint+'b3');ink.addColorStop(1,tint+'00');
+ ctx.fillStyle=ink;
+ function filament(width,gain){
+  const nx=width*r*ax,ny=width*r*ay;
+  ctx.beginPath();ctx.moveTo(x+nx,y+ny);
+  ctx.quadraticCurveTo(qx+.73*nx,qy+.73*ny,tx,ty);
+  ctx.quadraticCurveTo(qx-.73*nx,qy-.73*ny,x-nx,y-ny);
+  ctx.quadraticCurveTo(x+1.8*ny,y-1.8*nx,x+nx,y+ny);
+  ctx.globalAlpha=clamp(alpha*gain);ctx.fill()
+ }
+ if(r>1.4){filament(3.38,.074);filament(1.42,.22)}
+ filament(r>1.4?.40:.87,1)
+}
+// A sparse drift of backlit particles crosses the silhouette as the whale
+// passes. The most out-of-focus beads pass at the edge of the field.
+function visitorDust(ctx,age,strength){
+ const view=tide.shot;
+ if(!view)return;
+ const scale=view.size;
+ // A sparse foreground plane passes between the camera and the
+ // shoulder. Faster grains sit nearer the track than the diffuse sky.
+ const wrap=v=>v-Math.floor(v);
+ for(let i=0;i<(economy?46:86);i++){
+  const m=motes[256+i],z=m.s*m.s,sign=i%2?1:-1;
+  const plane=.21+1.29*z;
+  const lens=view.focal/(view.eyeZ-plane);
+  const shiftX=-view.eyeX*lens,shiftY=-view.eyeY*lens;
+  const spread=.74+.72*z;
+  const dx=scale*(shiftX*spread-.006*age+.039*Math.sin(i+age*.41));
+  const dy=scale*(shiftY*spread-.016*age+.025*Math.cos(i+age*.57));
+  const x=(W+112)*wrap(m.a+dx/(W+112))-56;
+  const y=(H+112)*wrap(m.u+dy/(H+112))-56;
+  const a=strength*(.37+.53*Math.sin(age*(.64+m.u)+i)**2)*(.23+.47*z);
+  const tone=i%5===1?'#ffbd7c':sign>0?'#69cfff':'#889bff';
+  const r=(.47+1.16*z+.53*m.u)*(scale/780)**.65*(.67+.44*view.passage+.42*Math.min(1,lens));
+  if(z>.76){
+   lensLight(ctx,x,y,r*17,tone,.29*a);
+   lensLight(ctx,x,y,r*4.5,tone,.44*a)
+  }else if(i%9===3)pin(ctx,x,y,3.8*r,a,tone);
+  else{
+   lensLight(ctx,x,y,6*r,tone,.67*a);
+   ctx.globalAlpha=a;ctx.fillStyle='#eafaff';
+   ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()
+  }
+ }
+}
+function skimStars(t,alpha,colors,flat){
+ const f=tide,ctx=inkFx;
+ const energy=reduced?0:alpha*(1-whaleShade(t))*smooth((Math.abs(f.near)-.26)/1.28);
+ const passage=reduced?0:whaleShade(t);
+ if(energy<.005&&passage<.005){effects.hidden=true;return}
+ effects.hidden=false;
+ sizePass(effects,Math.min(dpr,economy?.88:1.52,Math.sqrt(1550000/(W*H))));
+ ctx.setTransform(effects.width/W,0,0,effects.height/H,0,0);
+ ctx.clearRect(0,0,W,H);
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ if(passage>.005){
+  if(!pointRenderer||whaleFallback)paintVisitor(ctx,t-tide.visit);
+  visitorDust(ctx,t-tide.visit,passage)
+ }
+ if(energy<.005){ctx.restore();return}
+ const span=Math.min(W,H),wide=Math.max(W,H*.56);
+ const size=Math.min(1.42,.40+span/1060),d=f.frame[3];
+ const bank=flat[3]+camera.roll,travel=f.spray+f.spin;
+ // Each stream has a different closest approach. The faint wake has
+ // more inertia and changes direction a little later than the bright head.
+ for(let layer=0;layer<2;layer++){
+  const phase=layer?.494*f.sweep+.046*travel:.38*f.sweep+.15*travel;
+  const rate=layer?.494*f.near+.046*f.outer:.38*f.near+.15*f.outer;
+  const count=layer?9:13;
+  for(let i=0;i<count;i++){
+   const m=motes[362+layer*33+i],off=(i+.5+.28*m.z)*TAU/count;
+   const theta=(phase+off)-TAU*Math.round((phase+off)/TAU);
+   if(Math.abs(theta)>1.04)continue;
+   const closest=layer&&i%3===1;
+   const depth=layer?.824+.039*m.s:.625+.092*m.u;
+   const L=wide*(layer?2.24+.35*m.a:1.66+.36*m.s);
+   const roll=bank+.255*m.z,cs=Math.cos(roll),sn=Math.sin(roll);
+   const bend=(.63+.32*m.a)*flat[1]+.49;
+   const limb=H*(layer?.22+.58*m.u:.32+.46*m.a);
+   const baseX=W*.50+camera.x-.032*span*f.lookX;
+   const baseY=limb+camera.y-.054*span*f.lookY;
+   const warm=i%4===(layer?2:1);
+   const tint=warm?'#ffbf76':i%3?'#71c9ff':'#a7a5ff';
+   const mainRadius=size*(layer?6.6+4.9*m.s:2.4+2.7*m.a)*(closest?1.49:1);
+   const light=energy*(layer?.96:.64)*(.71+.32*d);
+   const N=layer?(economy?16:31):(economy?6:12);
+   for(let j=N;j>=0;j--){
+    const bit=motes[(j+37*i+83*layer)%559],big=j===0;
+    const shift=big?0:bit.z*.147;
+    const a=theta+shift;
+    if(Math.abs(a)>.79)continue;
+    const height=big?0:span*(.034+.094*bit.s)*motes[(j*17+31*i)%559].z;
+    const lens=depth+(big?0:.062*(bit.u-.5));
+    const R=L*(big?1:.83+.31*bit.a);
+    const h=Math.cos(a),gain=(1-lens)/(1-lens*h);
+    const x=-R*Math.sin(a)*gain,y=(height-R*bend*(1-h))*gain;
+    const X=baseX+cs*x-sn*y,Y=baseY+sn*x+cs*y;
+    const bigness=big?1:.039+.16*bit.u**3+.085*(j%8===2);
+    const focus=gain**(layer?3.8:2);
+    const r=mainRadius*bigness*focus;
+    let shutter=rate*(big?.083+.026*m.u:.031+.053*bit.a);
+    if(a*rate<0&&Math.cos(a-shutter)<lens){
+     shutter=Math.sign(rate)*Math.max(0,Math.acos(lens)-Math.abs(a))
+    }
+    const guard=R*Math.abs(shutter)+r*9;
+    if(X<-guard||X>W+guard||Y<-guard||Y>H+guard)continue;
+    // Keep the near branch only. Past the tangent, projection would bring
+    // the same body back into view on the far side of this orbit.
+    const advancing=smooth((h-lens)/.076);
+    const opacity=light*(big?1:.37+.53*bit.s)*advancing*(.39+.62*gain);
+    if(opacity<.009)continue;
+    const um=Math.cos(a-shutter*.5),ut=Math.cos(a-shutter);
+    const fm=(1-lens)/(1-lens*um),ft=(1-lens)/(1-lens*ut);
+    const mx=-R*Math.sin(a-shutter*.5)*fm,my=(height-R*bend*(1-um))*fm;
+    const tx=-R*Math.sin(a-shutter)*ft,ty=(height-R*bend*(1-ut))*ft;
+    const color=!big&&j%7===1?colors[2]:tint;
+    nearTrail(ctx,X,Y,baseX+cs*mx-sn*my,baseY+sn*mx+cs*my,baseX+cs*tx-sn*ty,baseY+sn*tx+cs*ty,Math.max(.45,r),color,opacity);
+    if(big){
+     ctx.save();ctx.translate(X,Y);ctx.rotate(roll+Math.atan2(y-my,x-mx));ctx.scale(1.57,1);
+     lensLight(ctx,0,0,12*r,color,.64*opacity);
+     lensLight(ctx,0,0,4.5*r,color,opacity);
+     lensLight(ctx,0,0,2*r,'#fffef9',opacity);
+     ctx.restore();
+     if(layer)pin(ctx,X,Y,r*(1.72+.79*m.a),opacity*.85,color);
+     if(closest){
+      ctx.save();ctx.translate(X,Y);ctx.scale(1,.029);
+      lensLight(ctx,0,0,16*r,color,opacity*focus*.85);
+      ctx.restore()
+     }
+    }else{
+     if(r>.82)lensLight(ctx,X,Y,r*7,color,opacity);
+     ctx.globalAlpha=clamp(opacity);ctx.fillStyle='#f5faff';
+     ctx.beginPath();ctx.arc(X,Y,Math.max(.52,r*.75),0,TAU);ctx.fill()
+    }
+   }
+  }
+ }
+ ctx.restore()
+}
+const discTaps=[];
+function touchStar(x,y){
+ const last=discTaps[discTaps.length-1];
+ if(last&&clock-last.time<.13&&Math.hypot(last.x-x,last.y-y)<12)return;
+ const flat=galaxyFrame(clock),[r,a]=reverseDisc(x,y,flat);
+ field={star:true,x,y,radius:r,phi:a-flat[0]-.118*Math.sin(clock*.23+r*.012),time:clock};
+ discTaps.push(field);if(discTaps.length>10)discTaps.shift()
+}
+function discGlint(t,colors){
+ for(const p of discTaps)drawTapGlint(t,colors,p)
+}
+function drawTapGlint(t,colors,field){
+ const age=t-field.time;
+ if(!field.star||age<0||age>=.9)return;
+ const f=age/.9,power=(.45+.55*smooth(f/.10))*(1-smooth((f-.10)/.90));
+ const flat=galaxyFrame(t),tilt=Math.max(.34,flat[1]),roll=flat[3];
+ g.save();g.translate(field.x,field.y);g.globalCompositeOperation='lighter';
+ // Expanding orbital starlight ripple aligned to the tilted galaxy plane.
+ const ripR=9+(reduced?16:36)*(1-(1-f)**2.4),fade=1-f;
+ g.save();g.rotate(roll);g.scale(1,tilt);
+ g.strokeStyle=colors[0];g.lineWidth=1.05*fade+.22;g.globalAlpha=.62*power*fade;
+ g.beginPath();g.arc(0,0,ripR,0,TAU);g.stroke();
+ if(!reduced&&!economy){
+  g.strokeStyle=colors[3];g.lineWidth=.65*fade+.18;g.globalAlpha=.38*power*fade;
+  g.beginPath();g.arc(0,0,ripR*.62,0,TAU);g.stroke()
+ }
+ g.restore();
+ g.globalAlpha=power;
+ glow(0,0,29+f*17,colors[0],.60);
+ g.save();g.rotate(.15);g.scale(.74,1.19);
+ spark(0,0,5+power*5,colors[3]);g.restore();
+ for(let i=0;i<6;i++){
+  const seed=motes[244+i],u=clamp((f-seed.u*.16)*1.24);
+  if(!u||u===1)continue;
+  const a=i*2.40+seed.a*.45+u*.13;
+  const r=(reduced?9:14+seed.s*16)*(1-(1-u)**3);
+  g.globalAlpha=.72*Math.sin(u*Math.PI);
+  spark(r*Math.cos(a),r*Math.sin(a)*.75,1.5+seed.u*1.5,colors[i%3])
+ }
+ g.restore()
+}
+function foreground(t,alpha,colors,flat){
+ const f=tide,d=f.frame[3],gate=f.gate;
+ const energy=clamp(.16*gate+.76*d+.73*f.flow[3]+.18*Math.abs(f.near)*gate);
+ if(energy<.005)return;
+ const [phase,s,k,roll]=flat,cs=Math.cos(roll),sn=Math.sin(roll),p=eyeDepth();
+ const left=(-cx-45)/unit,right=(W-cx+45)/unit,top=(-cy-45)/unit,bottom=(H-cy+45)/unit;
+ const count=economy?122:255;
+ g.save();g.lineCap='round';
+ for(let i=0;i<count;i++){
+  const b=motes[i],w=b.s*b.s,light=motes[(i*23+98)%559].u;
+  const R=(65+134*Math.sqrt(b.u))*(1+d*.49),wave=storm.shell;
+  const blue=wave[1]*(1-smooth(Math.abs(R-wave[0])/24));
+  const red=wave[3]*(1-smooth(Math.abs(R-wave[2])/26));
+  const pressure=blue-Math.abs(red),r=R+pressure*(3+8*w);
+  const a=b.a*TAU+phase+f.spray+w*(f.sweep-f.spin-f.spray);
+  const q=Math.cos(a),h=Math.sin(a),x0=q*r,z=h*r,c=Math.sqrt(1-s*s);
+  const altitude=b.z*(19+44*w)*(1+.81*d)-w*(16+19*d),y0=s*z+c*altitude;
+  const perspective=1/Math.max(.14,1-p*(z-altitude*s/c)),m=k*perspective;
+  const x=f.frame[0]+(cs*x0-sn*y0)*m,y=f.frame[1]-4+(sn*x0+cs*y0)*m;
+  if(x<left||x>right||y<top||y>bottom)continue;
+  const bright=light**5,near=smooth((z-altitude*s/c+132)/340);
+  const size=(.47+.66*light+1.09*bright)*(.68+.64*w)*perspective*(1+.53*d*near*w);
+  const tone=Math.abs(red)>.32?'#ff7e6c':Math.abs(blue)>.32?'#84deff':i%9===1?colors[2]:i%3===0?colors[1]:colors[0];
+  const strength=clamp(alpha*energy*(.32+.68*light)*(.25+.75*near)*(.60+w*.53));
+  const speed=mix(f.outer,f.near,w)+.085;
+  const shutter=(.012+.026*w)*speed*r*m;
+  const radial=5.2*m*pressure;
+   const dx=(-h+x0*q*p*perspective)*shutter+q*radial,dy=(q*s+y0*q*p*perspective)*shutter+h*s*radial;
+  if(dx*dx+dy*dy>2.4&&!reduced){
+   const ex=x-cs*dx+sn*dy,ey=y-sn*dx-cs*dy;
+   g.beginPath();g.moveTo(x,y);g.lineTo(ex,ey);
+   if(size>1.35){
+    const ink=g.createLinearGradient(x,y,ex,ey);
+    ink.addColorStop(0,colors[3]);ink.addColorStop(.27,tone+'ad');ink.addColorStop(1,tone+'00');
+    g.strokeStyle=ink;g.globalAlpha=.18*strength;g.lineWidth=size*2.3;g.stroke();
+    g.globalAlpha=.91*strength;g.lineWidth=size*.59;g.stroke()
+   }else{
+    g.strokeStyle=tone;g.lineWidth=.64;g.globalAlpha=.49*strength;g.stroke()
+   }
+  }
+  g.globalAlpha=strength;
+  if(size>1.48)glow(x,y,size*5.9,tone,.74);
+  if(bright>.67)spark(x,y,(2.16-1.31*f.dive)*size,colors[3]);
+  ellipse(x,y,.55*size,.55*size,light>.65?colors[3]:tone)
+ }
+ g.restore()
+}
+// On Canvas, reconstruct the pressure sheet from overlapping light
+// samples on the same inclined, curved surface as the stellar orbits.
+function softWave(r,origin,side,red,light,flat){
+ const n=economy?72:114,cold=red?'#ff2540':'#1477ff',hot=red?'#ffa169':'#5adeff';
+ const arm=flat[0]+armPitch(r);
+ const spread=Math.max(1.04,flat[2]*radialScale(r));
+ // Sample density rises as the circumference contracts. Compensate
+ // before additive blending so that the core retains its structure.
+ const step=TAU/n,flux=Math.min(.84,(r+3)*.0064)*95/n*(.64+.36*smooth(r/78));
+ g.save();
+ for(let pass=0;pass<2;pass++){
+  g.beginPath();g.lineJoin=g.lineCap='round';
+  for(let j=0;j<=n;j++){
+   const a=origin+j*step,u=Math.cos(2*(a-arm)),v=.5+.5*Math.cos(4*(a-arm)+.42);
+   const scallop=1.67*Math.sin(8*a+2.34*origin)+1.09*Math.sin(17*a-4.7*origin);
+   const b=r+side*(scallop+pass*(8.7+3.6*Math.cos(5*a+origin)));
+   const height=(pass?4.73:2.36)*Math.sin(3*a+1.6*origin);
+   const [x,y]=starPosition(Math.max(1,b),a,height,flat);
+   if(!j)g.moveTo(x,y);else g.lineTo(x,y);
+   if(j===n)continue;
+   const size=spread*(.92+.125*Math.sin(a));
+   const power=light*flux*(pass?.32:.88)*(.64+.23*u+.30*v)*(.81+.19*Math.cos(11*a+origin));
+   if(!pass){
+    lensLight(g,x,y,size*(29+9*v),cold,power*.68);
+    lensLight(g,x,y,size*(9+4.7*v),hot,power*.83)
+   }else lensLight(g,x,y,size*12.3,cold,power)
+  }
+  g.strokeStyle=cold;g.lineWidth=spread*(pass?2.5:6.25);g.globalAlpha=light*(pass?.074:.131);g.stroke();
+  g.strokeStyle=hot;g.lineWidth=spread*(pass?.68:.97);g.globalAlpha=light*(pass?.24:.54);g.stroke()
+ }
+ g.restore()
+}
+// Let the trailing edge resolve into thin, separated tendrils. Project these
+// through the same orbital map as the dust in both CPU and WebGL mode.
+function drawWind(t,alpha,colors,flat){
+ const q=storm.shell;
+ if(Math.abs(q[1])+Math.abs(q[3])<.004)return;
+ g.save();
+ for(let j=0;j<4;j+=2){
+  const r=q[j],amp=Math.abs(q[j+1]),sign=Math.sign(q[j+1]);
+  if(amp<.005)continue;
+  const side=j?1:-sign,inward=!j&&sign<0;
+  const count=economy?8:16;
+  const tint=j?'#ff4b48':'#57c8ff';
+  const age=j?t-storm.returnAt:t-storm.launch+storm.boost;
+  const a0=flat[0]+tide.spray*.58+sign*age*(1.35+(inward?.6*age:0));
+  if(!meshLight)softWave(r,a0,side,j>0,clamp(alpha*amp),flat);
+  for(let i=0;i<count;i++){
+   const m=motes[157+i],spread=.34+m.s*.80,tip=a0+TAU*i/count;
+   const R=r+side*(m.u*10.-2.);
+   const length=inward?1.37:1;
+   let headX=0,headY=0;
+   g.beginPath();
+   for(let k=0;k<=12;k++){
+    const u=k/12,A=tip-sign*spread*u;
+    const [x,y]=starPosition(Math.max(1,R+side*u*(3+13*m.a)*length),A,m.z*(4+u*16),flat);
+    if(!k){g.moveTo(x,y);headX=x;headY=y}
+    else g.lineTo(x,y)
+   }
+   const glowStrength=alpha*amp*(.42+.46*m.a)*(.89+.22*Math.sin(tip+twist(R)));
+   g.strokeStyle=tint;g.lineCap='round';
+   g.lineWidth=meshLight?3.75:8;g.globalAlpha=.17*glowStrength;g.stroke();
+   g.lineWidth=.53+.49*m.s;g.globalAlpha=glowStrength*.83;g.stroke();
+   pin(g,headX,headY,2.1+3.45*m.s,glowStrength,tint);
+   // A thin fan of sparks lifts ahead of the front, rolls over it, then
+   // cools in its wake. Stagger emission so they do not pulse in unison.
+   for(let k=0;k<(economy?5:12);k++){
+    const b=motes[i*17+k],p=(b.a+t*1.68)%1;
+    const delta=Math.sin(p*Math.PI);
+    const radius=Math.max(1,R+side*(p*22*length-4)*(.29+b.u));
+    const az=tip-sign*(.39*b.s+p*.25),alt=m.z*4-15*delta*(.23+b.u);
+    const [x,y]=starPosition(radius,az,alt,flat);
+    if(x<-cx/unit-14||x>(W-cx)/unit+14||y<-cy/unit-14||y>(H-cy)/unit+14)continue;
+    const [bx,by]=starPosition(radius+side*3*length,az-sign*.052,alt+2,flat);
+    g.globalAlpha=clamp(glowStrength*delta*(.32+.58*b.s));g.lineWidth=.35+.87*b.u;
+    g.beginPath();g.moveTo(x,y);g.lineTo(bx,by);g.stroke();
+    if(b.s>.72)lensLight(g,x,y,5+7*b.u,tint,delta*glowStrength)
+   }
+  }
+ }
+ g.restore()
+}
+function galaxyLight(t,alpha,colors){
+ if(alpha<.005)return;
+ alpha*=1-(meshLight?.904:.685)*whaleCamera(t);
+ const flat=galaxyFrame(t),[phase,tilt,k,roll]=flat;
+ g.save();g.globalCompositeOperation='lighter';
+ if(!meshLight){
+  g.save();
+  const total=economy?32:51;
+  for(let arm=0;arm<4;arm++){
+   for(let j=0;j<total;j++){
+    const seed=motes[arm*53+j],r=13+171*(j+.4)/total;
+    const a=phase+armPitch(r)+arm*TAU/4+.085*seed.z+.118*Math.sin(.23*t+r*.012);
+    const bank=seed.z*(10+12*seed.a),R=r*radialScale(r);
+    const [x,y]=starPosition(r,a,bank,flat);
+    const near=1/Math.max(.34,1-eyeDepth()*Math.sin(a)*R);
+    const size=near*k*(14+16*seed.u)*(1+.54*tide.frame[3]);
+    const visibility=(1-smooth((r-119)/71))*(arm%2?.62:1);
+    if(x<-cx/unit-size||x>(W-cx)/unit+size||y<-cy/unit-size||y>(H-cy)/unit+size)continue;
+    g.globalAlpha=alpha*visibility*48/total*(.17+.21*seed.s);
+    const color=r<49?'#ffa868':r<66?'#deb0be':(j+arm)%4?'#7599ff':'#c394fa';
+    glow(x,y,size,color,.86);
+    const [px,py]=starPosition(r,a+.063,bank-10.3,flat);
+    glow(px,py,size*.57,color,.59)
+   }
+  }
+  g.restore();
+  g.save();g.translate(tide.frame[0],tide.frame[1]-4);g.rotate(roll);g.scale(k,k*tilt);
+  g.globalAlpha=alpha*.57;
+  if(galaxyMist.naturalWidth){g.save();g.rotate(phase+.64);g.scale(radialScale(94),radialScale(94));g.drawImage(galaxyMist,-214,-214,428,428);g.restore()}
+  for(let j=0;j<4;j++){
+   g.globalAlpha=alpha*(j%2?.23:.38);
+   for(let i=0;i<37;i++){
+    const f=motes[5+j*37+i],r=13+(i+f.a)*4.39;
+    const a=phase+armPitch(r)+j*TAU/4+twist(r)+.11*Math.sin(i*17+j),R=r*radialScale(r);
+    glow(R*Math.cos(a),R*Math.sin(a),14+f.s*23,colors[i%10===4?2:j%2],(.38+f.s)*(.98-.79*i/37))
+   }
+  }
+  g.globalAlpha=alpha;glow(0,0,152,colors[1],.44);glow(0,0,66,colors[2],.89);glow(0,0,22,'#fff2d0',.86);
+  g.restore()
+ }
+ const drift=reduced?0:t;
+ for(let i=0;i<26;i++){
+  const f=motes[318+i],turn=drift*.036+angle*.083+f.u*TAU;
+  const r=176+155*f.a;
+  const x=Math.cos(turn)*r-tide.lookX*9*f.s,y=Math.sin(turn)*r-tide.lookY*7*f.s;
+  const light=.58+.42*Math.sin(drift*(.76+f.u)+f.a*24);
+  const size=(.72+1.63*light+3.34*f.s**4)*(.47+.65*f.s)*(1-.39*tide.frame[3]);
+  g.globalAlpha=alpha*(.42+.47*light);
+  glow(x,y,size*4.9,colors[i%3],.74);
+  if(size>2.6){g.save();g.translate(x,y);g.scale(.67,1.04);spark(0,0,size*1.77,colors[3]);g.restore()}
+  ellipse(x,y,.37+size*.19,.37+size*.19,'#fff9ec')
+ }
+ // A few resolved stars and loose groups in front of the diffuse light.
+ for(let i=0;i<(economy?63:117);i++){
+  const f=motes[68+i],r=30+156*f.u;
+  const a=phase+armPitch(r)+(i%4)*TAU/4+.205*f.z+.118*Math.sin(.23*t+r*.012);
+  const [x,y]=starPosition(r,a,(f.s-.5)*9,flat);
+  const pulse=.53+.47*Math.sin(t*(.62+f.u)+f.a*TAU);
+  const bright=f.s**8,flare=(.7+bright*4.1+pulse*.73)*k*.85*(1-.52*tide.frame[3]);
+  const tone=colors[i%7===0?2:i%3===0?1:0];
+  g.globalAlpha=clamp(alpha*(.26+.58*pulse)*(1-.6*smooth((r-144)/39)));
+  glow(x,y,flare*3.6,tone,.80);
+  if(f.s>.866){
+   g.save();g.translate(x,y);g.rotate(.12*f.u);g.scale(.69,1.12);spark(0,0,flare*1.22,'#fffcf6');g.restore();
+   ellipse(x,y,.85,.85,'#fffffc')
+  }
+  else ellipse(x,y,flare*.46,flare*.46,colors[3])
+ }
+ // Hot, rare young stars lie in the same projection as the gas.
+ for(let j=0;j<68;j++){
+  const m=motes[j+72],r=48+121*m.u,az=phase+armPitch(r)+(j%4)*1.570796+.118*Math.sin(t*.23+r*.012)+m.z*.23;
+  const [x,y]=starPosition(r,az,m.z*8,flat),life=(.5+.5*Math.cos(drift*1.43+15*m.a))**4;
+  const q=alpha*(.23+.66*life)*(1-.58*tide.frame[3]);
+  if(j%6===2)pin(g,x,y,(3.4+4.7*life)*k*(1-.59*tide.frame[3]),q,'#87acff');
+  else lensLight(g,x,y,6+m.s*14,j%5?'#7494ff':'#ff6963',q*.79)
+ }
+ g.globalAlpha=alpha;
+ drawWind(t,alpha,colors,flat);
+ foreground(t,alpha,colors,flat);
+ if(!optical)skimStars(t,alpha,colors,flat);
+ // A narrow diffraction cross on the core, aligned with the inclined disc.
+ g.translate(tide.frame[0],tide.frame[1]-4);g.rotate(roll);g.globalAlpha=alpha;
+ // A brief cold diffraction streak as the inward blue lip closes.
+ const shell=storm.shell,flash=Math.max(0,-shell[1])*(1-smooth((shell[0]-11)/31));
+ if(flash>.002){
+  g.save();g.scale(k,k);g.globalAlpha=alpha*flash;
+  glow(0,0,56,'#52bdff',.76);
+  g.scale(1,.053);glow(0,0,153,'#7cdfff',.96);glow(0,0,77,'#ecfaff',.97);
+  g.restore()
+ }
+ glow(0,0,19*k,colors[2],.68);
+ g.scale(k,k);spark(0,0,8+.75*Math.sin(t*1.27),'#fffcf5');
+ g.restore()
+}
+// The fourth destination is sampled from the current photograph planes.
+function orbit(t,o){
+ g.save();g.rotate(-.30);g.globalAlpha=.16*o;
+ g.strokeStyle=liveColors[0];g.lineWidth=.65;
+ for(let side of [-1,1]){g.beginPath();g.ellipse(0,14,199,157,0,side<0?3.24:.1,side<0?4.77:1.6);g.stroke()}
+ g.restore();
+ for(let i=0;i<8;i++){const a=i*2.40+t*.065,r=150+23*Math.sin(i*7.3),x=Math.cos(a)*r,y=9+Math.sin(a)*r*1.07;
+ g.save();g.translate(x,y);g.rotate(.22*Math.sin(t+i));let s=(i%3===0?7:3.7)*o;if(s>.01){g.scale(s,s);path('M0 -1.7L.67 -.12L0 1.6L-.66 -.12Z','#82b8c544','#a3d5deaa',.08);path('M0 -1.7L.15 -.15L-.66 -.12Z','#d4eef1aa');path('M.15 -.15L.67 -.12L0 1.6Z','#95cce28a')}g.restore()}
+}
+// Mirrored along the back and keel. Red is the silvery underpainting,
+// green is the gilt stroke, blue is the scattered points of starlight.
+// Keep these in surface coordinates so the pattern bends with the animal.
+function paintWhalePattern(width){
+ const c=document.createElement('canvas');c.width=width;c.height=width/4;
+ const pen=c.getContext('2d',{alpha:false});
+ pen.fillStyle='#000';pen.fillRect(0,0,c.width,c.height);
+ pen.scale(c.width/2000,c.height/600);pen.globalCompositeOperation='lighter';
+ pen.lineCap='round';pen.lineJoin='round';
+ const pearl='#ff0000',gold='#00ff00',star='#0000ff';
+ function draw(shape,ink,w=0,opacity=1){
+  const p=new Path2D(shape);
+  pen.globalAlpha=opacity;
+  if(w){pen.lineWidth=w;pen.strokeStyle=ink;pen.stroke(p)}
+  else{pen.fillStyle=ink;pen.fill(p)}
+ }
+ function mark(x,y,size,aspect,ink=gold,alpha=1,rotation=0){
+  pen.save();pen.translate(x,y);pen.rotate(rotation);pen.scale(size,size*aspect);
+  draw('M0 -1Q.09 -.10 1 0Q.09 .10 0 1Q-.09 .10 -1 0Q-.09 -.1 0 -1Z',ink,0,alpha);
+  pen.restore()
+ }
+ function dot(x,y,r,h,tilt,color,alpha){
+  pen.globalAlpha=alpha;pen.fillStyle=color;pen.beginPath();
+  pen.ellipse(x,y,r,h,tilt,0,TAU);pen.fill()
+ }
+ // The longest strokes travel right through the shoulder to the tail.
+ draw('M 66 252 C270 403 310 64 642 160 C833 215 934 357 1175 235 C1063 343 867 338 670 219 C345 24 322 431 66 252',pearl,0,.57);
+ draw('M 466 128 C697 26 847 346 1092 231 C868 400 712 71 466 128',pearl,0,.62);
+ draw('M 120 343 C388 425 447 107 732 304 C966 466 1149 271 1286 227 C1116 320 1026 475 724 322 C464 174 415 464 120 343',pearl,0,.48);
+ draw('M 143 298 C399 317 372 79 622 137 S956 433 1224 209',gold,2.35,.96);
+ draw('M 207 280 C411 257 395 57 623 124 S954 407 1185 230',gold,1.05,.72);
+ draw('M 185 362 C400 419 512 153 723 284 S988 418 1243 241',gold,1.45,.76);
+ draw('M 724 235 C807 274 873 331 913 316 Q837 329 724 235',gold);
+ draw('M 819 326 C862 343 910 352 945 340 Q903 371 819 326',pearl,0,.56);
+ // Paired vanes framing a four-point glint above the pectoral insertion.
+ draw('M1024 195 C1183 175 1192 53 1374 133 C1443 164 1462 194 1526 191 C1455 211 1414 184 1356 159 C1228 107 1164 208 1024 195',pearl,0,.67);
+ draw('M781 101 C949 13 975 238 1207 108 C1014 258 945 39 781 101',pearl,0,.8);
+ draw('M 843 59 C957 -3 1015 202 1211 99',gold,1.8,.73);
+ draw('M1040 213 C1217 169 1217 45 1380 127 S1526 243 1716 97',gold,2.2);
+ draw('M 1050 225 C1227 187 1234 74 1345 121',gold,1.1);
+ draw('M 1094 287 C1260 189 1263 153 1393 213 C1451 241 1491 236 1555 224 C1468 271 1404 248 1349 226 Q1277 196 1094 287',pearl,0,.87);
+ draw('M 1218 235 C1344 124 1394 303 1545 236 C1434 310 1347 155 1218 235',gold);
+ draw('M 1402 251 C1436 264 1480 279 1519 254 Q1472 292 1402 251',pearl,0,.82);
+ // One unbroken sweep over the temple and forehead, continuous with
+ // the long gold line below the shoulder.
+ draw('M 1358 352 C1462 346 1487 269 1564 257 C1687 238 1696 306 1886 168 C1716 327 1678 255 1567 271 C1487 282 1466 356 1358 352',pearl,0,.77);
+ draw('M 1436 322 C1581 174 1634 384 1845 202',gold,2.05,.93);
+ draw('M 1536 301 C1618 255 1672 335 1782 254 C1683 352 1619 280 1536 301',pearl,0,.51);
+ draw('M 1240 23 C1380 -18 1405 203 1612 97 C1735 35 1750 -31 1916 28 C1781 0 1722 81 1613 138 C1420 231 1385 36 1240 23',pearl,0,.51);
+ draw('M 1301 31 C1418 28 1415 228 1626 146 S1816 -10 1970 122',gold,1.92,.94);
+ draw('M 1587 228 C1704 224 1751 118 1801 135 C1833 147 1856 227 1983 252 C1851 254 1815 144 1766 166 C1704 209 1659 248 1587 228',pearl,0,.94);
+ draw('M1667 211 C1754 186 1797 47 1924 198',gold,2.36);
+ draw('M1674 241 Q1745 206 1773 203 Q1732 234 1674 241',gold);
+ draw('M 1330 356 C1431 338 1444 281 1538 276 Q1473 292 1427 339 Q1382 372 1330 356',pearl,0,.92);
+ draw('M1305 377 C1436 359 1458 280 1545 280',gold,1.78);
+ draw('M1413 355 C1448 334 1464 300 1522 306 Q1452 319 1413 355',gold);
+ // Smaller accents have a rhythmic spacing, interrupted at the shoulder.
+ for(const [x,y,r,aspect] of [[509,210,15,2.9],[1007,256,15,2.1],[1224,133,23,2.54],[1500,193,11,2.1],[1773,128,13,2.71]]){
+  mark(x,y,r*1.63,aspect,gold,.86,.058);
+  mark(x,y,r*.80,aspect,star,1,.058);
+  mark(x,y,r*.82,aspect*.55,star,.89,.786);
+  dot(x-28,y+11,2.4,4.5,.45,star,.94);dot(x+32,y-16,2.9,5,-.29,gold,1)
+ }
+ for(let j=0;j<12;j++){
+  const f=j/11,x=923+236*f,y=91+24*Math.sin(3.2*f)+21*f;
+  dot(x,y,1.2+1.6*f,2.3+3.8*f,.78,gold,.83)
+ }
+ for(let i=0;i<9;i++){
+  const u=i/8;
+  dot(1517+46*u,321-19*u,1.46-.59*u,3.3-1.6*u,.94,star,.94)
+ }
+ let seed=87123;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ for(let i=0;i<800;i++){
+  const x=118+rand()*1781,r=rand(),s=x*.0043,v=rand();
+  const y=24+267*v+53*Math.sin(s*2.06+.3);
+  if(x>1495&&y>238||x<128||y<4)continue;
+  const h=1.2+5*r**8;
+  if(r>.978)mark(x,y,h*1.23,1.95,star,.92);
+  else dot(x,y,h*.60,h,-.18,rand()>.66?gold:star,.27+rand()*.71)
+ }
+ return c
+}
+// Length along the backbone, back, throat and half beam. A smooth, high
+// forehead, a soft cheek and a narrow caudal peduncle carry the silhouette.
+const whaleStations=[
+ [.056,-.0001,.0001,.0001],[.074,-.007,.008,.011],[.105,-.014,.014,.017],
+ [.146,-.029,.023,.022],[.211,-.044,.034,.035],[.292,-.057,.055,.051],
+ [.387,-.077,.078,.076],[.49,-.098,.102,.095],[.61,-.118,.122,.117],
+ [.705,-.122,.128,.125],[.79,-.116,.119,.121],[.865,-.103,.098,.109],
+ [.921,-.094,.074,.09],[.962,-.084,.039,.065],[.984,-.072,.005,.045],
+ [.996,-.058,-.02,.024],[1,-.041,-.041,.00024]
+];
+function whaleSection(x,j){
+ const rows=whaleStations;
+ let i=1;while(i<rows.length-1&&x>rows[i][0])i++;
+ const a=rows[Math.max(0,i-2)],b=rows[i-1],c=rows[i],d=rows[Math.min(rows.length-1,i+1)],length=c[0]-b[0];
+ const f=clamp((x-b[0])/length),m=(c[j]-a[j])*length/(c[0]-a[0]),n=(d[j]-b[j])*length/(d[0]-b[0]);
+ return mix(b[j],c[j],smooth(f))+f*(1-f)*((1-f)*m-f*n)
+}
+function whaleSurface(part,u,v){
+ const {sin,cos,sqrt,abs,PI}=Math,side=part<0?-1:1,b=abs(part),k=cos(v),z=sin(v);
+ if(!part){
+  const s=.056+.944*(1-(1-u)**1.49);
+  const roof=whaleSection(s,1),keel=whaleSection(s,2),beam=whaleSection(s,3);
+  return [s-.5,mix(roof,keel,.5+.5*z),k*beam,s]
+ }
+ const arch=sin(PI*u),tip=1-u;
+ if(b===1||b===5){
+  // The pectoral is two thin, cambered lobes that unfold on the downstroke.
+  const second=b===5;
+  const w=(.023+.044*sin(PI*u**.74))*sqrt(1-u**1.46)*(second?.72:1);
+  const pleat=.008*sin(8*u-2.7*k+.16)*arch;
+  const x=.142-.120*u-.243*u*u+.033*arch+w*k-(second?.083*u:0);
+  const y=.017+.317*u-.116*u**4+.42*w*k+(second?-.088*u:0);
+  const r=.063+.203*u+.033*arch+z*w*.27-.26*w*k+pleat-(second?.083*u:0);
+  return [x,y,side*r,.642]
+ }
+ if(b===2){
+  // The two broad blades span the local Z axis. Their root continues
+  // the tail stock, tapering to a fine central notch at the back.
+  const fan=sqrt(u*u+.0009)-.03;
+  const lead=-.281-.119*(1-Math.exp(-15*fan))+.027*arch-.232*u**2.61;
+  const trailing=-.444-.066*smooth(u/.42)-.023*u-.099*u*u;
+  const width=(lead-trailing)*.5;
+  const x=trailing+width*(1+k)-.051*u*u;
+  const y=-.001+.014*arch-.010*u**4+z*width*(.23-.102*smooth(u/.52))-.014*k*arch*smooth(u/.24);
+  const station=mix(Math.max(.063,x+.5),{% endraw %}

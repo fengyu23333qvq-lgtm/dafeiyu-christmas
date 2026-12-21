@@ -1,0 +1,1648 @@
+{% raw %}.107)+d*cos(f+age*2.1);
+   const y=mix(from[1],to[1],q)-.74*arc+.31*side*bend*sin(q*TAU)+d*sin(f+age*2.1)+29*age*age;
+   const a=alpha*(1-age/.54)**1.42,tint=r<.4?1:0;
+   if(!i){
+    fleck(g,x,y,38,a*.61,1);glint(g,x,y,11,a,0);continue
+   }
+   if(age<.17)fleck(g,x,y,14,.20*a*(1-age/.17),tint);
+   if(z>.924)glint(g,x,y,4+z,a,tint);
+   else fleck(g,x,y,1.6+3.9*z,a,tint)
+  }
+  g.restore()
+ }
+ return {tick,arc}
+})();
+// Keep keyboard focus visible, even if the pointer has stopped moving.
+const cleanKey=document.getElementById('clean'),message=document.getElementById('message');
+let mouseAt=0,hideClock=0,notice,skipPointer=null;
+let framedVisit=-20;
+// Settle into the shot once. A touch, mouse move or key still brings the
+// controls back immediately and keeps them up for the rest of this visit.
+function frameVisit(t){
+ const age=t-tide.visit;
+ if(guide||reduced||stage.classList.contains('clean'))return;
+ const showControls=whaleDuration-.49;
+ if(age>.27&&age<showControls&&framedVisit!==tide.visit){
+  framedVisit=tide.visit;
+  if(!pointer?.moved&&!document.querySelector('dialog[open],header :focus-visible,nav :focus-visible')){
+   clearTimeout(hideClock);hideClock=0;stage.classList.add('rest')
+  }
+ }else if(age>=showControls&&framedVisit===tide.visit&&framedVisit>=0){
+  framedVisit=-20;wakeView()
+ }
+}
+function wakeView(event){
+ // Touch browsers can focus the canvas just after the summoning finger
+ // lifts. Keep that focus with the gesture. A new press, keyboard focus
+ // or a move over the scene still wakes the interface.
+ if(event?.target===canvas&&stage.classList.contains('rest')&&framedVisit===tide.visit&&framedVisit>=0){
+  if(event.type==='pointerup'||(event.type==='focusin'&&!canvas.matches(':focus-visible')))return
+ }
+ stage.classList.remove('rest');
+ if(hideClock)clearTimeout(hideClock);
+ hideClock=setTimeout(()=>{
+  hideClock=0;
+  if(guide||pointer||journey||document.hidden||stage.classList.contains('clean')||
+   document.querySelector('dialog[open],header :focus-visible,nav :focus-visible,#albumTools :focus-visible')){
+   wakeView();return
+  }
+  stage.classList.add('rest')
+ },8250)
+}
+function cleanView(active){
+ stage.classList.toggle('clean',active);cleanKey.setAttribute('aria-pressed',String(active));
+ if(notice)notice.cancel();
+ if(active){
+  cleanKey.blur();stage.classList.remove('rest');
+  message.textContent='轻点画面或按 Esc 返回';
+  notice=message.animate([{opacity:0},{opacity:1,offset:.09},{opacity:1,offset:.72},{opacity:0}],{duration:1820})
+ }else wakeView()
+}
+cleanKey.onclick=e=>{shieldNextTap(e);cleanView(true)};
+document.addEventListener('keydown',e=>{
+ if(stage.classList.contains('clean')){
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)cleanView(false);return
+ }
+ if(!e.repeat&&e.key.toLowerCase()==='h'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!guide&&!document.querySelector('dialog[open]')){
+  e.preventDefault();cleanView(true);return
+ }
+ wakeView()
+},true);
+document.addEventListener('pointerdown',e=>{
+ if(stage.classList.contains('clean')){
+  e.preventDefault();e.stopImmediatePropagation();shieldNextTap(e);cleanView(false);skipPointer=e.pointerId
+ }else{skipPointer=null;wakeView()}
+},true);
+document.addEventListener('click',e=>{if(skipPointer!==null&&e.pointerId===skipPointer){skipPointer=null;e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('pointermove',e=>{
+ if(pointer?.disc&&pointer.fired&&!pointer.moved)return;
+ if(e.pointerType!=='touch'&&performance.now()-mouseAt>220){mouseAt=performance.now();wakeView()}
+},{passive:true});
+for(const type of ['wheel','pointerup','focusin','visibilitychange'])document.addEventListener(type,wakeView,{passive:true});
+wakeView();
+// A single shower over the valley. The first streak brushes the tree star.
+// Later, smaller showers travel much further back, behind the branches.
+const showerTime=5.85;
+let showerAt=-20,showerAnswered=false;
+function endShower(){showerAt=-20}
+function startShower(){
+ if(visibleMode!==0||journey||reduced||clock-showerAt<showerTime)return;
+ showerAt=clock;showerAnswered=false;
+ statusEl.textContent='流星雨';
+ chime([86,90,95],.16)
+}
+function drawShower(t){
+ const elapsed=t-showerAt;
+ if(elapsed<0||elapsed>=showerTime||reduced||!weights[0])return;
+ if(!showerAnswered&&elapsed>=1.08){
+  showerAnswered=true;
+  if(t-wishAt>=3.9)makeWish()
+ }
+ const edge=cy-unit*217,scale=Math.max(.73,Math.min(W,H)/502);
+ const sky=Math.min(W,H*1.52);
+ g.save();g.globalCompositeOperation='lighter';
+ for(let i=0;i<=36;i++){
+  const m=motes[200+i],d=motes[34+i],p=motes[i+118];
+  const near=i===0,lead=!near&&i%3===0,bright=near||lead,range=near?1:lead?.84+.16*m.u:.43+.54*m.u;
+  const duration=near?1.13:lead?1.17+.32*m.s:.89+.78*range;
+  const u=(elapsed-(near?0:.17+Math.floor((i-1)/9)*1.018+(lead?.176*(i/3%3)+.29*d.a:.928*d.a)))/duration;
+  if(u<=0||u>1.29)continue;
+  const a=.506+.164*(m.s-.5)-.10*(p.a-.5);
+  const co=Math.cos(a),si=Math.sin(a),run=near?sky*.50:sky*(.22+.42*range);
+  // In portrait the clear sky lies either side of the star. In a
+  // wide shot it is mostly above the two halves of the valley.
+  const lane=(i/3|0)%3,band=Math.floor((i-1)/9);
+  const midX=lead?(portrait?[.14,.84,.36+.26*(band%2)]:[.385,.86,.582])[lane]+(d.s-.5)*.139:.04+.94*d.s;
+  const midY=lead?(portrait?[.405,.355,.18]:[.175,.283,.118])[lane]+(p.u-.5)*.174:
+   (portrait?.057+.39*p.u:.021+.382*p.u);
+  const startX=near?cx+.952*run*co:W*midX+.51*run*co;
+  const startY=near?edge-.952*run*si:H*midY-.51*run*si;
+  const head=Math.min(u,1),bend=.022*run*head*(1-head);
+  const x=startX-run*head*co,y=startY+run*head*si-bend;
+  const tail=run*(near?.63:lead?.61:.32+.18*m.s)*smooth(u/.24)*(1-smooth((u-.95)/.33));
+  const fade=smooth(u/.16)*(1-smooth((u-(near?.93:.68))/(near?.13:.33)));
+  // Keep the lettering legible where a trail passes behind it.
+  const overTitle=portrait?smooth((.21-y/H)/.064)*smooth((y/H-.046)/.05):
+    smooth((.43-x/W)/.132)*smooth((y/H-.211)/.087);
+  const level=range*(bright?.97:.71)*(near?1:1-.59*overTitle),gloss=level*fade;
+  const tint=near||i%4===1?'#ffc476':i%4===2?'#9af7ff':'#82b6ff';
+  const size=scale*range*(near?1.57:lead?1.34:.8);
+  g.save();g.translate(x,y);
+  if(gloss>.012){
+   lensLight(g,0,0,29*size,tint,.68*gloss);
+   pin(g,0,0,(near?6.5:lead?4.32:4.15)*size,gloss,tint)
+  }
+  g.rotate(-a);
+  if(tail>.42&&gloss>.004){
+   const beam=g.createLinearGradient(0,0,tail,0);
+   beam.addColorStop(0,'#fffeee');beam.addColorStop(.16,tint+'e7');
+   beam.addColorStop(.54,tint+'7e');beam.addColorStop(1,tint+'00');
+   g.fillStyle=beam;
+   for(let j=1;j>=0;j--){
+    const h=Math.max(.44,size*.93)*(j?6.1:1);
+    g.globalAlpha=gloss*(j?.136:.97);
+    g.beginPath();g.moveTo(0,-h);g.lineTo(tail,0);g.lineTo(0,h);g.fill()
+   }
+  }
+  if(!economy||bright||i%2===1){
+   for(let j=0;j<(near?58:bright?36:12);j++){
+    const s=motes[117+(j*13+i*5)%160],age=u-s.a;
+    if(age<=0||age>.32)continue;
+    const dust=level*(1-age/.32)**2*smooth(s.a/.12)*(1-smooth((s.a-.77)/.23));
+    const dx=(head-s.a)*run*(.96-s.u*.14),dy=(s.s-.5)*(1+age*80)*size;
+    if(j%8===0&&bright)pin(g,dx,dy,(.68+s.s*2.1)*size,dust,tint);
+    else lensLight(g,dx,dy,(1.46+s.u*4.98)*size,tint,dust*.92)
+   }
+  }
+  g.restore()
+ }
+ g.restore()
+}
+// Small illustrations for the four menus. Draw once on changing chapter.
+// All the light is local to the inset. Its random stream is independent
+// of the world, so opening the menu cannot change a particle trajectory.
+function paintMenu(canvas,mode){
+ const c=canvas.getContext('2d'),{cos,sin,pow,sqrt}=Math;
+ let seed=20953+mode;
+ const u=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const gold='#ffbc6d',sand='#fff2bb',rose='#ffa5c4';
+ const [ice,sky,iris]=[
+  ['#94f6ff','#74bfff','#b4a0ff'],
+  ['#ffbcd9','#bc8dff','#ff95ca'],
+  ['#b9ffbf','#7cddcd','#99b5f9']
+ ][pal];
+ const inks=[ice,rose,iris,sky],colors=[sand,gold,inks[mode],'#fffde4',sky];
+ function spot(x,y,s,a,light){
+  c.fillStyle=light;c.globalAlpha=clamp(a);
+  c.beginPath();c.arc(x,y,s,0,TAU);c.fill()
+ }
+ function line(ink,w,a){
+  c.globalAlpha=a;c.lineWidth=w;c.strokeStyle=ink;c.stroke()
+ }
+ function ray(x,y,len,w,alpha,color){
+  const h=c.createLinearGradient(x-len,0,x+len,0);
+  for(const [q,v] of [[0,'00'],[.5,'ff'],[1,'00']])h.addColorStop(q,color+v);
+  c.globalAlpha=alpha;c.fillStyle=h;c.fillRect(x-len,y-w/2,len*2,w)
+ }
+ function halo(x,y,r,alpha,color){lensLight(c,x,y,r,color,alpha)}
+ function shine(x,y,r,a,light=gold){pin(c,x,y,r,a,light)}
+ function loop(x,y,r,w,theta,ink,opacity){
+  c.beginPath();c.ellipse(x,y,r,w,theta,0,TAU);line(ink,.54,opacity)
+ }
+ function tree(){
+  halo(0,15,91,.48,sky);
+  for(let n=0;n<5;n++){
+   const h=-54+21*n,r=13+9.1*n;
+   const branch=c.createLinearGradient(0,h,0,h+32);
+   branch.addColorStop(0,'#234763');branch.addColorStop(.8,['#197e9b','#943d77','#187956'][pal]);branch.addColorStop(1,ice);
+   c.beginPath();c.moveTo(0,h-9);c.quadraticCurveTo(-r*.41,h+22,-r,h+30);
+   c.bezierCurveTo(-r*.65,h+40,r*.68,h+40,r,h+30);
+   c.quadraticCurveTo(r*.49,h+22,0,h-9);
+   c.fillStyle=branch;c.globalAlpha=.36;c.fill();line(ice,.44,.4);
+   for(let j=0;j<70;j++){
+    const k=u(),x=(u()*2-1)*k*r,y=h+k*32-2*(x/r)**2;
+    spot(x,y,.24+u()*.72,u()*.87,j%4?ice:sand)
+   }
+  }
+  // The rear half of the garland shines through the boughs.
+  for(let i=0;i<=570;i++){
+   const k=i/570,a=4.21*TAU*k+.23,r=54*k+2,x=cos(a)*r,y=-49+k*109+sin(a)*k*9;
+   const light=.33+.32*sin(a);
+   spot(x,y,.56,light,sand);spot(x+u()*5-2.5,y+u()*5-2.5,.5,.15+light*.72,gold);
+   if(i%23===3)shine(x,y,1.7+2*k,.62+light*.49,i%2?gold:sky)
+  }
+  for(let j=0;j<28;j++){
+   const k=sqrt(u()),x=(u()*2-1)*54*k;
+   shine(x,-47+k*106+u()*3,1+2.7*u(),.58+.41*u(),j%3?ice:gold)
+  }
+  c.save();c.translate(0,-56);
+  halo(0,0,54,.99,gold);ray(0,0,37,.72,.8,sand);
+  c.beginPath();
+  for(let i=0;i<10;i++){
+   const r=i%2?4.8:11.4,a=i*TAU/10;
+   c.lineTo(r*sin(a),-r*cos(a))
+  }
+  c.closePath();c.fillStyle='#ffde9e';c.globalAlpha=1;c.fill();shine(0,0,7,.99);
+  c.restore();halo(0,60,39,.41,gold);ray(0,60,72,.95,.86,gold)
+ }
+ function heart(){
+  const at=(angle,r=1)=>[54*sin(angle)**3*r,-(13*cos(angle)-5*cos(angle*2)-2*cos(angle*3)-cos(angle*4))*r*3.41-7];
+  halo(-32,-22,76,.72,'#ff3f90');halo(29,-3,91,.65,'#b4257b');
+  loop(0,0,76,23,-.50,rose,.45);
+  const rim=c.createLinearGradient(-44,-42,54,39);
+  rim.addColorStop(0,sand);rim.addColorStop(.4,'#ff6c96');rim.addColorStop(1,'#ffd6bb');
+  for(let n=0;n<14;n++){
+   c.beginPath();
+   for(let i=0;i<=170;i++){
+    const a=i*TAU/170;
+    c.lineTo(...at(a,1-n*(.027+.014*cos(3*a+.114*n))))
+   }
+   line(rim,n?1:.95,n?.125:.88)
+  }
+  for(let i=0;i<820;i++){
+   const a=u()*TAU,[x,y]=at(a,.76+.27*sqrt(u()));
+   spot(x,y,.18+.59*u(),u()*.83,i%3?rose:sand);
+   if(i%53===0)shine(x,y,1+2.4*u(),.91,i%2?gold:rose)
+  }
+  for(const s of [-1,1]){
+   const ink=s<0?ice:gold,x=s*20,y=-s*8;
+   halo(x,y,42,.8,ink);shine(x,y,11,.99,ink);ray(x,y,27,.85,.85,sand);
+   for(let i=0;i<=70;i++){
+    const v=i/70;
+    spot(x*(1-v),y*(1-v)-s*sin(v*Math.PI)*5,.39+.29*u(),.78,ink)
+   }
+  }
+  c.beginPath();c.ellipse(0,0,76,23,-.50,.18,Math.PI*.91);line(gold,.7,.68);
+  shine(-49,39,4,.98);shine(41,-37,5.9,1,rose)
+ }
+ function galaxy(){
+  c.save();c.rotate(-.424);c.globalCompositeOperation='screen';
+  halo(0,0,95,.59,iris);
+  for(let j=0;j<3;j++){
+   const a=j*TAU/3;
+   c.beginPath();
+   for(let i=0;i<=80;i++){
+    const v=i/80,r=77*v,theta=a+7.1*sqrt(v)+.14;
+    c.lineTo(cos(theta)*r,sin(theta)*r*.53)
+   }
+   line(j%2?sky:iris,.42,.58)
+  }
+  for(let i=0;i<3130;i++){
+   const w=sqrt(u()),r=pow(w,1.16)*75,a=u()*.376+7.1*sqrt(r/77)+(i%3)*TAU/3;
+   const x=r*cos(a),y=r*sin(a)*.53+(u()+u()+u()-1.5)*(i%9===0?24:4.1);
+   const tint=w<.4?(i%2?gold:sand):i%7<4?sky:i%7<6?iris:rose;
+   spot(x,y,.14+pow(u(),3)*.66,(.13+.64*u())*(1-w*.5)*(.55+.45*smooth(w/.44)),tint);
+   if(i%17===0)halo(x,y,6+u()*15,.187,tint);
+   if(i%151===9&&w>.42)shine(x,y,1.65+u()*2.52,.78,tint)
+  }
+  loop(0,0,82,36,0,sky,.24);loop(0,0,65,30,0,iris,.32);
+  c.restore();ray(0,0,83,.8,.51,rose);halo(0,0,40,.42,gold);shine(0,0,9,.68,gold);
+  shine(49,-27,4.7,.94);shine(-43,20,3,.98,ice)
+ }
+ function sea(){
+  for(let i=0;i<21;i++){
+   const a=u()*TAU,r=39+u()*40,x=r*cos(a),y=r*sin(a)*.94,s=1.4+4.5*u();
+   halo(x,y,s*4,.18,ice);loop(x,y,s,s,0,ice,.48);spot(x-s*.42,y-s*.59,s*.18,.84,'#deffff')
+  }
+  for(const side of [-1,1]){
+   const front=side===1;
+   c.save();c.translate(front?15:-23,front?4:-5);c.rotate(front?.207:-.294);
+   c.globalCompositeOperation='source-over';c.globalAlpha=1;
+   const film=c.createLinearGradient(0,-44,0,44);
+   film.addColorStop(0,'#09244a');film.addColorStop(.57,front?'#448dab':'#244273');film.addColorStop(.89,'#11254c');
+   c.beginPath();c.roundRect(-30,-45,60,90,4);c.fillStyle=film;c.fill();line(sand,1.3,.95);
+   c.globalCompositeOperation='lighter';c.beginPath();c.rect(-26,-41,52,82);line(gold,.59,.83);
+   for(let j=0;j<54;j++)spot(48*u()-24,-38+u()*41,u()*.73,u()*.8,sand);
+   if(front){
+    halo(-4,-16,26,.54,gold);c.beginPath();c.arc(-4,-16,10,-1.1,3.89);c.bezierCurveTo(-9,-12,1,-11,1,-25);
+    c.globalAlpha=.95;c.fillStyle='#ffe3a9';c.fill();shine(6,-17,4.7,.9);
+    c.globalCompositeOperation='source-over';c.beginPath();c.moveTo(-26,11);
+    for(const [x,y] of [[-26,-6],[-12,4],[-9,2],[-4,6],[13,-3],[16,-1],[26,-12],[26,11]])c.lineTo(x,y);
+    c.fillStyle='#123259';c.fill();c.globalCompositeOperation='lighter';ray(0,11,26,.94,.87,ice);
+    for(let j=0;j<47;j++){
+     const k=u();ray(-3+(u()-.5)*16*k,12+k*25,1+u()*(3+6*k),.74,.3+u()*.52,k>.6?sky:sand)
+    }
+   }else{
+    for(let j=0;j<3;j++)loop(0,0,8+j*4,15+j*4,.42*j,gold,.61);
+    shine(0,0,13,1)
+   }
+   shine(-24,-39,4,.95);shine(26,41,4,.88,ice);c.restore()
+  }
+ }
+ c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,208,192);c.save();c.translate(107,97);
+ c.globalCompositeOperation='lighter';
+ for(let i=0;i<174;i++){
+  const x=(u()-.5)*196,y=(u()-.5)*185,a=.74*(1-(x/104)**6)*(1-(y/96)**4);
+  if(i%21===0)shine(x,y,1.9+u()*2.34,a,inks[mode]);
+  else spot(x,y,u()*.82+.16,u()*a,colors[i%5])
+ }
+ ;[tree,heart,galaxy,sea][mode]();
+ c.restore()
+}
+// Give the galaxy the same circular stroke as a hand. Handing control
+// back to a real pointer cancels the gesture, without zeroing momentum.
+let summon=null;
+function stopSummon(){
+ if(!summon)return;
+ summon=null;centreEye()
+}
+function callWhale(){
+ if(summon||journey||visibleMode!==2||clock-tide.visit<=(reduced?whaleDuration:14)||clock-whaleStars<5.9)return;
+ if(reduced||tide.depth>.41){unlock(2);return}
+ const direction=Math.abs(tide.outer)>.13?Math.sign(tide.outer):1;
+ summon={start:clock,direction,pen:null};
+ statusEl.textContent='正在唤鲸'
+}
+function advanceSummon(t){
+ if(!summon)return;
+ if(guide||reduced||journey||visibleMode!==2||t-tide.visit<whaleDuration||t-whaleStars<5.9){stopSummon();return}
+ const age=t-summon.start;
+ if(age>1.95&&tide.depth>.41){
+  stopSummon();unlock(2);return
+ }
+ const q=Math.min(1.73,age),a=1.62+summon.direction*5.98*(q-.146*(1-Math.exp(-q/.146)));
+ const r=Math.min(W*.367,H*.216,unit*190);
+ const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+ if(!summon.pen){summon.pen={x,y,lastX:x,lastY:y};return}
+ if(age<1.75)dragDisc(x,y,summon.pen);
+ else if(age>2.6){stopSummon();unlock(2)}
+}
+const menuUI=(()=>{
+ const el=id=>document.getElementById(id),panel=el('options'),more=el('more'),sources=el('sources');
+ const action=el('sceneAction'),intro=el('intro'),restart=el('restartIntro'),slider=el('volume'),speaker=el('menuSound');
+ const groups=document.querySelector('.shapes'),tones=Array.from(panel.querySelectorAll('[data-tone]'));
+ const replay=el('replay'),meter=replay.querySelector('circle');
+ let scene=-1,artTone=-1,tone=-1,slot=-1,progress=null,pressed=null,level=-1,lit=null,words='';
+ const help=[
+  '点树顶许愿，拖动旋转。\n也试试点左上角的金鲸。',
+  '依次点亮两颗星，\n或长按爱心让它们相遇。',
+  '划圈后松手，长按唤鲸。\n突然反转会有红色冲击波。',
+  '拖动环顾，轻点照片靠近。\n再点翻面，左右滑动切换。'
+ ];
+ function describe(i){
+  if(i===0&&!reduced&&canSeeGlass())return '点树顶许愿，拖动旋转。\n长按挂饰，跟大肥鱼入海。';
+  if(i===2&&reduced)return '轻点星辰，长按点亮星座。\n开启完整动效可以唤鲸。';
+  if(i===3&&album.count===1)return '拖动环顾，轻点照片靠近。\n再点翻面，点空白处返回。';
+  return help[i]
+ }
+ function feature(t){
+  if(journey)return ['切换中',true];
+  if(visibleMode===0){
+   if(!reduced&&t-start<4.15)return ['入场中',true];
+   if(reduced)return t-wishAt<1.86?['许愿中',true]:['许愿'];
+   return t-showerAt<showerTime?['流星雨播放中',true]:['流星雨']
+  }
+  if(visibleMode===1)return duet.mode?['相遇中',true]:['双星相遇'];
+  if(visibleMode===2){
+   if(summon)return ['正在唤鲸',true];
+   if(t-tide.visit<whaleDuration)return ['鲸鱼游过',true];
+   if(t-whaleStars<5.9)return ['星座已点亮',true];
+   if(reduced)return ['点亮星座'];
+   return t-tide.visit<=14?['稍后唤鲸',true]:['唤鲸']
+  }
+  if(album.moving)return ['查看中',true];
+  if(album.count===1)return [album.closeUp?'翻面':'查看照片'];
+  return ['随机看一张']
+ }
+ function drawPanel(t){
+  const i=selected;
+  if(i!==scene||artTone!==pal){
+   scene=i;artTone=pal;panel.dataset.tone=pal;panel.dataset.scene=i;el('menuTitle').textContent=shapeNames[i];
+   paintMenu(el('menuArt'),i)
+  }
+  const line=describe(i);
+  if(words!==line){words=line;el('menuHelp').textContent=line}
+  const [label,blocked=false]=feature(t);
+  if(label!==action.lastElementChild.textContent)action.lastElementChild.textContent=label;
+  if(blocked!==action.disabled)action.disabled=blocked;
+  if(pressed!==music){
+   pressed=music;
+   speaker.setAttribute('aria-pressed',String(music));speaker.classList.toggle('on',music);
+   speaker.title=speaker.ariaLabel=music?'关闭音乐':'开启音乐'
+  }
+  if(level!==volumeLevel||el('levelText').value!==(music?volumeLevel+'%':'静音')){
+   level=volumeLevel;slider.value=level;el('levelText').value=music?level+'%':'静音';
+   slider.style.setProperty('--volume',level+'%')
+  }
+ }
+ function tick(t){
+  if(slot!==selected){
+   slot=selected;groups.style.setProperty('--slot',slot)
+  }
+  if(tone!==pal){
+   tone=pal;tones.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tone)));
+   el('palette').title='换色 · 当前为'+toneNames[pal]
+  }
+  // One travelling point, driven by the actual transition clock. Repeated
+  // taps can never send it back to the start of an active performance.
+  const cut=journey;
+  if(progress!==cut){
+   progress=cut;
+   groups.classList.toggle('arriving',!!cut&&!rewind);
+   replay.classList.toggle('playing',!!rewind);
+   replay.setAttribute('aria-busy',String(!!rewind||awaitingTree))
+  }
+  if(rewind)meter.style.strokeDashoffset=String(1-(rewind.progress||0));
+  else if(cut)groups.style.setProperty('--travel',((cut.progress||0)*100).toFixed(1)+'%');
+  if(!panel.open&&!sources.open)return;
+  const lock=!!cut||visibleMode===0&&t-start<(reduced?.36:4.15);
+  if(lit!==lock){restart.disabled=intro.disabled=lock;lit=lock}
+  if(panel.open)drawPanel(t)
+ }
+ function open(dialog,e){
+  if(dialog.open||guide)return;
+  releasePointer();album.cancel();wakeView();shieldNextTap(e);
+  // M can be the first keyboard action on the page. Give the dialog
+  // a return target in that case. Existing keyboard focus is preserved.
+  if(!e&&dialog===panel&&document.activeElement===document.body)more.focus({preventScroll:true});
+  dialog.showModal();
+  if(dialog===panel){
+   more.setAttribute('aria-expanded','true');
+   panel.scrollTop=0
+  }else dialog.querySelector('.sourceText').scrollTop=0;
+  tick(clock)
+ }
+ function close(dialog,e){
+  if(!dialog.open)return;
+  shieldNextTap(e);dialog.close();
+  if(dialog===panel)more.setAttribute('aria-expanded','false');
+  wakeView()
+ }
+ for(const dialog of [panel,sources]){
+  let started=false;
+  function outside(e){
+   const b=dialog.getBoundingClientRect();
+   return e.target===dialog&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)
+  }
+  dialog.addEventListener('pointerdown',e=>{started=outside(e)});
+  dialog.addEventListener('click',e=>{
+   if(started&&outside(e))close(dialog,e);
+   started=false
+  });
+  dialog.addEventListener('cancel',e=>{e.preventDefault();close(dialog)});
+  dialog.addEventListener('close',()=>{if(dialog===panel&&!panel.open)more.setAttribute('aria-expanded','false');wakeView()})
+ }
+ more.onclick=e=>open(panel,e);
+ el('closeMore').onclick=e=>close(panel,e);
+ el('credits').onclick=el('openSources').onclick=e=>open(sources,e);
+ el('closeCredits').onclick=e=>close(sources,e);
+ sources.querySelector('form').lastElementChild.onclick=e=>{e.preventDefault();close(sources,e)};
+ intro.onclick=restart.onclick=e=>{
+  if(e.currentTarget.disabled)return;
+  close(sources,e);close(panel,e);replayIntro()
+ };
+ action.onclick=e=>{
+  if(feature(clock)[1])return;
+  close(panel,e);
+  if(visibleMode===0){if(reduced)makeWish();else startShower()}
+  else if(visibleMode===1)duetStart(2);
+  else if(visibleMode===2)callWhale();
+  else album.shufflePhoto()
+ };
+ tones.forEach((b,i)=>b.onclick=()=>{setLight(i);tick(clock)});
+ speaker.onclick=toggleSound;
+ slider.oninput=()=>{
+  setVolume(+slider.value);
+  if(volumeLevel&&!music&&!arming)startSound();
+  drawPanel(clock)
+ };
+ slider.onchange=()=>{if(!volumeLevel&&music)mute()};
+ slider.onclick=()=>{if(volumeLevel&&!music&&!arming)startSound()};
+ document.addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()!=='m'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||guide||
+     document.querySelector('dialog[open]:not(#options)'))return;
+  e.preventDefault();
+  if(panel.open)close(panel);else open(panel)
+ });
+ return {tick}
+})();
+'use strict';
+
+function createFrost() {
+  var MELT_LIFE = 1.5;
+  var TWO_PI = Math.PI * 2;
+
+  var cachedW = 0;
+  var cachedH = 0;
+  var cachedScale = 0;
+  var cachedSoft = false;
+  var hasSize = false;
+  var lastT = 0;
+
+  var cornerCanvas = null;
+  var edgeCanvas = null;
+  var centerMistCanvas = null;
+  var breathCanvas = null;
+  var compCanvas = null;
+  var compCtx = null;
+  var compW = 0;
+  var compH = 0;
+
+  var spritesReady = false;
+  var meltBrushes = [];
+  var wetPushBrush = null;
+  var wetRimBrush = null;
+  var dropletCool = null;
+  var dropletWarm = null;
+  var glintCool = null;
+  var glintWarm = null;
+
+  var glints = [];
+  var nodes = [];
+  var droplets = [];
+  var seqCounter = 0;
+  var strokeCounter = 0;
+
+  var lastStroke = {
+    active: false,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    t: -1e9,
+    strokeId: 0,
+    accumDist: 0,
+    hasVel: false
+  };
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+
+  function smoothstep(e0, e1, x) {
+    var t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function isFiniteNum(v) {
+    return typeof v === 'number' && isFinite(v);
+  }
+
+  function createRng(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function makeCanvas(w, h) {
+    var cw = Math.max(1, Math.round(w));
+    var ch = Math.max(1, Math.round(h));
+    var c;
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+      c = document.createElement('canvas');
+      c.width = cw;
+      c.height = ch;
+      return c;
+    }
+    if (typeof OffscreenCanvas !== 'undefined') {
+      return new OffscreenCanvas(cw, ch);
+    }
+    return null;
+  }
+
+  function getEffectiveDpr(ctx) {
+    if (ctx && typeof ctx.getTransform === 'function') {
+      var m = ctx.getTransform();
+      var s = Math.hypot(m.a, m.b);
+      if (s > 0.25 && s < 8) return s;
+    }
+    if (typeof window !== 'undefined' && window.devicePixelRatio > 0) {
+      return window.devicePixelRatio;
+    }
+    return 1;
+  }
+
+  function computeBufferScale(w, h, dpr, isSoft) {
+    var target = isSoft ? Math.min(dpr, 1.0) : Math.min(dpr, 1.5);
+    var maxSide = isSoft ? 780 : 1380;
+    var maxArea = isSoft ? 480000 : 1150000;
+    var longest = Math.max(w, h);
+    if (longest * target > maxSide) {
+      target = maxSide / longest;
+    }
+    var area = w * h * target * target;
+    if (area > maxArea) {
+      target *= Math.sqrt(maxArea / area);
+    }
+    return clamp(target, 0.5, 1.5);
+  }
+
+  // Smooth frost density field: lush in 4 corners, lacy along edges, clear warm center.
+  function sampleFrostDensity(x, y, w, h) {
+    if (!(w > 0) || !(h > 0)) return 0.5;
+    var nx = (x / w) * 2 - 1;
+    var ny = (y / h) * 2 - 1;
+    var ax = Math.abs(nx);
+    var ay = Math.abs(ny);
+    var isPortrait = h >= w;
+    var rx = isPortrait ? 0.62 : 0.54;
+    var ry = isPortrait ? 0.72 : 0.68;
+    var ex = smoothstep(rx, 1.0, ax);
+    var ey = smoothstep(ry, 1.0, ay);
+    var corner = smoothstep(0.24, 0.96, ax) * smoothstep(0.30, 0.96, ay);
+    var rim = Math.max(ex * 0.72, ey * 0.54);
+    var d = corner * 0.94 + rim * (1 - corner * 0.55) + corner * rim * 0.24;
+    return clamp(d, 0, 1);
+  }
+
+  // Alpha tier curves: corner hoarfrost leads on low alpha (idle refrost) and lingers last.
+  function calcCornerVis(a) {
+    return a <= 0 ? 0 : Math.min(1, a * (1.55 - 0.55 * a));
+  }
+
+  function calcEdgeVis(a) {
+    return a <= 0 ? 0 : a * a * (1.35 - 0.35 * a);
+  }
+
+  function calcBreathVis(a) {
+    return a <= 0 ? 0 : Math.pow(a, 1.55);
+  }
+
+  // Central uneven breath-condensation veil: stays wipeable through mid-opening, invisible on low idle corner refrost.
+  function calcCenterMistVis(a) {
+    if (a <= 0.12) return 0;
+    return Math.pow(clamp((a - 0.12) / 0.88, 0, 1), 1.35);
+  }
+
+  // Melt trail expansion & dissolution curves over 1.5s (u in [0, 1]).
+  function calcRadiusMul(u) {
+    return 0.78 + 1.08 * (1 - Math.pow(1 - u, 2.2));
+  }
+
+  function calcCarveAlpha(u) {
+    if (u <= 0) return 0.80;
+    if (u < 0.05) return 0.80 + 0.20 * (u / 0.05);
+    if (u < 0.56) return 1.0 - 0.08 * ((u - 0.05) / 0.51);
+    if (u >= 1.0) return 0;
+    var k = (u - 0.56) / 0.44;
+    return 0.92 * Math.pow(1 - k, 1.65);
+  }
+
+  function calcWetRimAlpha(u) {
+    if (u <= 0 || u >= 1) return 0;
+    if (u < 0.14) return smoothstep(0, 0.14, u);
+    if (u < 0.54) return 1.0 - 0.14 * ((u - 0.14) / 0.40);
+    var k = (u - 0.54) / 0.46;
+    return 0.86 * Math.pow(1 - k, 1.5);
+  }
+
+  // ---- Pre-rendered micro-sprites (allocated once, <1ms total) ----
+
+  function createMeltBrush(seed) {
+    var sz = 96;
+    var c = makeCanvas(sz, sz);
+    if (!c) return null;
+    var g = c.getContext('2d');
+    var cx = sz * 0.5;
+    var cy = sz * 0.5;
+    var rng = createRng(seed);
+
+    var gr = g.createRadialGradient(cx, cy, 0, cx, cy, 41);
+    gr.addColorStop(0.00, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.34, 'rgba(255,255,255,0.97)');
+    gr.addColorStop(0.58, 'rgba(255,255,255,0.50)');
+    gr.addColorStop(0.80, 'rgba(255,255,255,0.12)');
+    gr.addColorStop(1.00, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, sz, sz);
+
+    // Richer asymmetric soft lobes give a natural hand-melted frost boundary instead of a smooth tube.
+    var lobeCount = 6;
+    var baseAng = rng() * TWO_PI;
+    for (var i = 0; i < lobeCount; i++) {
+      var ang = baseAng + (i / lobeCount) * TWO_PI + (rng() - 0.5) * 0.55;
+      var dist = 10 + rng() * 7;
+      var lx = cx + Math.cos(ang) * dist;
+      var ly = cy + Math.sin(ang) * dist;
+      var lr = 16 + rng() * 8;
+      var lg = g.createRadialGradient(lx, ly, 0, lx, ly, lr);
+      var pk = 0.30 + rng() * 0.18;
+      lg.addColorStop(0.0, 'rgba(255,255,255,' + pk.toFixed(3) + ')');
+      lg.addColorStop(0.55, 'rgba(255,255,255,' + (pk * 0.32).toFixed(3) + ')');
+      lg.addColorStop(1.0, 'rgba(255,255,255,0)');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.arc(lx, ly, lr, 0, TWO_PI);
+      g.fill();
+    }
+    return c;
+  }
+
+  // Organically broken, ultra-faint moisture scatter ring (never a uniform smooth tube outline).
+  function createWetPushBrush() {
+    var sz = 96;
+    var c = makeCanvas(sz, sz);
+    if (!c) return null;
+    var g = c.getContext('2d');
+    var cx = sz * 0.5;
+    var cy = sz * 0.5;
+    var rng = createRng(7081);
+
+    for (var i = 0; i < 9; i++) {
+      var ang = (i / 9) * TWO_PI + (rng() - 0.5) * 0.52;
+      var rad = 28 + rng() * 6;
+      var lx = cx + Math.cos(ang) * rad;
+      var ly = cy + Math.sin(ang) * rad;
+      var lr = 8 + rng() * 5;
+      var pk = 0.16 + rng() * 0.14;
+      var lg = g.createRadialGradient(lx, ly, 0, lx, ly, lr);
+      lg.addColorStop(0.0, 'rgba(224,241,254,' + pk.toFixed(3) + ')');
+      lg.addColorStop(0.6, 'rgba(202,228,248,' + (pk * 0.34).toFixed(3) + ')');
+      lg.addColorStop(1.0, 'rgba(190,220,244,0)');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.arc(lx, ly, lr, 0, TWO_PI);
+      g.fill();
+    }
+    return c;
+  }
+
+  function createWetRimBrush() {
+    var sz = 96;
+    var c = makeCanvas(sz, sz);
+    if (!c) return null;
+    var g = c.getContext('2d');
+    var cx = sz * 0.5;
+    var cy = sz * 0.5;
+    var gr = g.createRadialGradient(cx, cy, 0, cx, cy, 45);
+    gr.addColorStop(0.00, 'rgba(232,245,255,0)');
+    gr.addColorStop(0.42, 'rgba(232,245,255,0)');
+    gr.addColorStop(0.64, 'rgba(240,249,255,0.68)');
+    gr.addColorStop(0.78, 'rgba(216,236,252,0.46)');
+    gr.addColorStop(0.91, 'rgba(186,218,244,0.12)');
+    gr.addColorStop(1.00, 'rgba(186,218,244,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, sz, sz);
+    return c;
+  }
+
+  function createDropletSprite(isWarm) {
+    var sz = 64;
+    var c = makeCanvas(sz, sz);
+    if (!c) return null;
+    var g = c.getContext('2d');
+    var cx = 32;
+    var cy = 32;
+    var r = 20;
+
+    // Crisp subtle glass shadow underneath droplet so clear beads pop on dark & bright areas.
+    var sh = g.createRadialGradient(cx + 2.2, cy + 3.6, r * 0.46, cx + 2.2, cy + 3.6, r + 5.2);
+    sh.addColorStop(0.0, 'rgba(6,18,40,0.38)');
+    sh.addColorStop(0.65, 'rgba(6,18,40,0.16)');
+    sh.addColorStop(1.0, 'rgba(6,18,40,0)');
+    g.fillStyle = sh;
+    g.beginPath();
+    g.arc(cx + 2.2, cy + 3.6, r + 5.2, 0, TWO_PI);
+    g.fill();
+
+    // Clipped crystal-clear refractive droplet body (clear center + bright opposite caustic lens).
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, r, 0, TWO_PI);
+    g.clip();
+
+    var body = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    body.addColorStop(0.00, 'rgba(18,44,82,0.36)');
+    body.addColorStop(0.46, 'rgba(180,216,244,0.04)');
+    body.addColorStop(0.78, isWarm ? 'rgba(255,242,214,0.32)' : 'rgba(216,240,255,0.32)');
+    body.addColorStop(1.00, isWarm ? 'rgba(255,248,230,0.68)' : 'rgba(238,250,255,0.68)');
+    g.fillStyle = body;
+    g.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    // Focused convex-lens caustic crescent on bottom-right rim.
+    var caust = g.createRadialGradient(cx + 7.8, cy + 8.6, 0.5, cx + 7.8, cy + 8.6, 12.2);
+    caust.addColorStop(0.0, isWarm ? 'rgba(255,250,234,0.95)' : 'rgba(244,252,255,0.95)');
+    caust.addColorStop(0.45, isWarm ? 'rgba(252,238,206,0.34)' : 'rgba(202,236,255,0.34)');
+    caust.addColorStop(1.0, 'rgba(210,238,255,0)');
+    g.fillStyle = caust;
+    g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    g.restore();
+
+    // Crisp jewel meniscus ring.
+    g.strokeStyle = isWarm ? 'rgba(248,250,255,0.56)' : 'rgba(232,246,255,0.60)';
+    g.lineWidth = 1.65;
+    g.beginPath();
+    g.arc(cx, cy, r - 0.7, 0, TWO_PI);
+    g.stroke();
+
+    // Primary sharp upper-left specular glint.
+    g.save();
+    g.translate(cx - 6.8, cy - 7.2);
+    g.rotate(-0.68);
+    g.fillStyle = 'rgba(255,255,255,1)';
+    g.beginPath();
+    g.ellipse(0, 0, 4.7, 2.7, 0, 0, TWO_PI);
+    g.fill();
+    g.restore();
+
+    // Microscopic secondary glint.
+    g.fillStyle = 'rgba(245,252,255,0.85)';
+    g.beginPath();
+    g.arc(cx - 2.2, cy - 11.0, 1.5, 0, TWO_PI);
+    g.fill();
+
+    return c;
+  }
+
+  function createGlintSprite(isWarm) {
+    var sz = 48;
+    var c = makeCanvas(sz, sz);
+    if (!c) return null;
+    var g = c.getContext('2d');
+    var cx = 24;
+    var cy = 24;
+
+    var halo = g.createRadialGradient(cx, cy, 0, cx, cy, 20);
+    halo.addColorStop(0.00, isWarm ? 'rgba(255,246,226,0.55)' : 'rgba(234,248,255,0.58)');
+    halo.addColorStop(0.32, isWarm ? 'rgba(248,228,194,0.17)' : 'rgba(180,222,250,0.19)');
+    halo.addColorStop(1.00, 'rgba(180,222,250,0)');
+    g.fillStyle = halo;
+    g.fillRect(0, 0, sz, sz);
+
+    // Fine 4-point ice refraction cross.
+    g.fillStyle = isWarm ? 'rgba(255,251,242,0.92)' : 'rgba(246,252,255,0.92)';
+    g.beginPath();
+    g.moveTo(cx, cy - 20);
+    g.lineTo(cx + 1.15, cy - 1.15);
+    g.lineTo(cx + 15, cy);
+    g.lineTo(cx + 1.15, cy + 1.15);
+    g.lineTo(cx, cy + 20);
+    g.lineTo(cx - 1.15, cy + 1.15);
+    g.lineTo(cx - 15, cy);
+    g.lineTo(cx - 1.15, cy - 1.15);
+    g.closePath();
+    g.fill();
+
+    // Subtle secondary diagonal facet flare.
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(Math.PI * 0.25);
+    g.fillStyle = isWarm ? 'rgba(255,240,214,0.38)' : 'rgba(202,235,255,0.40)';
+    g.beginPath();
+    g.moveTo(0, -8);
+    g.lineTo(0.8, -0.8);
+    g.lineTo(8, 0);
+    g.lineTo(0.8, 0.8);
+    g.lineTo(0, 8);
+    g.lineTo(-0.8, 0.8);
+    g.lineTo(-8, 0);
+    g.lineTo(-0.8, -0.8);
+    g.closePath();
+    g.fill();
+    g.restore();
+
+    g.fillStyle = 'rgba(255,255,255,0.98)';
+    g.beginPath();
+    g.arc(cx, cy, 1.7, 0, TWO_PI);
+    g.fill();
+
+    return c;
+  }
+
+  function initSprites() {
+    if (spritesReady) return;
+    meltBrushes = [
+      createMeltBrush(1013),
+      createMeltBrush(2027),
+      createMeltBrush(3049)
+    ];
+    wetPushBrush = createWetPushBrush();
+    wetRimBrush = createWetRimBrush();
+    dropletCool = createDropletSprite(false);
+    dropletWarm = createDropletSprite(true);
+    glintCool = createGlintSprite(false);
+    glintWarm = createGlintSprite(true);
+    spritesReady = true;
+  }
+
+  // ---- Batched Procedural Botanical Hoarfrost Generator ----
+
+  function createBatcher() {
+    return {
+      halo: [],      // stride 6 quadratic
+      veil: [],      // stride 6 quadratic
+      spine: [],     // stride 4 line
+      barb: [],      // stride 6 quadratic
+      needle: [],    // stride 4 line
+      ridge: [],     // stride 4 line
+      prismCool: [], // stride 4 line
+      prismWarm: []  // stride 4 line
+    };
+  }
+
+  function pushLine(arr, x0, y0, x1, y1) {
+    arr.push(x0, y0, x1, y1);
+  }
+
+  function pushQuad(arr, x0, y0, cx, cy, x1, y1) {
+    arr.push(x0, y0, cx, cy, x1, y1);
+  }
+
+  function strokeLines(g, arr, width, color) {
+    if (!arr.length) return;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    for (var i = 0, n = arr.length; i < n; i += 4) {
+      g.moveTo(arr[i], arr[i + 1]);
+      g.lineTo(arr[i + 2], arr[i + 3]);
+    }
+    g.stroke();
+  }
+
+  function strokeQuads(g, arr, width, color) {
+    if (!arr.length) return;
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    for (var i = 0, n = arr.length; i < n; i += 6) {
+      g.moveTo(arr[i], arr[i + 1]);
+      g.quadraticCurveTo(arr[i + 2], arr[i + 3], arr[i + 4], arr[i + 5]);
+    }
+    g.stroke();
+  }
+
+  function flushBatcher(g, b, opacityMul, lwScale) {
+    var m = opacityMul;
+    var s = lwScale;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    strokeQuads(g, b.halo, 4.6 * s, 'rgba(164,206,238,' + (0.055 * m).toFixed(4) + ')');
+    strokeQuads(g, b.veil, 1.95 * s, 'rgba(196,224,245,' + (0.125 * m).toFixed(4) + ')');
+    strokeLines(g, b.prismCool, 0.64 * s, 'rgba(170,222,250,' + (0.20 * m).toFixed(4) + ')');
+    strokeLines(g, b.prismWarm, 0.56 * s, 'rgba(255,238,208,' + (0.13 * m).toFixed(4) + ')');
+    strokeLines(g, b.needle, 0.45 * s, 'rgba(222,239,252,' + (0.27 * m).toFixed(4) + ')');
+    strokeQuads(g, b.barb, 0.72 * s, 'rgba(218,236,250,' + (0.37 * m).toFixed(4) + ')');
+    strokeLines(g, b.spine, 1.04 * s, 'rgba(228,242,253,' + (0.47 * m).toFixed(4) + ')');
+    strokeLines(g, b.ridge, 0.54 * s, 'rgba(246,252,255,' + (0.62 * m).toFixed(4) + ')');
+  }
+
+  function recordGlint(x, y, tier, w, h, rng) {
+    if (x < 6 || x > w - 6 || y < 6 || y > h - 6) return;
+    glints.push({
+      x: x,
+      y: y,
+      tier: tier,
+      phase: rng() * TWO_PI,
+      speed: 0.55 + rng() * 0.75,
+      size: 5.2 + rng() * 6.4,
+      warm: rng() < 0.28
+    });
+  }
+
+  // Sweeping botanical frost-fern plume (hexagonal ~52 deg ice habit + curved pinnae + tertiary needles).
+  function addFernPlume(b, x0, y0, angle, length, curvature, sBend, spread, detail, tier, w, h, rng, addGlints) {
+    if (length < 8) return;
+    var steps = clamp(Math.round(length / 7.5), 6, 18);
+    var stepLen = length / steps;
+    var px = x0;
+    var py = y0;
+    var glintStepA = Math.max(2, Math.floor(steps * (0.32 + rng() * 0.14)));
+    var glintStepB = Math.max(3, Math.floor(steps * (0.68 + rng() * 0.16)));
+
+    for (var i = 0; i < steps; i++) {
+      var u0 = i / steps;
+      var u1 = (i + 1) / steps;
+      var um = (u0 + u1) * 0.5;
+      var ang = angle + curvature * um + Math.sin(um * Math.PI * 1.15) * sBend;
+      var nx = px + Math.cos(ang) * stepLen;
+      var ny = py + Math.sin(ang) * stepLen;
+      var mx = (px + nx) * 0.5;
+      var my = (py + ny) * 0.5;
+
+      pushLine(b.spine, px, py, nx, ny);
+      if (u0 < 0.78) {
+        pushQuad(b.halo, px, py, mx, my, nx, ny);
+      }
+      if (u0 < 0.88) {
+        pushQuad(b.veil, px, py, mx, my, nx, ny);
+      }
+      if (u0 < 0.68 && (i & 1) === 0) {
+        pushLine(b.ridge, px, py, nx, ny);
+      }
+      if (u0 > 0.12 && u0 < 0.62 && i % 3 === 0) {
+        var perpX = -Math.sin(ang) * 0.75;
+        var perpY = Math.cos(ang) * 0.75;
+        if (rng() < 0.65) {
+          pushLine(b.prismCool, px + perpX, py + perpY, nx + perpX, ny + perpY);
+        } else {
+          pushLine(b.prismWarm, px - perpX, py - perpY, nx - perpX, ny - perpY);
+        }
+      }
+
+      if (addGlints && (i === glintStepA || (i === glintStepB && length > 42))) {
+        recordGlint(nx, ny, tier, w, h, rng);
+      }
+
+      // Secondary feather barbs along both sides of the spine.
+      if (i >= 1 && i < steps) {
+        var env = Math.pow(Math.sin(Math.PI * Math.pow(u1, 0.74)), 0.84) * (1.08 - 0.36 * u1);
+        for (var side = -1; side <= 1; side += 2) {
+          var stagger = side < 0 ? 0.25 : 0.75;
+          var sx = px + (nx - px) * stagger;
+          var sy = py + (ny - py) * stagger;
+          var bLen = length * spread * env * (0.74 + 0.48 * rng());
+          if (bLen < 2.6) continue;
+
+          var bAng = ang + side * (0.78 + 0.24 * rng());
+          var tipSweep = -side * (0.20 + 0.22 * rng());
+          var midAng = bAng + tipSweep * 0.45;
+          var endAng = bAng + tipSweep;
+          var cx = sx + Math.cos(midAng) * (bLen * 0.56);
+          var cy = sy + Math.sin(midAng) * (bLen * 0.56);
+          var ex = sx + Math.cos(endAng) * bLen;
+          var ey = sy + Math.sin(endAng) * bLen;
+
+          pushQuad(b.barb, sx, sy, cx, cy, ex, ey);
+          if (bLen > 12) {
+            pushQuad(b.veil, sx, sy, cx, cy, ex, ey);
+          }
+          if (bLen > 15 && rng() < 0.42) {
+            pushLine(b.ridge, sx, sy, cx, cy);
+          }
+
+          // Tertiary hair-fine ice barbules for authentic gossamer frost lace.
+          if (detail >= 2 && bLen >= 8.5) {
+            var nSub = Math.min(detail >= 3 ? 5 : 3, Math.floor(bLen / 5.4));
+            for (var j = 0; j < nSub; j++) {
+              var f = 0.24 + (j / Math.max(1, nSub)) * 0.62;
+              var inv = 1 - f;
+              var tx = inv * inv * sx + 2 * inv * f * cx + f * f * ex;
+              var ty = inv * inv * sy + 2 * inv * f * cy + f * f * ey;
+              var tang = bAng + tipSweep * f;
+              var nLen = bLen * (0.24 + 0.14 * rng()) * (1.05 - 0.48 * f);
+              if (nLen < 1.8) continue;
+
+              for (var ns = -1; ns <= 1; ns += 2) {
+                if (detail < 3 && ns === -side && rng() < 0.45) continue;
+                var nAng = tang + ns * (0.82 + 0.20 * rng());
+                pushLine(b.needle, tx, ty, tx + Math.cos(nAng) * nLen, ty + Math.sin(nAng) * nLen);
+              }
+            }
+          }
+        }
+      }
+
+      px = nx;
+      py = ny;
+    }
+
+    // Delicate 3-needle crystalline tip fork so no frond ends bluntly.
+    var finalAng = angle + curvature + Math.sin(Math.PI * 1.15) * sBend;
+    var tipLen = clamp(length * 0.085, 3, 9);
+    pushLine(b.needle, px, py, px + Math.cos(finalAng) * tipLen, py + Math.sin(finalAng) * tipLen);
+    pushLine(b.needle, px, py, px + Math.cos(finalAng + 0.56) * (tipLen * 0.78), py + Math.sin(finalAng + 0.56) * (tipLen * 0.78));
+    pushLine(b.needle, px, py, px + Math.cos(finalAng - 0.56) * (tipLen * 0.78), py + Math.sin(finalAng - 0.56) * (tipLen * 0.78));
+  }
+
+  // Asymmetric half-fan hoarfrost tuft anchored directly to the cold window seam.
+  function addIceFan(b, x0, y0, baseAngle, fanSpread, maxLen, count, detail, rng) {
+    for (var i = 0; i < count; i++) {
+      var frac = count > 1 ? (i / (count - 1)) * 2 - 1 : 0;
+      var ang = baseAngle + frac * fanSpread * 0.5 + (rng() - 0.5) * 0.14;
+      var len = maxLen * (0.58 + 0.48 * (1 - Math.abs(frac) * 0.55)) * (0.78 + 0.40 * rng());
+      var bend = (rng() - 0.5) * 0.34;
+      var cx = x0 + Math.cos(ang + bend * 0.4) * (len * 0.55);
+      var cy = y0 + Math.sin(ang + bend * 0.4) * (len * 0.55);
+      var ex = x0 + Math.cos(ang + bend) * len;
+      var ey = y0 + Math.sin(ang + bend) * len;
+
+      pushQuad(b.barb, x0, y0, cx, cy, ex, ey);
+      if (len > 14) {
+        pushQuad(b.veil, x0, y0, cx, cy, ex, ey);
+      }
+      if (detail >= 2 && len > 8) {
+        var subN = len > 16 ? 2 : 1;
+        for (var j = 1; j <= subN; j++) {
+          var f = j / (subN + 1);
+          var inv = 1 - f;
+          var mx = inv * inv * x0 + 2 * inv * f * cx + f * f * ex;
+          var my = inv * inv * y0 + 2 * inv * f * cy + f * f * ey;
+          var sLen = len * (0.28 + 0.12 * rng()) * (1.1 - f * 0.45);
+          var tang = ang + bend * f;
+          pushLine(b.needle, mx, my, mx + Math.cos(tang + 0.88) * sLen, my + Math.sin(tang + 0.88) * sLen);
+          pushLine(b.needle, mx, my, mx + Math.cos(tang - 0.88) * sLen, my + Math.sin(tang - 0.88) * sLen);
+        }
+      }
+    }
+  }
+
+  function paintCornerMist(g, w, h, minDim, rng) {
+    var corners = [
+      { x: 0, y: 0, dx: 1, dy: 1, scale: 0.94 },
+      { x: w, y: 0, dx: -1, dy: 1, scale: 0.96 },
+      { x: 0, y: h, dx: 1, dy: -1, scale: 1.06 },
+      { x: w, y: h, dx: -1, dy: -1, scale: 1.02 }
+    ];
+
+    for (var i = 0; i < 4; i++) {
+      var c = corners[i];
+      var r1 = minDim * (0.29 + 0.04 * rng()) * c.scale;
+      var gr1 = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r1);
+      gr1.addColorStop(0.00, 'rgba(182,214,240,0.23)');
+      gr1.addColorStop(0.36, 'rgba(166,202,234,0.105)');
+      gr1.addColorStop(0.72, 'rgba(150,192,228,0.026)');
+      gr1.addColorStop(1.00, 'rgba(150,192,228,0)');
+      g.fillStyle = gr1;
+      g.fillRect(c.dx > 0 ? 0 : w - r1, c.dy > 0 ? 0 : h - r1, r1, r1);
+
+      var r2 = minDim * (0.145 + 0.025 * rng()) * c.scale;
+      var gr2 = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r2);
+      gr2.addColorStop(0.00, 'rgba(212,232,248,0.19)');
+      gr2.addColorStop(0.48, 'rgba(190,218,242,0.068)');
+      gr2.addColorStop(1.00, 'rgba(190,218,242,0)');
+      g.fillStyle = gr2;
+      g.fillRect(c.dx > 0 ? 0 : w - r2, c.dy > 0 ? 0 : h - r2, r2, r2);
+
+      // Irregular frosted rime patches for organic depth.
+      for (var p = 0; p < 7; p++) {
+        var alongEdge = p % 2 === 0;
+        var ox = alongEdge ? (minDim * (0.04 + 0.16 * rng())) : (minDim * (0.01 + 0.06 * rng()));
+        var oy = alongEdge ? (minDim * (0.01 + 0.06 * rng())) : (minDim * (0.04 + 0.18 * rng()));
+        var px = c.x + c.dx * ox;
+        var py = c.y + c.dy * oy;
+        var pr = minDim * (0.045 + 0.065 * rng());
+        var pg = g.createRadialGradient(px, py, 0, px, py, pr);
+        var pa = 0.045 + 0.045 * rng();
+        pg.addColorStop(0.0, 'rgba(202,226,245,' + pa.toFixed(4) + ')');
+        pg.addColorStop(0.55, 'rgba(176,210,238,' + (pa * 0.35).toFixed(4) + ')');
+        pg.addColorStop(1.0, 'rgba(176,210,238,0)');
+        g.fillStyle = pg;
+        g.beginPath();
+        g.arc(px, py, pr, 0, TWO_PI);
+        g.fill();
+      }
+    }
+  }
+
+  function paintEdgeMist(g, w, h, minDim, rng) {
+    var sideW = minDim * 0.15;
+    var tbH = minDim * 0.085;
+
+    // Delicate icy perimeter sheen along left & right framing margins.
+    var gl = g.createLinearGradient(0, 0, sideW, 0);
+    gl.addColorStop(0.0, 'rgba(174,208,236,0.125)');
+    gl.addColorStop(0.45, 'rgba(164,202,234,0.042)');
+    gl.addColorStop(1.0, 'rgba(164,202,234,0)');
+    g.fillStyle = gl;
+    g.fillRect(0, 0, sideW, h);
+
+    var gr = g.createLinearGradient(w, 0, w - sideW, 0);
+    gr.addColorStop(0.0, 'rgba(174,208,236,0.125)');
+    gr.addColorStop(0.45, 'rgba(164,202,234,0.042)');
+    gr.addColorStop(1.0, 'rgba(164,202,234,0)');
+    g.fillStyle = gr;
+    g.fillRect(w - sideW, 0, sideW, h);
+
+    // Thinner top & bottom seam mist so central title and dock remain spotless.
+    var gt = g.createLinearGradient(0, 0, 0, tbH);
+    gt.addColorStop(0.0, 'rgba(174,208,236,0.082)');
+    gt.addColorStop(0.5, 'rgba(164,202,234,0.022)');
+    gt.addColorStop(1.0, 'rgba(164,202,234,0)');
+    g.fillStyle = gt;
+    g.fillRect(0, 0, w, tbH);
+
+    var gb = g.createLinearGradient(0, h, 0, h - tbH);
+    gb.addColorStop(0.0, 'rgba(174,208,236,0.095)');
+    gb.addColorStop(0.5, 'rgba(164,202,234,0.025)');
+    gb.addColorStop(1.0, 'rgba(164,202,234,0)');
+    g.fillStyle = gb;
+    g.fillRect(0, h - tbH, w, tbH);
+
+    // Organic mist puffs strictly tucked along edges.
+    for (var i = 0; i < 14; i++) {
+      var left = i < 7;
+      var py = h * (0.14 + 0.72 * rng());
+      var px = left ? (minDim * 0.015 * rng()) : (w - minDim * 0.015 * rng());
+      var pr = minDim * (0.06 + 0.07 * rng());
+      var pg = g.createRadialGradient(px, py, 0, px, py, pr);
+      var pa = 0.032 + 0.036 * rng();
+      pg.addColorStop(0.0, 'rgba(194,222,244,' + pa.toFixed(4) + ')');
+      pg.addColorStop(0.6, 'rgba(172,208,236,' + (pa * 0.3).toFixed(4) + ')');
+      pg.addColorStop(1.0, 'rgba(172,208,236,0)');
+      g.fillStyle = pg;
+      g.beginPath();
+      g.arc(px, py, pr, 0, TWO_PI);
+      g.fill();
+    }
+  }
+
+  function paintRimeGrain(g, w, h, count, cornersOnly, rng) {
+    var tiers = [[], [], []];
+    var attempts = count * 3;
+    var placed = 0;
+    for (var i = 0; i < attempts && placed < count; i++) {
+      var x = rng() * w;
+      var y = rng() * h;
+      var d = sampleFrostDensity(x, y, w, h);
+      if (cornersOnly) {
+        var ax = Math.abs((x / w) * 2 - 1);
+        var ay = Math.abs((y / h) * 2 - 1);
+        d = smoothstep(0.32, 0.98, ax) * smoothstep(0.36, 0.98, ay);
+      }
+      if (d < 0.06 || rng() > d * d * 1.15) continue;
+      var s = 0.55 + rng() * 1.05 * (0.65 + 0.55 * d);
+      var bucket = rng() < 0.52 ? 0 : (rng() < 0.72 ? 1 : 2);
+      tiers[bucket].push(x, y, s);
+      placed++;
+    }
+
+    var styles = [
+      'rgba(202,226,246,0.16)',
+      'rgba(222,238,252,0.28)',
+      'rgba(242,250,255,0.44)'
+    ];
+    for (var b = 0; b < 3; b++) {
+      var arr = tiers[b];
+      if (!arr.length) continue;
+      g.fillStyle = styles[b];
+      g.beginPath();
+      for (var j = 0; j < arr.length; j += 3) {
+        var gx = arr[j];
+        var gy = arr[j + 1];
+        var gs = arr[j + 2];
+        // Tiny crystalline diamond facet.
+        g.moveTo(gx, gy - gs);
+        g.lineTo(gx + gs * 0.82, gy);
+        g.lineTo(gx, gy + gs);
+        g.lineTo(gx - gs * 0.82, gy);
+        g.closePath();
+      }
+      g.fill();
+    }
+  }
+
+  // Ultra-thin, non-uniform central breath condensation on cold glass (lets warm lights shine through).
+  function buildCenterMistCanvas(bufW, bufH, w, h, isSoft, rng) {
+    var ratio = isSoft ? 0.35 : 0.62;
+    var cw = Math.max(1, Math.round(bufW * ratio));
+    var ch = Math.max(1, Math.round(bufH * ratio));
+    var c = makeCanvas(cw, ch);
+    if (!c) return null;
+    var g = c.getContext('2d');
+    g.setTransform(cw / w, 0, 0, ch / h, 0, 0);
+
+    var minDim = Math.min(w, h);
+
+    // Whisper-faint uneven cold-glass chill base so every central region shows clear contrast when wiped.
+    var baseG = g.createRadialGradient(w * 0.48, h * 0.52, minDim * 0.05, w * 0.50, h * 0.52, Math.max(w, h) * 0.60);
+    baseG.addColorStop(0.00, 'rgba(188,216,238,0.032)');
+    baseG.addColorStop(0.55, 'rgba(182,212,236,0.044)');
+    baseG.addColorStop(1.00, 'rgba(176,208,234,0.020)');
+    g.fillStyle = baseG;
+    g.fillRect(0, 0, w, h);
+
+    // Multi-scale organic breath-condensation wisps (broader soft clouds + smaller mottled wisps).
+    var wispCount = isSoft ? 8 : 28;
+    for (var i = 0; i < wispCount; i++) {
+      var smallBand = !isSoft && i >= 16;
+      var wx = w * (0.08 + 0.84 * rng());
+      // Keep top title zone slightly airier while making middle interaction zone richly textured.
+      var wy = smallBand ? h * (0.20 + 0.66 * rng()) : h * (0.08 + 0.84 * rng());
+      var rx = smallBand
+        ? minDim * (0.075 + 0.085 * rng())
+        : minDim * (0.17 + 0.19 * rng());
+      var ry = rx * (0.48 + 0.46 * rng());
+      var ang = (rng() - 0.5) * 1.5;
+      var peak = smallBand
+        ? (0.028 + 0.024 * rng())
+        : ((isSoft ? 0.056 : 0.038) + (isSoft ? 0.028 : 0.028 * rng()));
+      var coolMix = rng() < 0.55;
+
+      g.save();
+      g.translate(wx, wy);
+      g.rotate(ang);
+      g.scale(1, ry / rx);
+      var gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+      if (coolMix) {
+        gr.addColorStop(0.00, 'rgba(196,223,244,' + peak.toFixed(4) + ')');
+        gr.addColorStop(0.52, 'rgba(180,211,236,' + (peak * 0.40).toFixed(4) + ')');
+        gr.addColorStop(1.00, 'rgba(174,206,234,0)');
+      } else {
+        gr.addColorStop(0.00, 'rgba(212,232,247,' + (peak * 0.90).toFixed(4) + ')');
+        gr.addColorStop(0.50, 'rgba(190,218,240,' + (peak * 0.34).toFixed(4) + ')');
+        gr.addColorStop(1.00, 'rgba(182,212,238,0)');
+      }
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, rx, 0, TWO_PI);
+      g.fill();
+      g.restore();
+    }
+
+    // Carve soft breathing air-veins via destination-out so condensation reads naturally mottled.
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    var pocketCount = isSoft ? 4 : 11;
+    for (var p = 0; p < pocketCount; p++) {
+      var px = w * (0.12 + 0.76 * rng());
+      var py = h * (0.12 + 0.76 * rng());
+      var prx = minDim * (0.085 + 0.125 * rng());
+      var pry = prx * (0.50 + 0.48 * rng());
+      var pAng = (rng() - 0.5) * 1.8;
+      var cut = 0.42 + 0.28 * rng();
+
+      g.save();
+      g.translate(px, py);
+      g.rotate(pAng);
+      g.scale(1, pry / prx);
+      var pg = g.createRadialGradient(0, 0, 0, 0, 0, prx);
+      pg.addColorStop(0.00, 'rgba(255,255,255,' + cut.toFixed(4) + ')');
+      pg.addColorStop(0.58, 'rgba(255,255,255,' + (cut * 0.30).toFixed(4) + ')');
+      pg.addColorStop(1.00, 'rgba(255,255,255,0)');
+      g.fillStyle = pg;
+      g.beginPath();
+      g.arc(0, 0, prx, 0, TWO_PI);
+      g.fill();
+      g.restore();
+    }
+    g.restore();
+
+    // Fine non-uniform condensation micro-grain (normal mode only) for unmistakable tactile glass contrast.
+    if (!isSoft) {
+      var grainLow = [];
+      var grainHi = [];
+      var total = 460;
+      for (var k = 0; k < total; k++) {
+        var gx = rng() * w;
+        var gy = rng() * h;
+        // Cheap trigonometric patch modulation so grain clusters organically inside wisps.
+        var nx = gx / w;
+        var ny = gy / h;
+        var mottle = 0.5 + 0.5 * Math.sin(nx * 9.3 + ny * 6.7 + 0.8) * Math.cos(nx * 5.1 - ny * 10.4 + 1.9);
+        if (rng() > 0.22 + 0.78 * mottle) continue;
+        var gs = 0.48 + rng() * 0.62;
+        if (rng() < 0.66) {
+          grainLow.push(gx, gy, gs);
+        } else {
+          grainHi.push(gx, gy, gs);
+        }
+      }
+
+      if (grainLow.length) {
+        g.fillStyle = 'rgba(212,233,248,0.105)';
+        g.beginPath();
+        for (var a = 0; a < grainLow.length; a += 3) {
+          g.rect(grainLow[a], grainLow[a + 1], grainLow[a + 2], grainLow[a + 2]);
+        }
+        g.fill();
+      }
+      if (grainHi.length) {
+        g.fillStyle = 'rgba(236,247,255,0.165)';
+        g.beginPath();
+        for (var b = 0; b < grainHi.length; b += 3) {
+          g.rect(grainHi[b], grainHi[b + 1], grainHi[b + 2], grainHi[b + 2]);
+        }
+        g.fill();
+      }
+    }
+
+    return c;
+  }
+
+  function buildBreathCanvas(bufW, bufH, w, h, rng) {
+    var bw = Math.max(1, Math.round(bufW * 0.5));
+    var bh = Math.max(1, Math.round(bufH * 0.5));
+    var c = makeCanvas(bw, bh);
+    if (!c) return null;
+    var g = c.getContext('2d');
+    g.setTransform(bw / w, 0, 0, bh / h, 0, 0);
+
+    var minDim = Math.min(w, h);
+    var clouds = [
+      { x: 0.04 * w, y: 0.06 * h, rx: 0.28 * minDim, ry: 0.24 * minDim, a: 0.085 },
+      { x: 0.96 * w, y: 0.07 * h, rx: 0.28 * minDim, ry: 0.24 * minDim, a: 0.082 },
+      { x: 0.05 * w, y: 0.94 * h, rx: 0.30 * minDim, ry: 0.26 * minDim, a: 0.095 },
+      { x: 0.95 * w, y: 0.93 * h, rx: 0.30 * minDim, ry: 0.26 * minDim, a: 0.090 },
+      { x: 0.00 * w, y: 0.42 * h, rx: 0.16 * minDim, ry: 0.30 * minDim, a: 0.062 },
+      { x: 1.00 * w, y: 0.56 * h, rx: 0.16 * minDim, ry: 0.30 * minDim, a: 0.062 },
+      { x: 0.22 * w, y: 0.00 * h, rx: 0.22 * minDim, ry: 0.10 * minDim, a: 0.048 },
+      { x: 0.78 * w, y: 1.00 * h, rx: 0.22 * minDim, ry: 0.11 * minDim, a: 0.050 }
+    ];
+
+    for (var i = 0; i < clouds.length; i++) {
+      var cl = clouds[i];
+      g.save();
+      g.translate(cl.x + (rng() - 0.5) * 10, cl.y + (rng() - 0.5) * 10);
+      g.scale(1, cl.ry / cl.rx);
+      var gr = g.createRadialGradient(0, 0, 0, 0, 0, cl.rx);
+      gr.addColorStop(0.0, 'rgba(186,218,242,' + cl.a.toFixed(4) + ')');
+      gr.addColorStop(0.55, 'rgba(170,206,236,' + (cl.a * 0.36).toFixed(4) + ')');
+      gr.addColorStop(1.0, 'rgba(170,206,236,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, cl.rx, 0, TWO_PI);
+      g.fill();
+      g.restore();
+    }
+    return c;
+  }
+
+  function buildFrostLayers(w, h, dpr, isSoft) {
+    initSprites();
+    var scale = computeBufferScale(w, h, dpr, isSoft);
+    var bufW = Math.max(1, Math.round(w * scale));
+    var bufH = Math.max(1, Math.round(h * scale));
+
+    cachedW = w;
+    cachedH = h;
+    cachedScale = scale;
+    cachedSoft = isSoft;
+    hasSize = true;
+    glints = [];
+
+    cornerCanvas = makeCanvas(bufW, bufH);
+    edgeCanvas = makeCanvas(bufW, bufH);
+    if (!cornerCanvas || !edgeCanvas) return;
+
+    var cCtx = cornerCanvas.getContext('2d');
+    var eCtx = edgeCanvas.getContext('2d');
+    cCtx.setTransform(scale, 0, 0, scale, 0, 0);
+    eCtx.setTransform(scale, 0, 0, scale, 0, 0);
+
+    var rng = createRng(20251225);
+    var minDim = Math.min(w, h);
+    var isLandscape = w > h * 1.15;
+    var cScale = clamp(minDim * 0.255, 86, 210);
+    var lwScale = clamp(minDim / 420, 0.88, 1.36);
+    var detailHero = isSoft ? 2 : 3;
+    var detailSub = isSoft ? 1 : 2;
+
+    // ---- Layer 1: Deep Corner Hoarfrost (cornerCanvas) ----
+    paintCornerMist(cCtx, w, h, minDim, rng);
+    var cornerBatch = createBatcher();
+
+    // Curated asymmetric corner fern bouquets respecting top logo/pills & bottom dock.
+    var cornerSpecs = [
+      // Top-left (gently frames whale logo without obscuring text)
+      {
+        x: -3, y: -3,
+        plumes: [
+          { a: 1.18, l: 1.06, curv: -0.26, sb: 0.10, sp: 0.27 },
+          { a: 0.72, l: 0.76, curv: 0.22, sb: -0.08, sp: 0.25 },
+          { a: 0.22, l: 0.84, curv: 0.18, sb: 0.06, sp: 0.24 },
+          { a: 1.38, l: 0.62, curv: -0.18, sb: 0.05, sp: 0.23 },
+          { a: 0.48, l: 0.50, curv: -0.15, sb: 0.04, sp: 0.26 }
+        ],
+        fans: [
+          { ox: 26, oy: 2, a: 1.15, sp: 1.1, l: 0.22 },
+          { ox: 2, oy: 30, a: 0.42, sp: 1.1, l: 0.25 }
+        ],
+        ext: [
+          { a: 0.94, l: 1.24, curv: -0.32, sb: 0.12, sp: 0.22 }
+        ]
+      },
+      // Top-right (sweeps gracefully down right edge & frames top pill)
+      {
+        x: w + 3, y: -3,
+        plumes: [
+          { a: Math.PI - 1.14, l: 1.10, curv: 0.28, sb: -0.09, sp: 0.27 },
+          { a: Math.PI - 0.68, l: 0.80, curv: -0.20, sb: 0.08, sp: 0.26 },
+          { a: Math.PI - 0.20, l: 0.82, curv: -0.16, sb: -0.06, sp: 0.23 },
+          { a: Math.PI - 1.36, l: 0.66, curv: 0.20, sb: -0.04, sp: 0.24 },
+          { a: Math.PI - 0.44, l: 0.48, curv: 0.14, sb: -0.04, sp: 0.25 }
+        ],
+        fans: [
+          { ox: -28, oy: 2, a: Math.PI - 1.15, sp: 1.1, l: 0.22 },
+          { ox: -2, oy: 28, a: Math.PI - 0.44, sp: 1.1, l: 0.26 }
+        ],
+        ext: [
+          { a: Math.PI - 0.88, l: 1.28, curv: 0.30, sb: -0.11, sp: 0.22 }
+        ]
+      },
+      // Bottom-left (lush sweeping winter fern curling up left margin)
+      {
+        x: -3, y: h + 3,
+        plumes: [
+          { a: -1.16, l: 1.18, curv: 0.28, sb: -0.10, sp: 0.28 },
+          { a: -0.74, l: 0.92, curv: -0.22, sb: 0.09, sp: 0.27 },
+          { a: -0.22, l: 0.90, curv: -0.18, sb: -0.06, sp: 0.24 },
+          { a: -1.38, l: 0.72, curv: 0.22, sb: -0.05, sp: 0.25 },
+          { a: -0.48, l: 0.58, curv: 0.16, sb: 0.05, sp: 0.26 }
+        ],
+        fans: [
+          { ox: 28, oy: -2, a: -1.10, sp: 1.15, l: 0.24 },
+          { ox: 2, oy: -34, a: -0.45, sp: 1.15, l: 0.28 }
+        ],
+        ext: [
+          { a: -0.94, l: 1.36, curv: 0.34, sb: -0.12, sp: 0.23 },
+          { a: -0.42, l: 1.08, curv: -0.26, sb: 0.08, sp: 0.20 }
+        ]
+      },
+      // Bottom-right (balanced asymmetry against bottom-left)
+      {
+        x: w + 3, y: h + 3,
+        plumes: [
+          { a: -Math.PI + 1.12, l: 1.14, curv: -0.26, sb: 0.11, sp: 0.28 },
+          { a: -Math.PI + 0.70, l: 0.88, curv: 0.24, sb: -0.08, sp: 0.26 },
+          { a: -Math.PI + 0.24, l: 0.92, curv: 0.18, sb: 0.05, sp: 0.24 },
+          { a: -Math.PI + 1.36, l: 0.68, curv: -0.20, sb: 0.05, sp: 0.24 },
+          { a: -Math.PI + 0.46, l: 0.56, curv: -0.15, sb: -0.04, sp: 0.25 }
+        ],
+        fans: [
+          { ox: -26, oy: -2, a: -Math.PI + 1.12, sp: 1.15, l: 0.24 },
+          { ox: -2, oy: -32, a: -Math.PI + 0.44, sp: 1.15, l: 0.27 }
+        ],
+        ext: [
+          { a: -Math.PI + 0.90, l: 1.32, curv: -0.32, sb: 0.10, sp: 0.23 },
+          { a: -Math.PI + 0.40, l: 1.05, curv: 0.24, sb: -0.08, sp: 0.20 }
+        ]
+      }
+    ];
+
+    var edgeBatch = createBatcher();
+
+    for (var ci = 0; ci < cornerSpecs.length; ci++) {
+      var cs = cornerSpecs[ci];
+      var cDirX = cs.x < w * 0.5 ? 1 : -1;
+      var cDirY = cs.y < h * 0.5 ? 1 : -1;
+      var rootOffsets = [
+        [0, 0.10],
+        [0.08, 0],
+        [0.18, 0],
+        [0, 0.22],
+        [0.03, 0.03]
+      ];
+      for (var pi = 0; pi < cs.plumes.length; pi++) {
+        var pm = cs.plumes[pi];
+        var ro = rootOffsets[pi] || [0, 0];
+        var pLen = cScale * pm.l * (0.94 + 0.12 * rng());
+        addFernPlume(
+          cornerBatch,
+          cs.x + cDirX * cScale * ro[0],
+          cs.y + cDirY * cScale * ro[1],
+          pm.a + (rng() - 0.5) * 0.07,
+          pLen,
+          pm.curv, pm.sb, pm.sp,
+          pi < 3 ? detailHero : detailSub,
+          0, w, h, rng, pi < 3
+        );
+      }
+      for (var fi = 0; fi < cs.fans.length; fi++) {
+        var fn = cs.fans[fi];
+        addIceFan(
+          cornerBatch,
+          cs.x + fn.ox, cs.y + fn.oy,
+          fn.a, fn.sp, cScale * fn.l,
+          isSoft ? 4 : 6, detailSub, rng
+        );
+      }
+      // Corner extension filigree goes on edgeCanvas so it dissolves inward-out first.
+      for (var ei = 0; ei < cs.ext.length; ei++) {
+        var ex = cs.ext[ei];
+        addFernPlume(
+          edgeBatch,
+          cs.x, cs.y,
+          ex.a + (rng() - 0.5) * 0.06,
+          cScale * ex.l,
+          ex.curv, ex.sb, ex.sp,
+          detailSub, 1, w, h, rng, true
+        );
+      }
+    }
+
+    flushBatcher(cCtx, cornerBatch, 1.0, lwScale);
+    paintRimeGrain(cCtx, w, h, isSoft ? 120 : 280, true, rng);
+
+    // ---- Layer 2: Edge Frost Plumes & Rim Filigree (edgeCanvas) ----
+    paintEdgeMist(eCtx, w, h, minDim, rng);
+
+    // Left & Right edge asymmetrical frost clusters.
+    var sideSlots = isSoft ? 3 : (isLandscape ? 4 : 5);
+    for (var sSide = 0; sSide < 2; sSide++) {
+      var isLeft = sSide === 0;
+      var ex0 = isLeft ? -2 : w + 2;
+      for (var si = 0; si < sideSlots; si++) {
+        var frac = (si + 0.5 + (rng() - 0.5) * 0.36) / sideSlots;
+        var ey0 = h * (0.17 + frac * 0.66);
+        var sweepUp = (si % 2 === 0) ? -1 : 1;
+        var baseA = isLeft
+          ? (sweepUp * (0.58 + 0.38 * rng()))
+          : (Math.PI - sweepUp * (0.58 + 0.38 * rng()));
+        var sLen = minDim * (0.085 + 0.055 * rng());
+        addFernPlume(
+          edgeBatch,
+          ex0, ey0,
+          baseA, sLen,
+          sweepUp * (isLeft ? 0.24 : -0.24) * (0.7 + 0.5 * rng()),
+          (rng() - 0.5) * 0.14,
+          0.26,
+          detailSub, 1, w, h, rng, true
+        );
+
+        // Secondary delicate companion spray near the same seam.
+        addIceFan(
+          edgeBatch,
+          ex0, ey0 + (rng() - 0.5) * 18,
+          isLeft ? (rng() - 0.5) * 0.9 : Math.PI + (rng() - 0.5) * 0.9,
+          1.25,
+          minDim * (0.042 + 0.028 * rng()),
+          isSoft ? 3 : 5, detailSub, rng
+        );
+      }
+    }
+
+    // Top & Bottom edges: subtle outer-third wisps + very shallow rim tufts, keeping center open.
+    var tbPositions = isLandscape ? [0.19, 0.31, 0.69, 0.81] : [0.23, 0.77];
+    for (var tb = 0; tb < 2; tb++) {
+      var isTop = tb === 0;
+      var ty0 = isTop ? -2 : h + 2;
+      for (var ti = 0; ti < tbPositions.length; ti++) {
+        var tx0 = w * (tbPositions[ti] + (rng() - 0.5) * 0.04);
+        var towardCorner = tbPositions[ti] < 0.5 ? -1 : 1;
+        var tAng = isTop
+          ? (Math.PI * 0.5 + towardCorner * (0.55 + 0.28 * rng()))
+          : (-Math.PI * 0.5 - towardCorner * (0.55 + 0.28 * rng()));
+        var tLen = minDim * (0.058 + 0.036 * rng());
+        addFernPlume(
+          edgeBatch,
+          tx0, ty0,
+          tAng, tLen,
+          towardCorner * (isTop ? -0.22 : 0.22),
+          (rng() - 0.5) * 0.10,
+          0.24,
+          detailSub, {% endraw %}

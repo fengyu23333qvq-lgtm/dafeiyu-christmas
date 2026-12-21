@@ -1,0 +1,1211 @@
+{% raw %}5);
+ float density=sat(.61+grain.r*.78+grain.b*.33);
+ vec3 shade=vec3(.018,.031,.102)*(.33+.69*density);
+ vec3 haze=vec3(.061,.221,.644)*pool*sq(density)*.63+vec3(.046,.414,.706)*halo*(.35+grain.b*.53);
+ haze+=vec3(.203,.066,.37)*wake*sq(.59+grain.g*.66)*.79;
+ haze+=vec3(.179,.749,1.)*shaft*(1.04+.47*on);
+ haze*=clamp(course.w,.46,1.04);
+ float v=far.y+.37*far.x-.109*sin(far.x*3.49-.214*t)+.021*(t-6.)-.067*grain.r;
+ float air=soft((v+.06)*3.4);
+ float ice=soft((v+.093+.18*grain.g)*8.);
+ float rose=soft((v-.204+.132*grain.b)*9.);
+ vec3 vapor=vec3(.036,.085,.34)*air*(.37+.57*density);
+ vapor+=vec3(.053,.368,.655)*ice*sq(.57+.71*grain.b)*(.69+.39*sin(5.*frame.x));
+ vapor+=vec3(.46,.177,.39)*rose*sq(.39+.76*grain.r);
+ haze+=vapor*(.091+.65*on+.37*climb)*(.42+.58*soft(frame.x*1.36));
+ // A bank of sunset on the far side of the small galaxy.
+ float cs=cos(disc.z),sn=sin(disc.z);
+ vec2 e=mat2(cs,-sn,sn,cs)*heart;
+ float radius=length(e*vec2(1.,1./disc.y));
+ float flank=soft((e.x-.143)*2.59)*soft((e.y+.061)*8.5);
+ haze+=vec3(.721,.271,.229)*flank*on*(.121+.167*density);
+ haze+=vec3(.82,.53,.31)*soft(radius*6.71)*on*.127;
+ // Two arcs race from the disturbed outer arm. Their source remains
+ // at the crossing after the whale has moved into the foreground.
+ vec2 front=mat2(cs,-sn,sn,cs)*(point-breach)/course.z;
+ front/=disc.x;front.y/=disc.y;
+ float angle=atan(front.y,front.x);
+ float flare=soft((t-.874)*4.13)+soft((t-10.104)*3.58);
+ float push=t-1.59;
+ float impact=smoothstep(-.066,.11,push)*(1.-smoothstep(.14,1.31,push));
+ float distanceToWave=length(front)-.042-.624*push-.024*grain.r;
+ haze+=soft(length(front)*5.31)*vec3(.96,.508,.249)*soft((push-.17)*4.)*.73;
+ haze+=soft(length(front)*1.74)*vec3(.118,.319,.824)*impact*(.337+grain.b*.46);
+ float d=distanceToWave;
+ float ring=soft(251.*d)*.73+soft(69.*d)*.224+soft(19.*d)*.207;
+ ring+=soft(183.*(d-.026+.012*sin(angle*3.+t)))*.219;
+ vec3 wash=mix(vec3(1.,.503,.17),vec3(.172,.583,1.),smoothstep(-.08,.72,push));
+ haze+=wash*ring*impact*(.44+.48*density+.35*cos(angle*4.)+.52*grain.g)*(.72+.26*grain.x);
+ // A sliver of light migrates in the heading of the whale. The two
+ // off-axis strands bend through the mist, brightening as they converge.
+ float leaving=smoothstep(8.47,9.97,t);
+ float spinUp=soft((t-.941)*2.66),streamOut=soft((t-9.913)*2.53);
+ vec2 q=k-vec2(.023*leaving,0.);
+ float behind=max(0.,-q.x);
+ float offset=behind*(.212+.091*sin(7.6*behind+.81*t));
+ float taper=1.-smoothstep(.0,.065,q.x);
+ float drift=sin(behind*9.82+t*2.36)*behind;
+ float arc=q.y-.076*drift-.041*behind*grain.g;
+ float path=soft(arc/(.008+.22*behind));
+ float taperGlow=taper*soft(q.x*1.873);
+ float thread=soft((arc-.51*offset)/(.0016+.018*behind));
+ thread+=.67*soft((arc+.71*offset)/(.0014+.014*behind));
+ float spark=soft((arc-.24*offset)*346.)*soft((q.x+.142)*5.4);
+ vec3 plume=vec3(.097,.48,1.)*path*taperGlow*(.27+.42*density);
+ plume+=vec3(.528,.768,1.)*thread*taperGlow*(.32+.61*grain.r);
+ plume+=vec3(1.,.547,.197)*spark*.45;
+ plume+=vec3(1.,.551,.191)*soft((arc+.04*offset)*142.)*soft(q.x*2.84)*taper;
+ haze+=plume*(spinUp+.84*streamOut);
+ float streak=soft(q.y*254.)*soft(q.x*4.71);
+ float crossLight=soft(q.x*254.)*soft(q.y*8.38);
+ vec3 fire=vec3(1.,.478,.239)*(.452*soft(length(q)*11.6)+.143*soft(length(q)*5.86));
+ fire+=vec3(1.,.923,.742)*(.77*streak+.49*crossLight+soft(length(q)*29.));
+ fire+=vec3(.689,.439,.723)*soft((q.x+.93*q.y)*143.)*soft(length(q)*15.41)*.54;
+ fire+=vec3(.561,.284,.124)*soft(length(q)*5.74)*(.41+.78*grain.b);
+ fire+=vec3(1.,.887,.683)*soft(q.x*48.)*soft(q.y*48.)*.79;
+ haze+=fire*flare*.83;
+ // The gap between the whale and its wake catches the last warm light.
+ vec2 sunset=frame+vec2(-.134,.022);
+ float strand=sunset.y+.39*sunset.x+.064*sin(4.3*far.x+.41*t)+grain.y*.109;
+ float warmth=soft(1.36*(t-7.91))*soft(1.41*sunset.x);
+ haze+=vec3(.218,.064,.077)*warmth*(.57*soft(strand*4.9)+.33*soft(strand*9.62))*(.55+.94*density);
+ haze+=vec3(.098,.106,.369)*soft((t-8.88)*.81)*soft((strand+.073)*6.37)*sq(.63+.77*grain.b);
+ // Local extinction, strongest over the nucleus. Keep the outer
+ // arms behind the wake and preserve the black level at the corners.
+ float eclipse=soft(radius*3.85/disc.x);
+ float hush=.146*soft(radius*1.94/disc.x)+.328*eclipse;
+ float alpha=sat(.082+.13*pool+.103*climb+.09*on*smoothstep(.18,.72,length(uv-.5))+hush);
+ haze*=1.-.417*eclipse;
+ return vec4((shade*alpha+haze)*fog,alpha*fog);
+}
+
+void main(){
+ float t=scene.x,gate=scene.y;
+ float part=detailW.x,u=detailW.y;
+ if(layer<.5){gl_FragColor=whaleSky();return;}
+ if(layer>2.5&&layer<3.5){
+  vec3 hue=mix(vec3(.097,.54,1.),vec3(.76,.88,1.),.35+.43*cos(detailW.z*4.));
+  float band=detailW.x;
+  float line=soft(band*16.)+.36*soft(band*6.)+.24*soft(band*1.9);
+  float glint=soft((fract(u*1.28-t*.59+.21*detailW.z)-.5)*10.);
+  float a=gate*phaseW.z*line*(.364+.69*glint);
+  gl_FragColor=vec4(hue*a,a*.33);return;
+ }
+ if(layer>1.5){
+  float id=detailW.w,k=phaseW.w;
+  vec2 z=abs(gl_PointCoord-.5)*2.;
+  float r=length(z);
+  float blink=.5+.5*cos(4.1*t+58.*id+73.*k);
+  float a=1.-smoothstep(.21,1.,r);
+  float shining=step(.986,k);
+  if(part>7.5)shining=step(.982,id);
+  if(shining>.5){
+   a=soft(r*8.)+.39*soft(3.3*r)+.14*soft(1.76*r);
+   if(part<7.5){
+    a+=soft(z.x*25.)*soft(2.3*z.y)+soft(z.y*29.)*soft(z.x*2.35);
+   }
+  }
+  if(part>7.5&&k>.963&&id<.982)a=soft(r*1.77);
+  float lumen=phaseW.z*gate*a*(.28+.65*blink*blink+.42*shining);
+  vec3 color=mix(vec3(.036,.52,1.),vec3(.63,.96,1.),id);
+  if(k<.115||shining>.5&&k>.992)color=vec3(1.,.55,.216);
+  if(layer>3.5)color=mix(vec3(.239,.622,1.),vec3(1.,.724,.41),smoothstep(.31,.91,id));
+  if(part>7.5){
+   lumen*=mix(.93,.69,lens.y)*(k>.963?.31:1.);
+  }else lumen*=(.78+.22*shining)*mix(1.,.61,lens.y);
+  gl_FragColor=vec4(color*lumen,lumen*.46);return;
+ }
+ gl_FragColor=glassWhale();
+}
+`]]){
+  const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(program,s);gl.deleteShader(s)
+ }
+ gl.linkProgram(program);
+ // Let the driver compile while the mesh is made in short batches.
+ yield;
+ const skin=whaleSurface;
+ const mesh=[],indices=[],dust=[],silk=[],embers=[];
+ // Each row stores positions, normal, spine station and material coordinates.
+ const winding=part=>(part===-1||part===-5||part===2||part===3||part===-4)?-1:1;
+ function point(dst,part,u,v){
+  const a=skin(part,u,v),b=skin(part,min(1,u+.0002),v),c=skin(part,max(0,u-.0002),v),d=skin(part,u,v+.0003);
+  const x=b[0]-c[0],y=b[1]-c[1],z=b[2]-c[2],X=d[0]-a[0],Y=d[1]-a[1],Z=d[2]-a[2];
+  const i=y*Z-z*Y,j=z*X-x*Z,k=x*Y-y*X,n=hypot(i,j,k),sign=winding(part);
+  const r=n>1e-15?sign/n:0;
+  dst.push(a[0],a[1],a[2],dice(),i*r,j*r,n>1e-15?k*r:1,a[3],part,u,v,dice())
+ }
+ for(const [part,m,n,num] of [[0,162,90,9800],[3,33,20,195],[-2,65,24,960],[2,65,24,960],[-5,57,22,300],[5,57,22,300],[-1,76,28,1180],[1,76,32,1380],[-4,48,18,290],[4,48,18,290]]){
+  const start=mesh.length/12;
+  for(let i=0;i<=m;i++){
+   if(i%9===8)yield;
+   for(let j=0;j<=n;j++){
+   const off=start+i*(n+1)+j,b=off+n+1;
+   point(mesh,part,i/m*0.999992,TAU*j/n);
+   if(i<m&&j<n){if(winding(part)>0)indices.push(off,b,b+1,off,b+1,off+1);else indices.push(off,b+1,b,off,off+1,b+1)}
+   }
+  }
+  for(let i=0;i<num;i++){
+   if(i%360===359)yield;
+   point(dust,part,dice()**(part?1:1.19),dice()*TAU)
+  }
+ }
+ const stream=dust.length/12;
+ for(let i=0;i<4350;i++)dust.push(dice(),dice(),dice(),dice(),0,0,1,dice(),8,dice(),dice(),dice());
+ // One strip and one set of seeds can be reused by all of the fins.
+ const wake=whaleWake();
+ for(let j=0;j<=96;j++)for(const side of [-1,1])silk.push(j/96,side,0,0);
+ for(let j=0;j<560;j++)embers.push(dice(),dice(),dice(),dice());
+ yield;
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ const attrs=['vertex','axis','plane'].map(key=>gl.getAttribLocation(program,key));
+ const uniform={};
+ for(const key of ['camera','course','scene','swim','layer','mist','lens','pattern','voyage','disc','breach','trace[0]','spool','backbone[0]'])uniform[key]=gl.getUniformLocation(program,key);
+ yield;
+ const makeBuffer=(data,type=gl.ARRAY_BUFFER)=>{
+  const b=gl.createBuffer();gl.bindBuffer(type,b);gl.bufferData(type,data,gl.STATIC_DRAW);return b
+ };
+ const threads=makeBuffer(new Float32Array(silk)),traces=makeBuffer(new Float32Array(embers));
+ const sheet=makeBuffer(new Float32Array([-1,-1,1,-1,-1,1,1,1])),main=makeBuffer(new Float32Array(mesh));
+ const faces=makeBuffer(new Uint16Array(indices),gl.ELEMENT_ARRAY_BUFFER),stars=makeBuffer(new Float32Array(dust));
+ yield;
+ const tex=gl.createTexture(),data=new Uint8Array(128*128*4);
+ for(let i=0;i<data.length;i++)data[i]=dice()*256;
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ const map=gl.createTexture(),limit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ yield;
+ const pigment=paintWhalePattern(min(limit,economy||W<800?2048:4096));
+ yield;
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,map);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pigment);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
+ pigment.width=pigment.height=1;
+ yield;
+ const light=whaleLight(gl,sheet);
+ yield;
+ const fish=whaleFish(gl);
+ yield;
+ function streamLight(age,shot){
+  const paths=wake(age,shot);
+  gl.disableVertexAttribArray(attrs[1]);gl.disableVertexAttribArray(attrs[2]);
+  for(let i=0;i<paths.length;i++){
+   if(economy&&i>=4)break;
+   gl.uniform4fv(uniform['trace[0]'],paths[i]);
+   gl.uniform4f(uniform.spool,i,i<2?2.11:i<4?1.38:i<6?1.67:1.07,i<2?1:i<4?.71:.48,i%2?1:-1);
+   gl.uniform1f(uniform.layer,3);
+   gl.bindBuffer(gl.ARRAY_BUFFER,threads);
+   gl.vertexAttribPointer(attrs[0],4,gl.FLOAT,false,16,0);
+   gl.drawArrays(gl.TRIANGLE_STRIP,0,silk.length/4);
+   gl.uniform1f(uniform.layer,4);
+   gl.bindBuffer(gl.ARRAY_BUFFER,traces);
+   gl.vertexAttribPointer(attrs[0],4,gl.FLOAT,false,16,0);
+   gl.drawArrays(gl.POINTS,0,economy?282:i<4?560:384)
+  }
+ }
+ function apply(layer,b){
+  gl.uniform1f(uniform.layer,layer);gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  for(let i=0;i<3;i++){gl.enableVertexAttribArray(attrs[i]);gl.vertexAttribPointer(attrs[i],4,gl.FLOAT,false,48,i*16)}
+ }
+ return age=>{
+  const shot=tide.shot||whaleShot(age);
+  const {x,y,size,length,angle,yaw,roll,pulse,gap,passage,vertical}=shot;
+  const lineX=cx+tide.frame[0]*unit,lineY=cy+(tide.frame[1]-4)*unit;
+  const gate=tide.gate;
+  gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform1i(uniform.mist,0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,map);gl.uniform1i(uniform.pattern,1);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform4f(uniform.camera,W,H,lineX,lineY);
+  gl.uniform4f(uniform.course,x,y,size,length);
+  gl.uniform4f(uniform.lens,gap,passage,1/gap,vertical);
+  gl.uniform2f(uniform.breach,shot.breachX,shot.breachY);
+  gl.uniform4f(uniform.voyage,shot.eyeX,shot.eyeY,shot.eyeZ,shot.focal);
+  gl.uniform4f(uniform.disc,shot.diameter,shot.tilt,shot.rollDisc,whaleCamera(clock));
+  gl.uniform4f(uniform.scene,age,gate,dpr,whaleDuration);
+  gl.uniform4f(uniform.swim,angle,yaw,roll,pulse);
+  gl.uniform4fv(uniform['backbone[0]'],whaleBack(shot));
+  for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);
+  gl.uniform1f(uniform.layer,0);gl.bindBuffer(gl.ARRAY_BUFFER,sheet);
+  gl.enableVertexAttribArray(attrs[0]);gl.vertexAttribPointer(attrs[0],2,gl.FLOAT,false,8,0);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  const scatter=light?.begin();
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clear(gl.DEPTH_BUFFER_BIT);
+  // Screen Y points down. Cull the rear wall of each closed vane so
+  // translucent edges do not accumulate fragments in index order.
+  gl.enable(gl.CULL_FACE);gl.frontFace(gl.CW);
+  apply(1,main);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+  gl.disable(gl.CULL_FACE);gl.frontFace(gl.CCW);
+  gl.depthMask(false);gl.blendFunc(gl.ONE,gl.ONE);
+  apply(2,stars);gl.drawArrays(gl.POINTS,0,economy?Math.floor(stream*.64):stream);
+  gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.POINTS,stream,economy?2200:4350);
+  gl.enable(gl.DEPTH_TEST);streamLight(age,shot);
+  if(fish)fish(age,lineX,lineY,shot);
+  gl.disable(gl.DEPTH_TEST);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);gl.depthFunc(gl.LESS);
+  if(scatter)light.finish(age,passage);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null)
+ }
+}
+function createPointRenderer(surface){
+ if(!surface){
+  surface=document.createElement('canvas');surface.setAttribute('aria-hidden','true');surface.style.pointerEvents='none';canvas.after(surface)
+ }
+ const gl=surface.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false});
+ if(!gl){surface.remove();return null}
+ const vertex=`precision highp float;
+ attribute vec4 anchor;vec4 address;
+ uniform vec4 diveFrame,twins,snowCard;
+// Normalised top-left screen coordinates. The silver edge on the varnish
+// and the first flying grains pass each point at the very same time.
+float iceLine(vec2 st){
+ float bend=.016*sin(5.32*st.x+.31)+.007*sin(13.8*st.x+3.84*st.y);
+ return .053+.333*(1.-clamp(st.y,0.,1.))+bend;
+}
+
+ attribute vec4 leaf;attribute vec4 ink;attribute vec3 seed; attribute vec4 heart; attribute vec4 orbitData;
+ attribute vec4 gal;
+ uniform vec4 view,scene,motion,pose,touch,travel,styleCue;
+ uniform vec4 toneMix,evolution,plane,velocity,brush;
+// Shared by the orbiting points, the inverse nebula lookup and cut light.
+uniform vec4 reach;   // projected core drift, nonuniform dilation, depth
+uniform vec4 flowArc; // inner lag, outer shear, free orbits, light pressure
+uniform vec4 eddy;    // position, strength, wave phase
+uniform vec4 shell;
+// xy carries the blue radius and signed winding, zw the red pair.
+// Red is always centripetal, including a return to clockwise motion.
+vec2 travelAxis(){return vec2(shell.y<0.?-1.:1.,-1.);}
+vec2 crestAt(float r){return (1.-smoothstep(vec2(0.),vec2(37.),abs(r-shell.xz)))*shell.yw;}
+float twistAt(float r){
+ return dot(crestAt(r),vec2(.128))+flowArc.y*smoothstep(53.,182.,r)-flowArc.x*(1.-smoothstep(6.,89.,r));
+}
+float dilation(float r){return 1.+reach.z*(.25+.00525*r);}
+vec2 unroll(vec2 p){
+ float R=length(p),j=1.+.25*reach.z;
+ return p*2./(j+sqrt(j*j+.021*reach.z*R));
+}
+vec2 brushed(vec2 pt,float dir){
+ vec2 u=pt-eddy.xy;
+ float a=.21*dir*eddy.z*exp(-dot(u,u)/4880.);
+ float c=cos(a),s=sin(a);
+ return pt+mat2(c-1.,s,-s,c-1.)*u;
+}
+ uniform float spinPhase,orbitAngle;
+ uniform vec3 c0,c1,c2,c3;
+ varying vec4 color; varying float roundness; varying vec3 smear;
+const float PI=3.14159265;
+const float TAU=6.28318531;
+vec2 polar(float a){return vec2(cos(a),sin(a));}
+vec2 turnBy(vec2 p,float a){vec2 v=polar(a);return mat2(v.x,v.y,-v.y,v.x)*p;}
+float ease(float x){return smoothstep(0.,1.,x);}
+float arcOf(vec2 p){return atan(p.y,p.x+.00001);}
+float bend(float x){return 4.*x*(1.-x);}
+float wave(float x){return sin(PI*clamp(x,0.,1.));}
+float kind,u,q,heat,peel;
+// Every original sample makes the entire trip. Decouple the phase of
+// the snow rosette from the real angle until the branches catch it again.
+vec2 rewindPoint(vec2 src,vec2 tree,float turn){
+ float h=clamp((leaf.z+197.)/378.,0.,1.);
+ float s=fract(address.w),j=floor(address.w);
+ float layer=fract(seed.x*2.18);
+ float dist=clamp(length(src)/209.,0.,1.);
+ float release=kind==9.?(.5-address.y/398.):(1.-dist);
+ float d=.036+.138*release+.021*layer;
+ float take=ease((u-d)/.233);
+ float drop=.470+.181*h+.052*layer;
+ float land=ease((u-drop)/.246);
+ float born=ease((u-drop+.102)/.257);
+ q=take*.5+land*.5;
+ heat=take*(1.-land);
+ if(evolution.w>.5){
+  q=ease((u-.15-.18*seed.y)/.52);
+  heat=bend(q);
+  return mix(src,tree,q);
+ }
+ // Six curved loops, with a second, smaller set inset at the tips.
+ float tier=step(.75,layer);
+ float lengthwise=sin(PI*s);
+ float spin=1.04-6.20*u;
+ float az=j*TAU/6.+spin+.415*cos(s*PI)+.79*(1.-lengthwise)+.075*sin(seed.x*3.)+.09*tier;
+ float radius=(16.+192.*lengthwise)*(1.-.28*tier)+10.*sin(seed.x)+5.*cos(seed.x*9.);
+ float swell=1.+.091*sin((u-.49)*12.);
+ vec2 loop=polar(az)*radius*swell;
+ loop.y*=.82+.12*cos(10.*(u-.44));
+ loop=turnBy(loop,-.20)+vec2(0.,-9.);
+ vec2 lift=reach.xy+turnBy(src-reach.xy,-1.33*take)*mix(1.-.085*ease(u/.103),1.21,take);
+ vec2 flying=mix(lift,loop,take);
+ // Cinch the filaments around the true orientation of the six glass skirts.
+ float ring=turn+.12+21.677*h+(.4-layer)*.52;
+ float disk=14.+171.*h;
+ vec2 spiral=polar(ring)*disk;
+ spiral.y=leaf.z+.205*spiral.y+9.*(layer-.5);
+ vec2 reel=mix(flying,spiral,born);
+ reel+=bend(born)*vec2(flying.y,-flying.x)*.31;
+ return mix(reel,tree,land);
+}
+vec2 carry(vec2 tree,vec2 heartPos,vec2 galaxyPos,vec2 girl,float ga,float t,float turn,vec2 pickup){
+ float h=clamp((leaf.z+202.)/390.,0.,1.),r=length(leaf.xy);
+ float b=clamp((address.y+194.)/388.,0.,1.);
+ float arm=gal.x/217.;
+ float phi=arcOf(leaf.xy)+turn;
+ float side=heart.x<0.?-1.:1.;
+ float v=seed.y-.5,noise=v*.05+.012*sin(seed.x);
+ float line=heart.w/11.-.5;
+ float delay=kind<.5?.28*(1.-h):
+             kind<1.5?.26*arm:
+             kind<2.5?.52*b+.042*sin(address.x*.024+2.):
+             kind<3.5?.43*(1.-h):
+             kind<4.5?.29*h:.44*arm;
+ float lengthOfFlight=kind<.5?.64:kind<1.5?.66:kind<2.5?.34:kind<3.5?.49:kind<4.5?.63:.48;
+ float f=clamp((u-delay-.043-noise)/lengthOfFlight,0.,1.);
+ if(kind==3.&&snowCard.z>0.){
+  peel=u-iceLine(snowCard.xy+girl*snowCard.zw);
+  f=clamp((peel+.014-.043*v-.018*line)/(.389+.096*h+.034*v),0.,1.);
+ }
+ q=ease(f);
+ heat=bend(q);
+ if(kind<.5){
+  // Unfasten the lower glass tiers first. Radius, tilt and angular velocity
+  // belong to the same orbit all the way from the tree to the disc.
+  float basis=gal.y+plane.x;
+  float winding=mod(basis-phi-evolution.z+.45,TAU)+evolution.z-.45+ga-basis;
+  float az=phi+winding*q+heat*(1.27+1.34*h);
+  float radius=mix(r,gal.x*dilation(gal.x),q)+heat*(20.+41.*h+12.*v);
+  float lift=ease(f*1.21);
+  float base=mix(leaf.z,-4.,lift)+heat*(24.*(h-.67)+7.*sin(3.*phi));
+  vec2 P=radius*polar(az);
+  float heightCut=gal.z*q*(1.+.97*reach.z);
+  float verticalCut=sqrt(1.-plane.y*plane.y);
+  float depthCut=P.y-heightCut*plane.y/verticalCut;
+  P.y=P.y*mix(.235,plane.y,q)+heightCut*verticalCut;
+  vec2 P0=turnBy(P,plane.w*q)*mix(1.,plane.z/max(.14,1.-(.001+.00092*reach.w)*depthCut),q)+vec2(0.,base)+reach.xy*q;
+  return brushed(P0,q)+q*pickup;
+ }
+ if(kind<1.5){
+  // Reverse time walks from the two stars to the galactic core.
+  // Each side of the heart rolls into one arm. Smaller dust leads.
+  float radial=acos(clamp(cos(orbitData.x),-1.,1.))/PI;
+  float phase0=4.1*u-.44+radial*4.92+.11*v+.042*line;
+  float radius0=11.+151.*radial+13.*line+v*16.;
+  vec2 strand=polar(phase0)*radius0*side;
+  strand.y*=.72+.08*sin(4.*u);
+  strand=turnBy(strand,-.42);
+  float back=smoothstep(.195,.52,u-.038*v);
+  float dissolve=smoothstep(.46,.855,u-.106*(radial-.5)+.038*v);
+  vec2 outer=turnBy(heartPos,1.64*(1.-dissolve)*(1.1-radial*.53));
+  vec2 inner=reach.xy+turnBy(galaxyPos-reach.xy,1.52*back);
+  vec2 spinMix=mix(inner,strand,back);
+  heat=wave(u)*wave(u);
+  q=.5*(back+dissolve);
+  return mix(spinMix,outer,dissolve);
+
+ }
+ if(kind<2.5){
+  // As the two whales part, their wakes write opposite sides of the
+  // real profile. The outer facet arrives first, followed by the interior.
+  float arc=abs(orbitData.x-PI)/PI;
+  float deep=sqrt(clamp(1.-orbitData.w,0.,1.));
+  float ahead=(.485-u)/.405-.768*arc-.222*deep;
+  float flutter=.051*sin(18.*arc+heart.w*.524)+.075*(seed.y-.5);
+  float s=1.-smoothstep(-.162,.202,ahead+flutter);
+  float a=PI*max(0.,arc-.072*s);
+  float sn=sin(a),c=-cos(a),c2=2.*c*c-1.;
+  float cy=13.*c-5.*c2-2.*(4.*c*c-3.)*c-(2.*c2*c2-1.);
+  vec2 shell=vec2(168.*side*sn*sn*sn,-10.6*cy)*(.928+.139*seed.y)+vec2(0.,-21.);
+  float billow=sin(s*PI);
+  vec2 fleck=vec2(15.*cos(seed.x+8.*u),11.*sin(12.*u+heart.w))*billow;
+  vec2 pearl=mix(heartPos,shell,.686*s)+fleck;
+  float fill=smoothstep(.45,.813,u+.02*line);
+  q=.52*s+.48*fill;
+  heat=bend(q);
+  return mix(pearl,girl,fill);
+ }
+ if(kind<3.5){
+  // Light from the brooch winds itself into the continuous garland.
+  float twig=mod(leaf.w,3.)-1.;
+  float az=h*21.677+.10+turn+twig*.24+v*.104;
+  float rad=10.+167.*h;
+  float emerge=ease(f/.56),graft=ease((f-.38)/.62);
+  vec2 curl=polar(az+1.15*(q-.5))*rad;
+  curl.y=curl.y*.205+leaf.z+8.*twig;
+  vec2 tape=girl;
+  if(snowCard.z>0.){
+   // Hold the physical image still in screen space while the camera
+   // banks. Only released particles inherit the new camera.
+   vec2 projected=(snowCard.xy+girl*snowCard.zw)*view.xy;
+   tape=turnBy((projected-view.zw)/(motion.w*styleCue.z),-atan(styleCue.y,styleCue.x));
+   // Neighbouring grains roll into a continuous billow. Looser grains
+   // follow a wider ellipse so a small print does not turn into a bar.
+   float cycle=f*7.9+tape.y*.017+tape.x*.009+1.46*v;
+   float fluff=wave(emerge);
+   vec2 drift=vec2(cos(cycle),.72*sin(cycle));
+   tape+=fluff*(drift*(35.+19.*line)+vec2(13.*line,-24.+22.*v));
+   curl.x+=14.*fluff*sin(cycle*1.31);
+  }
+  vec2 stream=tape+heat*vec2(sin(b*9.+f*4.)*37.,-33.+18.*v);
+  vec2 branch=polar(phi-1.05*(1.-graft))*r;
+  branch.y=leaf.z+.235*branch.y;
+  return mix(mix(stream,curl,emerge),branch,graft);
+ }
+ if(kind<4.5){
+  // The paired strands of the tree open like a bow, remaining attached at the foot.
+  float a=acos(clamp(cos(orbitData.x),-1.,1.));
+  float unfold=ease(f*1.58),tie=ease((f-.36)/.64);
+  vec2 ribbon=vec2(side*(70.+line*25.)*sin(a*2.+.35)*(1.+sin(a)), -141.*cos(a)+14.*line);
+  ribbon.x+=side*32.*sin(a);
+  vec2 P=polar(phi+.97*heat)*r;
+  P.y=leaf.z+P.y*.235;
+  vec2 eddy=heartPos+vec2(side*16.*sin(a*2.6+q*2.),-18.*sin(a))*wave(tie);
+  return mix(mix(P,ribbon,unfold),eddy,tie);
+ }
+ // Travel along the luminous plane itself. Keep azimuth, arm pitch and
+ // parallax from the active disc, then bank edge-on against the surface.
+ float roll=atan(styleCue.y,styleCue.x);
+ vec2 axis=turnBy((vec2(.5,.63)*view.xy-view.zw)/(motion.w*styleCue.z),-roll);
+ float drift=smoothstep(.075,.445,u);
+ vec2 at=mix(reach.xy-vec2(0.,4.),axis,vec2(drift,drift*drift));
+ float bank=smoothstep(.061,.443,u);
+ float radius=clamp(gal.x/210.,0.,1.);
+ float catchUp=smoothstep(.04,.414,u+.023*v-.038*radius);
+ float crest=smoothstep(.364,.601,u-.058*radius+.029*v);
+ float theta=ga+2.37*bank+.77*(1.-radius)*bank+1.05*crest;
+ float spreadR=gal.x*mix(plane.z,1.18,bank)*mix(1.,.67+.11*radius,catchUp);
+ spreadR+=(37.+101.*seed.y)*crest;
+ float cutover=smoothstep(.065,.382,u);
+ float rise=exp(-pow(abs((u-.439-.041*v)/.057),2.));
+ float spray=rise*step(.73,seed.y)*(7.+56.*fract(seed.x*2.97))*(1.-.65*radius);
+ vec2 P=polar(theta)*spreadR;
+ P.y=P.y*mix(plane.y,.157,bank)+gal.z*(1.-.87*bank)-spray;
+ P=turnBy(P,mix(plane.w,-roll,bank));
+ vec2 local=turnBy(galaxyPos-(reach.xy-vec2(0.,4.)),bank*.88);
+ vec2 stream=at+mix(local,P,cutover);
+ float wet=smoothstep(.478,.776,u-.046*v-.027*line);
+ q=.5*(bank+wet);
+ heat=sin(PI*q);
+ return mix(stream,girl+vec2(14.*sin(theta+wet*3.),-51.*seed.y)*wave(wet),wet);
+
+}
+ void main(){
+ address=anchor;
+ // Every particle already has two independent, fixed random seeds. Keep
+ // its original trajectory until it crosses the water, in either aspect.
+ if(diveFrame.x>0.){
+  float u=fract(seed.x*2.28717+seed.y*.421);
+  float v=fract(seed.x*.6541+seed.y*3.911);
+  address.xy=vec2(u*1.24-.12,.47+.86*pow(v,.85)+.13*sin(7.*u))*diveFrame.xy-diveFrame.zw;
+  address.w=anchor.z;
+ }
+ float t=scene.x,m=scene.y,spread=scene.z,intro=scene.w,turn=motion.x,elastic=motion.y;
+ float k=smoothstep(0.,.8,m-seed.z), arc=4.*k*(1.-k), fold=spread*(1.-k);
+ float sn=sin(turn),cs=cos(turn);float z=leaf.x*sn+leaf.y*cs;
+ vec2 p=vec2(leaf.x*cs-leaf.y*sn,leaf.z+z*.235);
+ vec2 dest=address.xy;
+ vec2 branches=p;
+ p=mix(p,dest,k);
+ float flight=arc*.32+1.-intro, a=seed.x+t*(fold>.001?.69:.28)+k*3.2;
+ 
+  float openAir=0.,slip=0.,lamp=0.;
+  if(intro<1.){
+   // The lower boughs collect the first snowfall. Each snow crystal starts
+   // in one of six streams above the ground, then lands on its own glass fin.
+   float high=clamp((185.-leaf.z)/379.,0.,1.);
+   float local=.35*high+.059*fract(seed.x*2.89);
+   float land=smoothstep(.059+local,.525+local,intro);
+   float looseSnow=1.-land;
+   float ribbon=floor(seed.x*.95493);
+   float flutter=fract(seed.x*.95493)-.5;
+   float span=max(view.x,view.y)/motion.w;
+   float r=seed.y;
+   float rad=49.+min(1100.,span*.68)*r;
+   float theta=ribbon*1.047198+2.84*r+flutter*(.082+.54*flutter*flutter)+ribbon*.088;
+   float winding=mod(arcOf(leaf.xy)-theta+.38,TAU)-.38;
+   float sweep=theta+turn+land*winding+looseSnow*(2.22*intro-.78);
+   vec2 lane=polar(sweep)*mix(rad,length(leaf.xy),land);
+   float zNear=1./(1.-.47*looseSnow*lane.y/span);
+   float cold=mix(124.+49.*flutter-19.*ribbon+29.*sin(2.*sweep+ribbon),leaf.z,land);
+   lane.y=lane.y*mix(.48,.235,land)+cold;
+   p=turnBy(lane*zNear,-.265*looseSnow);
+   openAir=looseSnow;
+   slip=zNear*(.35+.65*r)*looseSnow;
+   float front=(high+.06*seed.y-intro*1.65+.403)*13.;
+   lamp=exp(-front*front);
+  }else{
+   p+=vec2(cos(a),sin(a)*.75)*(36.+75.*seed.y)*flight;p.y-=29.*flight;
+  }
+ float release=smoothstep(.0,.32,spread-seed.z*.20);
+ float bloom=smoothstep(.48,.975,spread-seed.z*.09);
+ float aRing=orbitData.x+t*.23+release*.84;
+ vec2 ring=vec2(cos(aRing)*orbitData.y, sin(aRing)*orbitData.y*.27+orbitData.z);
+ ring=mat2(.968,-.249,.249,.968)*ring;
+ vec2 destination=heart.xy*(1.+.012*sin(t*2.)+.019*travel.z) +vec2(heart.z*sin(motion.z)*1.4,heart.z*.09+2.*sin(t*.8));
+ p=mix(p,ring,release);p=mix(p,destination,bloom);
+ float age=touch.z;
+ float galaxy=travel.x;
+ float wind=orbitData.x+spinPhase+gal.x*.013;
+ // Free dust keeps its angular momentum across the address remapping.
+ float loose=smoothstep(.655,1.,fract(gal.w*14.638+gal.z*.72))*smoothstep(19.,101.,gal.x);
+ float speed=mix(velocity.x,velocity.y,smoothstep(5.,99.,gal.x));
+ speed=mix(speed,velocity.z,smoothstep(51.,187.,gal.x)*.34+.65*loose);
+ float ga=gal.y+plane.x+.118*sin(t*.23+gal.x*.012)+twistAt(gal.x)+loose*flowArc.z;
+ float sizeOrbit=gal.x*dilation(gal.x);
+ float pulse=flowArc.w*pow(.5+.5*cos(gal.x*.119-eddy.w+gal.x*cos(gal.y)*.028),4.);
+ vec2 foam=crestAt(gal.x);
+ float surf=dot(foam,foam);
+ // Stars move with the front, then settle back into their own orbit.
+ // Winding and radial travel are independent on a red reversal.
+ float ram=dot(foam*foam,travelAxis())*smoothstep(2.,25.,gal.x);
+ sizeOrbit+=ram*(2.4+4.5*loose)*dilation(gal.x);
+ pulse+=.46*surf;
+ speed+=.71*(foam.x+foam.y);
+ float disturbance=.16*surf*(.18+.82*gal.w);
+ float orbitDepth=sin(ga)*sizeOrbit;
+ float lensCurve=.001+.00092*reach.w;
+ float altitude=(gal.z-(2.+7.*loose)*surf*(gal.w-.36))*(1.+.97*reach.z);
+ float vertical=sqrt(1.-plane.y*plane.y);
+ float lineOfSight=orbitDepth-altitude*plane.y/vertical;
+ float lensGain=1./max(.14,1.-lensCurve*lineOfSight);
+ vec2 disc=vec2(cos(ga)*sizeOrbit,orbitDepth*plane.y+vertical*altitude);
+ vec2 gp=brushed(turnBy(disc,plane.w)*(plane.z*lensGain)+reach.xy+vec2(0.,-4.),1.);
+ // A moving vortex pair entrains loose dust. Its centre follows a filtered
+ // pointer path. Only the fine dust curls back at the edges of the wake.
+ vec2 water=gp-brush.xy;
+ float draft=dot(brush.zw,brush.zw);
+ float current=exp(-dot(water,water)/6780.)*sqrt(draft);
+ vec2 pickup=vec2(0.);
+ if(current>.002){
+  vec2 normal=vec2(-brush.w,brush.z)*33.;
+  vec2 a=water-normal,b=water+normal;
+  vec2 curl=a*exp(-dot(a,a)/2100.)-b*exp(-dot(b,b)/2100.);
+  float weight=(.24+.76*loose)*(.45+.55*smoothstep(7.,40.,gal.x));
+  pickup=weight*(.89*vec2(-curl.y,curl.x)+brush.zw*(39.+gal.w*28.)*current);
+  gp+=pickup;
+  disturbance=.62*current*(.25+.75*loose);
+ }
+ if(touch.w>.5&&age<.9&&galaxy>.5){
+  float d=(length(gp-touch.xy)-age*52.)/10.;
+  disturbance=max(disturbance,exp(-d*d)*(1.-smoothstep(.03,.86,age))*.76);
+ }
+ p=mix(p,gp,galaxy);
+ kind=evolution.x;u=evolution.y;q=0.;heat=0.;peel=0.;
+ if(kind>5.5){
+  vec2 source=kind==6.?p:kind==7.?destination:kind==8.?gp:dest;
+  // At midpoint the visible decoration changes to the tree. The source is
+  // already fully inside its orbit before the mode switches.
+  p=rewindPoint(source,branches,turn);
+ }else if(kind>=0.){
+  vec2 evolved=carry(branches,destination,gp,dest,ga,t,turn,pickup);
+  if(evolution.w>.5){
+   vec2 src=kind==0.||kind==4.?branches:kind==2.?destination:kind==3.?dest:gp;
+   vec2 dst=kind==0.?gp:kind==1.||kind==4.?destination:kind==3.?branches:dest;
+   float gate=ease((u-.10)/.8);
+   float local=smoothstep(seed.y*.79,.205+seed.y*.79,gate);
+   q=local;heat=bend(local);evolved=mix(src,dst,local);
+  }
+  float departing=kind==3.?smoothstep(.72,1.,u):(1.-smoothstep(.0,.28,u))*float(kind==0.||kind==4.);
+  p=evolved+(p-branches)*departing;
+ }
+ if(touch.w>1.5&&bloom>.9&&age<.78){
+   vec2 b=touch.xy-p;
+   float w=(1.-smoothstep(0.,.78,age))*(1.-smoothstep(0.,60.,length(b)));
+   p+=(b*.44+vec2(-b.y,b.x)*.31)*w*(touch.w>2.5?1.:.55);
+  }
+  if(touch.w<.5&&age<1.05){vec2 diff=p-touch.xy;float dist=length(diff)+.01;float b=(dist-age*126.)/18.;p+=diff/dist*exp(-b*b)*(1.-age/1.05)*mix(5.5,1.65,k);}
+ float d=mix(mix(z/225.,heart.z/105.,spread),disc.y/170.,galaxy);
+ float closeUp=1.+styleCue.w*clamp(d,-1.,1.)*(1.-k);
+ vec2 xy=view.zw+mat2(styleCue.x,styleCue.y,-styleCue.y,styleCue.x)*p*(motion.w*styleCue.z*closeUp);
+ gl_Position=vec4(xy/view.xy*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
+
+ float f=clamp((z+180.)/360.,0.,1.),shade=leaf.w;
+ float size=mix(.66+.5*f+step(105.,shade)*.48,1.84,k);
+ size=mix(size,1.05+.55*seed.y,release);gl_PointSize=max(1.,size*motion.w*pose.w*(1.-.22*min(1.,flight)));
+ vec3 ice=shade<54.?c0:shade<95.?c1:shade<119.?c3:c2;
+ float lum=.46+.54*mod(shade,17.)/16.;
+ float charMix=smoothstep(.29+seed.y*.31,.62+seed.y*.25,k);
+  vec3 eyeColor=ink.rgb;
+ if(diveFrame.x>0.)eyeColor=mix(vec3(.463,.769,.949),vec3(1.,.906,.722),step(.8333,fract(seed.x*2.31+seed.y*11.74)));
+float nacre=pow(.5+.5*cos(leaf.z*.091+leaf.x*.026-t*.51),6.);
+  float ridge=smoothstep(93.,116.,shade);
+  float slopeLight=pow(.5+.5*cos(atan(leaf.y,leaf.x)*9.+leaf.z*.052-.48*t),4.);
+  float bead=pow(.5+.5*sin(t*1.6+seed.x*47.),14.);
+  vec3 enamel=mix(vec3(.03,.29,.40),vec3(.16,.92,.84),lum*.63+slopeLight*.31);
+  vec3 glassTint=mix(mix(ice*lum,enamel,.68*toneMix.x),ice*1.25,.29*nacre+.22*ridge);
+  glassTint=mix(glassTint,vec3(1.,.75,.29),.85*step(.76,seed.y)*(.5+.5*bead));
+  glassTint+=vec3(.44,.51,.49)*bead;
+  gl_PointSize*=1.+(.16+.16*slopeLight+.53*bead)*(1.-k)*(1.-release);
+  float caustic=pow(.5+.5*sin(leaf.z*.043+turn*2.+leaf.x*.016-t*.62),6.);
+  glassTint=mix(glassTint,vec3(.98,.78,.42),caustic*.27);
+  color=vec4(mix(glassTint,eyeColor,charMix),mix(.066+.39*f+.23*nacre+.135*ridge+.22*bead,1.,charMix));
+ vec3 aurora=mix(c0,c2,.5+.5*sin(orbitData.x*2.+t));
+ vec3 jewel=heart.w<6.?c1:heart.w<9.?vec3(.84,.61,.74):heart.w<11.?c2:c3;
+ float flash=pow(max(0.,cos(orbitData.x*3.-t*2.+heart.w*.42)),8.);
+ vec3 rosePearl=mix(vec3(.99,.64,.68),vec3(1.,.88,.71),.5+.5*sin(heart.w*2.1));
+ jewel=mix(jewel,rosePearl,.46);jewel=mix(jewel,mix(c0,c3,flash),.41*(1.-toneMix.x));
+ vec3 performance=mix(aurora,jewel,bloom)*(.85+.25*flash);
+ if(address.z>.5){color=vec4(mix(c0,c2,step(118.,shade)),(.26+.72*f)*(1.-k));float facet=pow(max(0.,sin(atan(leaf.y,leaf.x)*3.+leaf.z*.021-t*.86)),10.);color.rgb=mix(color.rgb,c3,facet*.64);gl_PointSize+=facet*.8*motion.w*pose.w;}
+ color=mix(color,vec4(performance,.52+.36*seed.y+.1*flash),release);
+  if(release<.5){
+   float bright=pow(max(.0,sin(.069*leaf.z+seed.x*3.+t*1.57)),12.);
+   color.rgb*=.79+.20*slopeLight+.08*bright;
+   color.rgb+=vec3(.16,.25,.29)*bright;
+   color.a*=.83+.17*bright;
+   gl_PointSize*=.93+.36*bright;
+  }
+ if(bloom>.0){
+  float arc=orbitData.x;
+  float lights=pow(.5+.5*cos(t*1.76-arc*3.+heart.z*.023+motion.z*5.),5.);
+  float dust=pow(gal.w,4.);
+  float twinkle=pow(.5+.5*sin(seed.x+t*2.54),3.);
+  vec3 blush=mix(vec3(1.,.40,.51),vec3(.57,.44,.94),.5+.5*sin(arc*3.+heart.w*.22+heart.z*.065-.5*t));
+  blush=mix(blush,c0,.56*(1.-toneMix.x));
+  vec3 rose=mix(blush,vec3(1.,.81,.60),.18+.5*lights);
+  rose=mix(rose,vec3(1.,.955,.846),dust*.89+.12*travel.z);
+  float opacity=(.084+.29*twinkle+.59*dust+.16*lights)*(.72+.28*cos(heart.z*.058));
+  // Let the couriers pass in front of the interior dust. Retain a fine
+  // scattering of nearer points instead of punching holes in the shell.
+  vec2 da=p-twins.xy,db=p-twins.zw;
+  float behind=1.-smoothstep(238.,2160.,min(dot(da,da),dot(db,db)));
+  opacity*=1.-.86*behind;
+  color=mix(color,vec4(rose,min(1.,opacity)),bloom);
+  gl_PointSize=mix(gl_PointSize,max(1.,(.52+1.3*dust+.47*twinkle+.25*lights)*pose.w*motion.w),bloom);
+ }
+ float core=1.-smoothstep(3.,48.,gal.x);
+ float rare=pow(gal.w,7.);
+ vec3 star=mix(mix(c1,c0,.68),c3,.41+.49*rare);
+ star=mix(star,mix(c2,vec3(1.,.96,.79),.63),max(core,step(.87,seed.y)*.59));
+ float opacity=(.043+.72*pow(gal.w,4.8))*(1.-.90*smoothstep(137.,207.,gal.x));
+ opacity*=.76+.24*cos(seed.x+t*1.7);
+ vec4 sun=vec4(mix(star,c3,.6*disturbance),opacity+.30*disturbance*gal.w);
+ float gs=.53+1.50*rare+.53*disturbance+core*.14;
+ float swellLight=reach.w*smoothstep(9.,72.,gal.x);
+ float glowDust=(.24*swellLight+.19*loose*flowArc.w+.17*pulse)*(.24+.76*gal.w);
+ sun.a=min(1.,sun.a+glowDust*(1.-smoothstep(149.,218.,gal.x)));
+ sun.rgb+=pulse*.11*c0;
+ gs+=.22*swellLight+.47*loose*flowArc.w;
+ gs*=clamp(1.+(lensGain-1.)*(.31+.59*reach.w),.71,2.36);
+ sun.a*=mix(.92,1.,smoothstep(-63.,92.,lineOfSight))*(1.-.30*smoothstep(4.,35.,altitude));
+ sun.a*=mix(1.,.68+.51*smoothstep(-95.,154.,lineOfSight),reach.w);
+ // Crossing the focus plane resolves the closest group into brighter,
+ // larger members. Far members lose contrast against the scattering gas.
+ float nearDust=reach.w*smoothstep(35.,242.,lineOfSight);
+ gs*=1.+nearDust*(.13+.21*loose);
+ sun.a*=1.-.27*reach.w*smoothstep(18.,185.,-lineOfSight);
+ sun.rgb+=vec3(.08,.16,.22)*nearDust*rare;
+ sun.rgb=mix(sun.rgb,vec3(.49,.83,1.),.73*abs(foam.x));
+ sun.rgb=mix(sun.rgb,vec3(1.,.26,.18),.88*abs(foam.y));
+ sun.a*=smoothstep(.12,.92,plane.z)*.81+.19;
+ color=mix(color,sun,galaxy);
+ gl_PointSize=mix(gl_PointSize,max(1.,gs*motion.w*pose.w),galaxy);
+ gl_PointSize*=max(.42,min(4.3,styleCue.z*closeUp));
+ roundness=mix(1.-charMix*.77,.72,max(release,galaxy));
+ if(kind>=0.){
+  float chain=kind==3.?address.w:address.z;
+  vec4 icePoint=vec4(glassTint,.16+.46*f+.19*nacre);
+  float detail=pow(max(0.,sin(atan(leaf.y,leaf.x)*3.+leaf.z*.021-t*.86)),10.)*chain;
+  if(chain>.5)icePoint=vec4(mix(mix(c0,c2,step(118.,shade)),c3,detail*.64),.26+.72*f);
+  vec4 rosePoint=vec4(jewel*(.85+.25*flash),.52+.36*seed.y+.1*flash);
+
+  vec4 portraitPoint=vec4(eyeColor,travel.w>.5?1.:1.-address.z);
+  float ts=.66+.5*f+step(105.,shade)*.48+.8*detail;
+  float hs=1.05+.55*seed.y;
+  vec4 src=kind==0.||kind==4.?icePoint:kind==2.?rosePoint:kind==3.?portraitPoint:sun;
+  vec4 dst=kind==0.?sun:kind==1.||kind==4.?rosePoint:kind==3.?icePoint:portraitPoint;
+  float asize=kind==0.||kind==4.?ts:kind==2.?hs:kind==3.?1.84:gs;
+  float bsize=kind==0.?gs:kind==1.||kind==4.?hs:kind==3.?ts:1.84;
+  if(kind>5.5){
+   src=kind==6.?icePoint:kind==7.?rosePoint:kind==8.?sun:portraitPoint;
+   asize=kind==6.?ts:kind==7.?hs:kind==8.?gs:1.84;
+   dst=icePoint;bsize=ts;
+  }
+  float lit=pow(max(0.,cos(leaf.z*.13+seed.x+10.*u)),8.);
+  float rim=pow(heat,4.);
+  vec3 pearl=mix(c1,c0,.5+.5*sin(3.*seed.x+u*7.));
+  pearl=mix(pearl,c2,.78*step(.69,seed.y));
+  vec3 glass=mix(pearl,c3,.46*lit+.20*rim);
+  if(kind==1.||kind==4.)glass=mix(glass,jewel,.32);
+   if(kind==1.)glass=mix(glass,heart.x<0.?vec3(.30,.66,1.):vec3(1.,.485,.235),.64-.37*lit);
+   if(kind==5.)glass=mix(glass,vec3(.31,.655,1.),.38-.19*lit);
+  color=mix(src,dst,q);
+  color=mix(color,vec4(glass,.21+.26*lit+.19*seed.y),heat);
+  color.rgb+=c2*rim*lit*.25;
+   if(kind==5.){
+    float foam=smoothstep(.21,.40,u);
+    vec3 flare=mix(vec3(1.,.58,.23),mix(c1,vec3(.34,.77,1.),.62),smoothstep(8.,99.,gal.x));
+    color.rgb=mix(color.rgb,flare,.53*foam)+vec3(.37,.32,.23)*lit;
+    color.a*=1.-.49*foam+.16*lit*foam;
+    color.a*=1.-.96*smoothstep(.53,.745,u);
+   }
+   if(kind==2.&&evolution.w<.5){
+    float glint=exp(-pow(abs(q-.291)*6.8,2.));
+    color.rgb=mix(color.rgb,vec3(1.,.76,.59),glint*.45);
+    color.a*=1.-smoothstep(.177,.516,q);
+   }
+   if(kind==1.)color.a*=1.-.28*heat;
+   if(kind==3.&&snowCard.z>0.){
+    float edge=exp(-pow(abs((peel-.032)/.032),2.));
+    float warm=step(.831,seed.y);
+    vec3 frost=mix(mix(c1,c3,.51),c2,warm);
+    color.rgb=mix(color.rgb,frost,.52*edge+.23*heat);
+    float ash=pow(.5+.5*sin(198.1*seed.x+13.1*leaf.z+9.*u),5.);
+    color.a*=smoothstep(-.027,.04,peel)*mix(.18+.37*ash,1.,smoothstep(.19,.52,q));
+    color.rgb+=vec3(.26,.35,.38)*ash*edge;
+   }
+  if(kind>5.5){
+   float frost=fract(seed.x*2.18);
+   vec3 enamel=mix(mix(c0,c1,.37),c2,smoothstep(.52,.75,frost));
+   color.rgb=mix(color.rgb,mix(enamel,c3,.32+.47*lit),heat*.77);
+   color.a+=.066*heat*lit;
+  }
+  float shape=kind==3.||kind==9.?1.-q:kind==2.||kind==5.?q:0.;
+  roundness=mix(kind==0.||kind==4.?1.:.72,kind==3.?1.:.72,q)-shape*.49;
+  gl_PointSize=max(1.,mix(mix(asize,bsize,q),.85+.53*lit+.48*rim*step(.875,seed.y),heat)*motion.w*pose.w)*styleCue.z*(1.+.17*travel.w*shape);
+ }
+ smear=vec3(0.);
+ if(intro<1.&&kind<0.){
+  float star=pow(.5+.5*cos(seed.x*91.+2.5*t),14.);
+  vec3 glacial=mix(c1,c3,.34+.66*star);
+  vec3 lit=mix(glacial,vec3(1.,.78,.46),step(.69,fract(seed.x*.47)));
+  color.rgb=mix(color.rgb,lit,openAir)+lamp*vec3(.37,.21,.052);
+  color.a=mix(color.a,(.16+.40*star)*(.49+.93*slip),openAir)+.14*lamp;
+  gl_PointSize*=1.+.86*star*slip+.21*lamp;
+   float wake=smoothstep(.064,.19+.16*seed.y,intro);
+   color.a*=wake*(1.-.61*openAir);
+ }
+ // An exposure follows the projected tangent, including its foreshortening.
+ if(galaxy>.5&&loose>.075&&(abs(speed)>.07||current>.04)&&heat<=.02&&evolution.w<.5){
+  vec2 tangent=turnBy((vec2(-sin(ga),cos(ga)*plane.y)+disc*(lensCurve*cos(ga)*lensGain))*lensGain,plane.w);
+  float travelPx=sizeOrbit*plane.z*motion.w*pose.w*(.021+.014*surf+.012*nearDust);
+  vec2 radial=turnBy(vec2(cos(ga),sin(ga)*plane.y)+disc*(lensCurve*sin(ga)*lensGain),plane.w)*lensGain;
+  vec2 spray=radial*ram*5.1*loose*plane.z*motion.w*pose.w;
+  vec2 trail=(tangent*speed*travelPx*loose+spray+.17*pickup*motion.w*pose.w)*styleCue.z;
+  float px=min(15.+reach.w*24.,length(trail))*(1.-heat);
+  if(px>.55){
+   vec2 axis=normalize(trail);
+   gl_Position.xy-=axis*px*vec2(1.,-1.)/(pose.w*view.xy);
+   smear=vec3(axis,px/gl_PointSize);
+   color.a/=1.+.31*smear.z;
+   gl_PointSize+=px;roundness=1.;
+  }
+ }
+ if(kind>=0.&&heat>.02&&evolution.w<.5){
+  // Integrate the motion of a point as a capsule in sensor space.
+  vec2 radial=xy-view.zw;
+  vec2 tang=vec2(-radial.y,radial.x);
+  vec2 vel=kind==0.?tang:kind==1.?tang*.70-radial*.30:kind==2.?vec2(75.*sin(address.x*.021+u*7.),-116.):kind==3.?vec2(-119.*sin(leaf.z*.056+turn),52.):kind==4.?vec2(sign(heart.x)*76.,-65.):tang*.42+radial*.58;
+  if(kind>5.5)vel=-tang*.82+.19*radial;
+  vec2 speed=vel*.017*heat*pose.w;
+  float lengthPx=length(speed);
+  float px=min(lengthPx,4.8);
+  if(px>.35){
+   vec2 axis=speed/lengthPx;
+   gl_Position.xy+=axis*px*vec2(1.,-1.)/(pose.w*view.xy);
+   smear=vec3(axis,px/gl_PointSize);
+   color.a*=1./(1.+smear.z*.54);
+   gl_PointSize+=px;
+   roundness=mix(roundness,1.,.55);
+  }
+ }
+ }
+`;
+ const fragment=`precision mediump float; varying vec4 color;varying float roundness; varying vec3 smear;
+ void main(){vec2 q=(gl_PointCoord-.5)*2.;
+  if(smear.z>.0){
+   q*=1.+smear.z;
+   float along=dot(q,smear.xy);
+   q-=smear.xy*clamp(along,-smear.z,smear.z);
+   float head=smoothstep(-smear.z-1.,smear.z+.35,along);
+   q*=mix(1.21,.86,head);
+   float feather=1.-smoothstep(.28,1.27,dot(q,q));
+   float alpha=color.a*feather*(.22+1.36*head);
+   gl_FragColor=vec4(color.rgb*alpha,alpha);return;
+  }
+  float edge=1.-smoothstep(.39,1.07,dot(q,q));float a=color.a*mix(1.,edge,roundness);gl_FragColor=vec4(color.rgb*a,a);}`;
+ const program=gl.createProgram();
+ for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))console.warn(gl.getShaderInfoLog(shader));gl.attachShader(program,shader)}
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){surface.remove();return null}
+ gl.useProgram(program);const data=new Float32Array(points.length*31);
+ points.forEach((p,i)=>data.set([p.x,p.y,+!!p.edge,+p.tag,p.px,p.pz,p.py,p.shade,(p.col&255)/255,((p.col>>>8)&255)/255,((p.col>>>16)&255)/255,1,p.phase,p.wiggle,p.delay,p.hx,p.hy,p.hz,p.finish,p.ringA,p.ringR,p.ringY,p.shellRadius,p.gr,p.ga,p.gz,p.glint,0,0,0,0],i*31));
+ const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+ // A bounded counting sort. Match a band to a band, then order along its tangent.
+// A permutation preserves the four original sets of samples, including edge beads.
+const count=points.length;
+function weave(key,side){
+ const bins=new Uint32Array(8192),keys=new Uint16Array(count),order=new Uint32Array(count);
+ for(let i=0;i<count;i++){
+  const p=points[i],j=Math.min(63,clamp(key(p,i))*64|0)*128+Math.min(127,clamp(side(p,i))*128|0);
+  keys[i]=j;bins[j]++
+ }
+ let sum=0;
+ for(let j=0;j<bins.length;j++){const n=bins[j];bins[j]=sum;sum+=n}
+ for(let i=0;i<count;i++)order[bins[keys[i]]++]=i;
+ return order
+}
+const courses=[
+ weave(p=>p.py/390+.514,p=>Math.atan2(p.pz,p.px)/TAU+.5),
+ weave(p=>p.hy/330+.51,p=>p.hx/345+.5),
+ weave(p=>p.gr/217,p=>.5+Math.atan2(Math.sin(p.ga),Math.cos(p.ga))/TAU),
+ weave(p=>p.y/390+.5,p=>p.x/350+.5)
+];
+const byAngle=weave(p=>Math.atan2(p.hy,p.hx)/TAU+.5,p=>Math.hypot(p.hx,p.hy)/189);
+const byArm=weave(p=>Math.atan2(Math.sin(p.ga),Math.cos(p.ga))/TAU+.5,p=>p.gr/217);
+const byRadius=weave(p=>Math.hypot(p.x,p.y)/220, p=>Math.atan2(p.y,p.x)/TAU+.5);
+const paired=new Float32Array(data.length);
+let wired=-1;
+function uploadPose(){
+ // The generic portrait order does not describe a perspective of multiple
+ // prints. Pair the actual projected samples with the tiers, low to high.
+ const sort=journey?.thaw>=0?weave((p,i)=>(cy+unit*photoBridge.y[i])/H+.131*(p.wiggle-.5),
+    (p,i)=>(cx+unit*photoBridge.x[i])/W+.032*Math.sin(p.phase)):null;
+ if(journey?.photosSampled)for(let i=0;i<count;i++){
+  const n=(sort?courses[3][i]:i)*31,s=sort?sort[i]:i,c=photoBridge.ink[s];
+  paired[n]=photoBridge.x[s];paired[n+1]=photoBridge.y[s];
+  paired[n+8]=(c&255)/255;paired[n+9]=((c>>>8)&255)/255;paired[n+10]=((c>>>16)&255)/255;
+  paired[n+29]=0
+ }
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,paired)
+}
+function align(kind){
+ if(kind===wired&&(!journey?.photosSampled||journey.photosBound))return;
+ if(journey?.photosSampled)journey.photosBound=true;
+ wired=kind;
+ if(kind<0){gl.bufferSubData(gl.ARRAY_BUFFER,0,data);return}
+ if(kind>=6){
+  // Choose each parcel's nearest petal once, in screen space. Recomputing
+  // it in a moving frame would make particles jump at the sector boundary.
+  const a=rewind.originAngle,sn=Math.sin(a),cs=Math.cos(a);
+  const flat=galaxyFrame(rewind.stamp,a-rewind.stamp*.045);
+  paired.set(data);
+  for(let i=0;i<count;i++){
+   const p=points[i];
+   let x=p.x,y=p.y;
+   if(kind===6){x=p.px*cs-p.pz*sn;y=p.py+.235*(p.pz*cs+p.px*sn)}
+   else if(kind===7){x=p.hx;y=p.hy}
+   else if(kind===8){
+    [x,y]=starPosition(p.gr,p.ga+flat[0]+.118*Math.sin(rewind.stamp*.23+p.gr*.012)+p.loose*tide.spray,p.gz,flat);
+   }
+   const r=Math.min(1,Math.sqrt(x*x+y*y)/198);
+   const side=p.wiggle<.5?1:-1;
+   const w=.53*p.wiggle+.47*(side>0?r*.5:1-r*.5);
+   const axis=Math.atan2(y+9,x)-.415*Math.cos(Math.PI*w)-.79*(1-Math.sin(Math.PI*w));
+   const j=(Math.round((axis-.092)*6/TAU)+12)%6;
+   paired[i*31+3]=j+w*.999
+  }
+  uploadPose();return
+ }
+  // Keep the photos paired with the trajectory of each point.
+ const [start,end]=[[23,27],[15,20],[15,20],[4,8],[15,20],[23,27]][kind];
+ const a=[courses[0],byArm,courses[3],courses[3],courses[0],byRadius][kind];
+ const b=[courses[2],byAngle,courses[1],courses[0],courses[1],courses[2]][kind];
+ paired.set(data);
+ for(let i=0;i<count;i++){
+  const to=a[i]*31,from=b[i]*31;
+  if(kind===3)paired[to+3]=data[from+2];
+  for(let j=start;j<end;j++)paired[to+j]=data[from+j]
+ }
+ uploadPose()
+}
+ const layout=[['anchor',4,0],['leaf',4,4],['ink',4,8],['seed',3,12],['heart',4,15],['orbitData',4,19],['gal',4,23]].map(([n,count,offset])=>[gl.getAttribLocation(program,n),count,offset]);
+ function bind(source){gl.bindBuffer(gl.ARRAY_BUFFER,source);for(const [loc,n,offset] of layout){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,124,offset*4)}}
+ const uniforms=Object.fromEntries(['plane','reach','flowArc','eddy','shell','velocity','brush','toneMix','evolution','view','scene','motion','pose','touch','c0','c1','c2','c3','travel','styleCue','spinPhase','orbitAngle','diveFrame','twins','snowCard'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ // Preserve the same layer and animation clock across a GPU reset. Use
+ // the existing Canvas path until new programs and buffers are ready.
+ surface.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();surface.hidden=true;pointRenderer=null;
+  surface.addEventListener('webglcontextrestored',()=>{
+   try{
+    pointRenderer=createPointRenderer(surface);
+    if(pointRenderer)surface.hidden=false
+   }catch(error){console.warn('粒子继续使用兼容绘制',error);surface.remove()}
+  },{once:true});
+  prepareSoftWhale();blendInks()
+ },{once:true});
+ 
+ let whalePass,preparation=buildWhale(gl);
+ function later(){
+  if(window.requestIdleCallback)requestIdleCallback(prepareWhale,{timeout:180});
+  else setTimeout(()=>prepareWhale({timeRemaining:()=>5}),24)
+ }
+ // An actual visit can finish the remaining work at once. Ordinary
+ // idle slices leave time for the tree's opening and pointer input.
+ function prepareWhale(deadline){
+  if(whalePass!==undefined||gl.isContextLost())return;
+  const start=performance.now();
+  try{
+   do{
+    const step=preparation.next();
+    if(step.done){whalePass=step.value;preparation=null;return}
+   }while(!deadline||performance.now()-start<3.6&&deadline.timeRemaining()>2);
+   later()
+  }catch(e){
+   console.warn('Whale shader unavailable',e);
+   gl.activeTexture(gl.TEXTURE0);whalePass=null;preparation=null;
+   whaleFallback=true;prepareSoftWhale()
+  }
+ }
+ later();
+ function paint(frame,count){
+  gl.uniform4fv(uniforms.scene,frame.scene);gl.uniform4fv(uniforms.travel,frame.travel);gl.uniform4fv(uniforms.styleCue,frame.style);
+  gl.uniform4fv(uniforms.motion,frame.motion);gl.uniform4fv(uniforms.pose,frame.pose);
+  gl.uniform1f(uniforms.spinPhase,frame.spin);gl.uniform1f(uniforms.orbitAngle,frame.angle);
+  gl.drawArrays(gl.POINTS,0,count)
+ }
+ return (t,progress,elastic,dx,dy,floatY)=>{
+ if(surface.width!==canvas.width||surface.height!==canvas.height){surface.width=canvas.width;surface.height=canvas.height;gl.viewport(0,0,surface.width,surface.height)}
+ {gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
+ gl.useProgram(program);
+ gl.uniform4fv(uniforms.reach,tide.frame);gl.uniform4fv(uniforms.eddy,tide.wake);gl.uniform4fv(uniforms.shell,storm.shell);
+ gl.uniform4fv(uniforms.flowArc,tide.flow);gl.uniform4fv(uniforms.velocity,tide.velocity);gl.uniform4fv(uniforms.brush,tide.brush);
+ gl.uniform4fv(uniforms.plane,galaxyFrame(t));gl.uniform4fv(uniforms.toneMix,toneMix);
+ gl.uniform4fv(uniforms.evolution,optical?optical.params:[-1,0,0,0]);
+ 
+ gl.uniform4f(uniforms.view,W,H,cx+camera.x,cy+camera.y);gl.uniform4f(uniforms.touch,field.x,field.y,t-field.time,field.star?1:field.pen?(reduced?2:3):0);
+ liveColors.forEach((c,i)=>gl.uniform3fv(uniforms['c'+i],[1,3,5].map(j=>parseInt(c.slice(j,j+2),16)/255)));
+ const now={scene:[t,morph,spread,smooth(progress)],travel:[weights[2],current,spread?heartBeat(t):0,journey?.photosSampled?1:0],motion:[angle+t*.045,elastic,-Math.sin(steering.heart)*.15,unit],pose:[dx,dy,floatY,dpr],style:[Math.cos(camera.roll),Math.sin(camera.roll),camera.z,camera.depth],spin,angle};
+ if(weights[1]&&!optical&&hotspots.length>=2){
+  const a=hotspots[0],b=hotspots[1];
+  gl.uniform4f(uniforms.twins,a.x,a.y,b.x,b.y)
+ }
+ if(journey?.thaw>=0)gl.uniform4f(uniforms.snowCard,cx/W,cy/H,unit/W,unit/H);
+ else gl.uniform4f(uniforms.snowCard,0,0,0,0);
+ const sink=journey?.gpuDive;
+ if(sink)gl.uniform4f(uniforms.diveFrame,W/unit,H/unit,cx/unit,cy/unit);
+ else gl.uniform4f(uniforms.diveFrame,0,0,0,0);
+ bind(buffer);
+ if(!sink||wired!==-1)align(sink||!optical?-1:optical.kind);
+ paint(now,points.length);
+ const age=t-tide.visit;
+ if(age>0&&age<whaleDuration&&tide.gate>.001){
+  prepareWhale();
+  if(whalePass)whalePass(age)
+ }
+ }
+}
+// A typed bridge avoids growing tens of thousands of point objects
+// during the first dive, and serves both rendering paths.
+const photoBridge={x:new Float32Array(points.length),y:new Float32Array(points.length),ink:new Uint32Array(points.length)};
+let pointRenderer=createPointRenderer();
+if(!pointRenderer)prepareSoftWhale();
+
+
+function drawCloud(t,progress,elastic,dt){
+ // Expanded Canvas fallback covers the visible window, rather than
+ // clipping the stellar orbits to the old portrait buffer.
+ const space=!pointRenderer&&(progress<1||weights[2]||journey&&(journey.source===2||journey.destination===2));
+ const ox=space?Math.ceil(Math.min(990,Math.max(290,cx/unit+9))):290;
+ const oy=space?Math.ceil(Math.min(705,Math.max(280,cy/unit+9))):280;
+ const width=space?ox+Math.ceil(Math.min(820,Math.max(290,(W-cx)/unit+9))):580;
+ const height=space?oy+Math.ceil(Math.min(680,Math.max(280,(H-cy)/unit+9))):560;
+ const resolutionWanted=Math.min(space?Math.sqrt((economy?460000:1024000)/(width*height)):1.6,Math.max(.85,unit*dpr));
+ if(!pointRenderer && (resolution!==resolutionWanted||cloud.width!==Math.ceil(width*resolution)||cloud.height!==Math.ceil(height*resolution))){
+  resolution=resolutionWanted;cloud.width=Math.ceil(width*resolution);cloud.height=Math.ceil(height*resolution);
+  cloudImage=cloudCtx.createImageData(cloud.width,cloud.height);pixels=new Uint32Array(cloudImage.data.buffer)
+ }
+ if(!pointRenderer)pixels.fill(0);
+ 
+ const turn=angle+t*.045,cs=Math.cos(turn),sn=Math.sin(turn),m=smooth(morph),intro=smooth(progress);
+ const lean=-Math.sin(steering.heart)*.15,tilt=Math.cos(lean),floatY=Math.sin(t*1.3)*3,heartScale=1+.012*Math.sin(t*2)+.019*heartBeat(t);
+ const swim=t*.39+angle*.53,dx=-41+36*Math.sin(swim),dy=77+floatY+8*Math.cos(swim)-elastic*12;
+ const rippleAge=t-field.time, ripple=!field.star&&!field.pen&&rippleAge<1.05, realWidth=cloud.width,realHeight=cloud.height;
+ const bead=musicPulse();
+ const flat=galaxyFrame(t);
+ if(pointRenderer){pointRenderer(t,progress,elastic,dx,dy,floatY)}else{
+ const waterCut=optical&&journey?.photosSampled;
+ const stride=waterCut?(economy?4:3):1;
+ const bank=optical?.kind===5&&!reduced?starSea.frame(optical.u):null;
+ const starCut=optical&&(optical.kind===0||optical.kind===1||optical.kind===5||optical.kind===8);
+ const twins=weights[1]&&!optical&&hotspots.length>=2;
+ const sinLean=Math.sin(lean),liftHeart=2*Math.sin(t*.8);
+ if(weights[2]&&!optical){
+  const co=Math.cos(flat[3]),si=Math.sin(flat[3]),q=storm.shell;
+  for(let i=0;i<points.length;i+=economy?2:1){
+   const p=points[i],r=p.gr;
+   const blue=q[1]&&q[1]*(1-smooth(Math.abs(r-q[0])/26));
+   const red=q[3]&&q[3]*(1-smooth(Math.abs(r-q[2])/26));
+   const push=blue*Math.abs(blue)-red*red,impact=blue*blue+red*red;
+   const R=(r+push*(2.4+p.loose*4.5)*smooth((r-2)/23))*radialScale(r);
+   const a=p.ga+flat[0]+.118*Math.sin(t*.23+r*.012)+p.loose*tide.spray+twist(r);
+   const s=flat[1],c=Math.sqrt(1-s*s),lift=(p.gz-(p.glint-.36)*(2+7*p.loose)*impact)*(1+.97*tide.frame[2]),line=R*Math.sin(a);
+   const x=R*Math.cos(a),y=line*s+lift*c,k=flat[2]/Math.max(.14,1-eyeDepth()*(line-lift*s/c));
+   const X=Math.floor((ox+tide.frame[0]+k*(co*x-si*y))*resolution);
+   const Y=Math.floor((oy+tide.frame[1]+k*(si*x+co*y)-4)*resolution);
+   if(X<0||Y<0||X>=realWidth-1||Y>=realHeight-1)continue;
+   const idx=X+Y*realWidth,lit=(.12+.81*p.glint*p.glint)*(1-.84*smooth((r-149)/55));
+   const rgb=impact>.23?(Math.abs(red)>Math.abs(blue)?0x5673ff:0xffda7c):pearls[r<50?126:p.shade];
+   const shade=(rgb&0xffffff)|(Math.round(255*clamp(lit+.265*impact))<<24);
+   pixels[idx]=shade;
+   if(p.glint>.92&&resolution>1.14)pixels[idx+1]=pixels[idx+realWidth]=pixels[idx+realWidth+1]=shade
+  }
+ }else for(let j=0;j<points.length;j+=stride){
+  const i=waterCut?Math.min(points.length-1,j+((Math.imul(j,1103515245)>>>16)%stride)):j;
+  const p=points[i];
+  // Stagger lift-off by sample position, travel tangentially, then settle in drawing order.
+  let k=morph<=0?0:morph>=1?1:smooth((morph-p.delay)/.80);
+  const arc=4*k*(1-k);
+  let x=p.px*cs-p.pz*sn,z=p.pz*cs+p.px*sn,y=p.py+z*.235;
+  const front=(z+180)/360, fold=spread*(1-k);
+  const destX=waterCut?photoBridge.x[i]:p.x,destY=waterCut?photoBridge.y[i]:p.y;
+  x=mix(x,destX,k);y=mix(y,destY,k);
+  let flight=arc*.32+(1-intro);
+  if(intro<1){
+   const local=.268*clamp((185-p.py)/379)+.089*(p.phase*2.89%1),land=smooth((intro-.016-local)/.557);
+   const band=Math.floor(p.phase*6/TAU),v=p.phase*6/TAU-band-.5;
+   const theta=band*(TAU/6+.088)+2.84*p.wiggle+v*(.082+.54*v*v);
+   const sweep=theta+turn+land*((Math.atan2(p.pz,p.px)-theta+.38+TAU*3)%TAU-.38)+(1-land)*(2.22*intro-.78);
+   const rad=mix(49+Math.min(1100,Math.max(W,H)*.68/unit)*p.wiggle,Math.hypot(p.px,p.pz),land);
+   const px=rad*Math.cos(sweep),pz=rad*Math.sin(sweep);
+   const depth=1/(1-.47*(1-land)*pz*unit/Math.max(W,H));
+   const py=pz*mix(.48,.235,land)+mix(124+49*v-19*band+29*Math.sin(2*sweep+band),p.py,land);
+   const a=-.265*(1-land);
+   x=(px*Math.cos(a)-py*Math.sin(a))*depth;y=(py*Math.cos(a)+px*Math.sin(a))*depth
+  }else if(flight>.001){
+   let phase=p.phase+t*(fold>0?.69:.28)+k*3.2,travel=36+75*p.wiggle;
+   x+=Math.cos(phase)*travel*flight;y+=(Math.sin(phase)*travel*.75-29)*flight+(1-intro)*(p.wiggle-.45)*290;
+  }
+  let released=smooth((spread-p.delay*.2)/.32);
+  if(released>0){let bloom=smooth((spread-p.delay*.09-.48)/.495),a=p.ringA+t*.23+released*.84;
+   let rx=Math.cos(a)*p.ringR,ry=Math.sin(a)*p.ringR*.27+p.ringY;
+   x=mix(mix(x,.968*rx+.249*ry,released),p.hx*heartScale+p.hz*Math.sin(lean)*1.4,bloom);
+   y=mix(mix(y,-.249*rx+.968*ry,released),p.hy*heartScale+p.hz*.09+2*Math.sin(t*.8),bloom)}
+
+  // Canvas-only devices use the same wavefronts with a lighter orbital path.
+  let move=-1;
+  if(optical){
+   const {kind,u}=optical,h=clamp(p.py/390+.518),b=clamp(destY/388+.5);
+   const delay=kind===0?.28*(1-h):kind===1?.26*p.gr/217:kind===2?.52*b+.042*Math.sin(destX*.024+2):kind===3?.43*(1-h):kind===4?.29*h:.44*p.gr/217;
+   move=kind>=6?smooth((u-.15-.18*p.wiggle)/.52):smooth((u-delay-.043-(p.wiggle-.5)*.05)/cuts[kind].leg);
+   const heat=4*move*(1-move);
+   let arc=0,gx=0,gy=0;
+   if(starCut){
+    arc=p.ga+flat[0]+.118*Math.sin(t*.23+p.gr*.012)+p.loose*tide.spray;
+    [gx,gy]=starPosition(p.gr,arc,p.gz,flat)
+   }
+   const ax=intro<1?x:p.px*cs-p.pz*sn,ay=intro<1?y:p.py+z*.235;
+   const hx=p.hx*heartScale+p.hz*sinLean*1.4,hy=p.hy*heartScale+p.hz*.09+liftHeart;
+
+   const from=cuts[kind].from,to=cuts[kind].to;
+   const startX=from===0?ax:from===1?hx:from===2?gx:destX,startY=from===0?ay:from===1?hy:from===2?gy:destY;
+   const endX=to===0?ax:to===1?hx:to===2?gx:destX,endY=to===0?ay:to===1?hy:to===2?gy:destY;
+   const wind=heat*(reduced?.0:1);
+   const shape=move>.5?to:from;
+   x=mix(startX,endX,move);y=mix(startY,endY,move);
+   if(kind>=6&&!reduced){
+    const h=clamp((p.py+197)/378),s=p.wiggle*6,z=s%1;
+    const take=smooth((u-.088-.10*(1-h))/.266),land=smooth((u-.47-.18*h)/.256);
+    const a=Math.floor(s)*TAU/6+1.04-6.2*u+.415*Math.cos(z*Math.PI)+.79*(1-Math.sin(Math.PI*z));
+    const r=(18+192*Math.sin(Math.PI*z))*(p.phase*2.18%1>.75?.72:1)+10*Math.sin(p.phase);
+    x=mix(mix(startX,r*Math.cos(a),take),endX,land);
+    y=mix(mix(startY,r*Math.sin(a)*.87-9,take),endY,land);
+    move=(take+land)*.5;
+   }else if(bank){
+    const w=bank.bank,d=p.gr*(1.12-.29*w),a=arc+w*(3.14-.77*p.gr/210);
+    const ix=d*Math.cos(a),iy=d*Math.sin(a)*bank.sz+p.gz*(1-.87*w);
+    const ca=Math.cos(bank.lean),sa=Math.sin(bank.lean),wet=smooth((u-.478)/.298);
+    x=mix(mix(gx,bank.x+ix*ca-iy*sa,w),endX,wet);
+    y=mix(mix(gy,bank.y+ix*sa+iy*ca,w),endY,wet);
+    move=(w+wet)*.5
+   }else if(kind===0){
+    let theta=arc+heat*3,r=mix(Math.hypot(ax,z),p.gr,move);
+    x=mix(x,Math.cos(theta)*r,wind);y=mix(y,Math.sin(theta)*r*.57,wind)
+   }else if(kind===3){
+    const a=21.677*h+turn+.1;
+    x=mix(x,Math.cos(a)*(10+167*h),wind);y=mix(y,p.py+Math.sin(a)*h*35,wind)
+   }else if(kind===2&&!reduced){
+    const arc=Math.abs(p.ringA-Math.PI)/Math.PI,deep=Math.sqrt(clamp(1-p.shellRadius));
+    const ahead=(.485-u)/.405-.768*arc-.222*deep;
+    const sink=1-smooth((ahead+.051*Math.sin(18*arc+p.finish*.524)+.075*(p.wiggle-.5)+.162)/.364);
+    if(sink>.41+p.wiggle*.58)continue;
+    const reach=Math.sin(sink*Math.PI);
+    x=hx*(1-.06*sink)+17*reach*Math.cos(p.phase+8*u);
+    y=hy+reach*(22+12*Math.sin(12*u+p.finish));
+    move=sink*.48
+   }
+   else{const a=p.ringA+move*2;
+    x=mix(x,Math.sign(p.hx)*(67+85*Math.cos(a)),wind);y=mix(y,115*Math.sin(a)-18,wind)}
+   if(kind===2&&!reduced){released=1;k=0}
+   else{k=+(shape===3);released=+(shape===1);if(heat>.34){released=0;k=0}}
+  }
+  if(field.pen&&released>.9&&rippleAge<.78){
+   const bx=field.x-x,by=field.y-y,w=(1-smooth(rippleAge/.78))*(1-smooth(Math.sqrt(bx*bx+by*by)/60))*(reduced?.55:1);
+   x+=(bx*.44-by*.31)*w;y+=(by*.44+bx*.31)*w
+  }
+  if(ripple){const rx=x-field.x,ry=y-field.y,dist=Math.sqrt(rx*rx+ry*ry)+.01,band=(dist-rippleAge*126)/18;
+   if(Math.abs(band)<2.7){const push=Math.exp(-band*band)*(1-rippleAge/1.05)*(m>.5?1.65:5.5);x+=rx/dist*push;y+=ry/dist*push}}
+  const left=Math.floor((x+ox)*resolution),top=Math.floor((y+oy)*resolution);
+  if(left<0||left>=realWidth-5||top<0||top>=realHeight-5)continue;
+  const portraitInk=k>.34+p.wiggle*.40;
+  let color=(optical?(move>.5?cuts[optical.kind].to:cuts[optical.kind].from)===2:weights[2]>.54)?((pearls[p.gr<50?126:p.shade]&0xffffff)|(Math.round(255*(.13+.72*p.glint*p.glint)*(1-.84*smooth((p.gr-149)/55)))<<24)):released>.42?heartInk[p.finish]:portraitInk?(waterCut?photoBridge.ink[i]:p.col):pearls[p.shade];
+  if(twins){
+   const a=hotspots[0],b=hotspots[1];
+   const r=Math.min((x-a.x)**2+(y-a.y)**2,(x-b.x)**2+(y-b.y)**2);
+   if(r<2160)color=(color&0xffffff)|(Math.round((color>>>24)*(.14+.86*smooth((r-238)/1922)))<<24)
+  }
+  let size=mix(.52+.42*front+(p.shade>105?.45:0),1.56,k);
+  size=mix(size,1.05+.55*p.wiggle,released)*(1-.20*Math.min(1,flight));
+  if(optical&&move>.18&&move<.82)color=pearls[p.shade];
+  const side=Math.min(4,Math.max(1,Math.round(size*resolution*(waterCut?1.38:1)+(portraitInk?.44:0)))),index=top*realWidth+left;
+  for(let j=0;j<side;j++)for(let n=0;n<side;n++)pixels[index+j*realWidth+n]=color
+ }
+  cloudCtx.putImageData(cloudImage,0,0);g.drawImage(cloud,-ox,-oy,cloud.width/resolution,cloud.height/resolution);}
+ if(bead>.02&&!optical){
+  g.save();g.globalAlpha=bead*.51;
+  if(weights[2])glow(tide.frame[0],tide.frame[1]-4,40+bead*16,liveColors[2]);
+  else if(weights[1])glow(0,124,22+bead*8,liveColors[2],.66);
+  else if(weights[3])glow(112,86,20,liveColors[0],.64);
+  else if(progress>.81)spark(0,-217,6+bead*9,liveColors[2]);
+  g.restore()
+ }
+ if(weights[2]>.45)hotspots.push({x:0,y:-4,r:169,disc:true});
+ if(m>.5&&weights[2]<.45&&spread<.45)hotspots.push({x:0,y:0,r:151})
+}
+// Controls that start a performance accept the leading edge of a burst.
+// Other controls (scene targets, drags, the two stars and page turns)
+// keep their own intent. None of them wait for an unrelated timer.
+const inputEdges=new Map();
+function firstPress(key,quiet=.34){
+ const last=inputEdges.get(key);
+ inputEdges.set(key,clock);
+ return last===undefined||clock-last>=quiet
+}
+// A tap still counts towards a combination even when the last glint at
+// that position is alive. Only the short visual/sound accent is coalesced.
+const accents=[];
+function newAccent(kind,x,y,life,radius){
+ for(let j=accents.length-1;j>=0;j--){
+  const a=accents[j];
+  if(clock>=a.until){accents.splice(j,1);continue}
+  if(a.kind===kind&&Math.hypot(x-a.x,y-a.y)<radius)return false
+ }
+ if(accents.length>=14)accents.shift();
+ accents.push({kind,x,y,until:clock+life});
+ return true
+}
+function clearAccents(){
+ accents.length=0;
+ rings.length=burst.length=0;
+ field.time=-10
+}
+
+// Holding Enter must not repeatedly activate a button, particularly the
+// one that replaces it. Native tabbing, sliders and arrow keys still work.
+document.addEventListener('keydown',e=>{
+ if(e.repeat&&(e.key==='Enter'||e.key===' ')&&e.target.closest?.('button')){
+  e.preventDefault();e.stopImmediatePropagation()
+ }
+},true);
+
+// If a control disappears under the finger, a second press must not
+// turn into a gesture on the canvas or on the toolbar underneath it.
+// Keep this short and local. The first press elsewhere passes through.
+let lastOverlayTap=null;
+const mutedPointers=new Set();
+let mutedClick=null;
+function shieldNextTap(e){
+ if(e&&(e.detail||e.pointerType||e.identifier!==undefined))lastOverlayTap={time:performance.now(),x:e.clientX,y:e.clientY}
+}
+document.addEventListener('pointerdown',e=>{
+ mutedPointers.delet{% endraw %}

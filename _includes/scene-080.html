@@ -1,0 +1,1432 @@
+{% raw %}.56))*vec2(1.18,.64);
+ vec2 b=(s-vec2(2.27,-2.9))*vec2(.56,.89);
+ vec2 c=(s+vec2(3.61,1.725))*vec2(.74,.53);
+ return .21+.94*exp2(-dot(a,a)*.536)+.71*exp2(-dot(b,b))+.85*exp2(-dot(c,c));
+}
+// Shadow depth is pre-multiplied by solid coverage in an orthographic
+// view from the light. A larger footprint lower down softens the shadow.
+uniform sampler2D eclipses;
+float shadowAt(vec3 p,float radius){
+ vec2 coord=sunPlane(p)/16.+.5;
+ vec2 depth=textureLod(eclipses,coord,radius).rg;
+ float dy=p.y+6.-12.*depth.r/max(.001,depth.g);
+ float gate=1.-smoothstep(.413,.49,max(abs(coord.x-.5),abs(coord.y-.5)));
+ return depth.g*gate*smoothstep(.05,.26+.042*radius,dy)*exp(-.25*abs(dy));
+}
+
+out vec4 shade;
+out vec2 defocus;
+void main(){
+ float t=eye.w;
+ float s=seed.w;
+ float phase=6.283*other.y;
+ float wide=lens.y/lens.x;
+ float fade=tide.z;
+ // A periodic cube, rather than a box beyond a fixed +Z plane.
+ // Fade before any axis wraps, even when turning through the back.
+ vec3 p=seed.xyz*20.;
+ float wake=sin(phase+t*.237);
+ p+=vec3(.21*wake+.15*cos(.93*t+phase)+(.55+other.z)*.021*t,
+   (.47+other.x)*(-.043*t)+.167*cos(.257*t+phase),.14*cos(t*.38+5.*s+phase));
+ p=mod(p-eye.xyz+10.,20.)-10.;
+ float radial=1.-smoothstep(7.25,9.99,length(p));
+ // Two slow currents of bioluminescence. Tangled filaments and
+ // individual grains share one volume, never a line drawn on the lens.
+ float stream=drift.x;
+ float light=0.;
+ float gold=0.;
+ float mote=0.;
+ float visible=1.;
+ if(stream>.5){
+  float variant=stream-1.;
+  float direction=variant<.5?1.:-1.;
+  float u=fract(seed.x+t*direction*(.0051+.00284*other.w));
+  float a=(u-.5)*6.2831853;
+  float knot=3.*a+.138*t+variant*4.63+.66*sin(2.*a+.071*t);
+  float f=sin(knot)+.29*sin(7.*a+.17*t+1.31);
+  float zone=fract(seed.z*5.);
+  float group=floor(seed.z*5.)/5.;
+  float curl=.5*phase+group*8.+knot;
+  float spiral=(other.x+other.y+seed.y-1.5)*(.009+.139*other.w*other.w);
+  spiral+=.062*(group-.46)*sin(5.*a+t*.286+4.3*group)+.005*sin(phase+t*.23);
+  float row=mix(.176+.117*f-.094*sin(a),-.214+.136*f+.138*sin(2.*a),variant);
+  float depth=mix(5.41,9.53,variant)+1.44*cos(knot+2.31)+.694*group+1.51*zone;
+  float y=row+spiral;
+  vec3 origin=vec3(sin(a),y*min(1.5,2./lens.y),cos(a))*depth;
+  p=origin-eye.xyz;
+  visible=clamp(.62+.31*cos(13.*a+.761*t)+.39*sin(8.*a+.418*t+1.36),.123,1.);
+  visible*=mix(1.,.68,variant);
+  gold=smoothstep(.69,.914,other.z+.23*cos(3.*a+.134*t));
+  light=.3+.7*pow(.5+.5*cos(t*.299+curl+1.96*cos(t*.36+phase)),2.);
+  mote=pow(s,24.);
+ }
+ if(stream>.5&&tide.w>.0){
+  // Revealed by a manual zoom out. These slow currents run between
+  // the prints, in the XZ plane, below their actual heights.
+  float angle=6.2831853*seed.x+t*(stream>1.5?-.012:.018);
+  float bend=sin(angle*3.+t*.09+.52*stream)+.44*sin(angle*7.+stream);
+  float radius=mix(2.9,4.62,stream-1.)+.79*bend+2.4*(other.z+other.x-1.);
+  vec3 below=vec3(cos(angle)*radius,2.71+2.23*seed.y,radius*sin(angle));
+  p=mix(p,below-eye.xyz,smoothstep(.12,.72,tide.w));
+ }
+ vec3 world=p+eye.xyz;
+ float influence;
+ p+=waveForce(world,influence);
+ vec2 ray=sunPlane(world);
+ float lightLevel=poolAt(ray);
+ float blocked=(length(p)<6.3)?shadowAt(world,1.96):0.;
+ p=view*p;
+ float d=max(.1,p.z);
+ vec2 clip=p.xy*lens.xy/d;
+ float visibility=smoothstep(.17,.89,d)*radial;
+ float caustic=lightLevel*(1.-.91*blocked);
+ float near=1.-smoothstep(.63,3.85,d);
+ float large=pow(s,13.);
+ float detail=.5+.5*sin(.63*t+phase+1.7*wake);
+ float sparkle=.39+.41*detail+.31*pow(detail,8.);
+ float glow=clamp(.226+caustic+.34*large+.14*other.x,.0,1.55)+2.78*influence;
+ float size=(1.4+3.6*s+8.*large)*clamp(4.2/d,.6,3.18);
+ float dof=near*(.31+.65*other.z);
+ size+=dof*(9.+21.*other.x);
+ float ed=1.-smoothstep(.63,1.75,length(clip));
+ float alpha=(.13+.18*s+.73*large)*glow*sparkle*visibility*(.55+.45*ed);
+ alpha*=1.-.79*dof;
+ alpha*=1.-.6*tide.y;
+ vec3 tint=mix(vec3(.34,.69,1.),vec3(.75,.97,1.),seed.y);
+ tint=mix(tint,vec3(1.,.676,.293),smoothstep(.80,.914,other.w));
+ if(stream>.5){
+  float spread=clamp(7.9/d,.46,2.56);
+  float lightcatch=(.862+influence*2.18)*light*(1.-.93*blocked);
+  float intensity=visible*smoothstep(1.25,4.81,d)*(1.-smoothstep(14.,21.,d));
+  float overhead=smoothstep(.52,.93,tide.w);
+  intensity=mix(intensity,.75*visible,overhead);
+  spread=mix(spread,.81,overhead);
+  float arc=pow(seed.y,5.);
+  tint=mix(vec3(.154,.672,1.),vec3(.863,.503,.964),arc);
+  tint=mix(tint,vec3(1.,.704,.348),gold);
+  tint+=vec3(.06,.16,.09)*mote;
+  size=(1.44+2.83*s+13.24*mote)*spread;
+  alpha=(.16+.42*s+.53*mote)*lightcatch*intensity*(1.-.83*tide.y);
+  large=mote;
+  if(other.w>.956){
+   // faint aurora scattered through a gap in the shoal
+   size=(17.+31.*s)*spread;
+   alpha=.064*intensity*lightcatch*(1.-.84*tide.y);
+   dof=.91;
+  }
+ }
+ gl_PointSize=clamp(size*lens.w,1.2,57.*lens.w);
+ gl_Position=vec4(clip.x*d,d*(lens.z-clip.y),p.z-.08,d);
+ shade=vec4(tint+vec3(.42,.33,.19)*influence,alpha*fade);
+ defocus=vec2(dof,large);
+}
+`,`#version 300 es
+precision highp float;
+uniform vec2 waterDye;
+// Warm foil and white specular peaks keep their own colour. Only light
+// scattered through blue water picks up rose dusk or a green aurora.
+vec3 seaLight(vec3 light, vec2 dye) {
+ float blue=max(0.,light.b-light.r*.84);
+ float cyan=max(0.,light.g-light.r*.85);
+ return light+dye.x*vec3(.33*blue+.17*cyan,-.161*cyan,.041*blue)
+             +dye.y*vec3(-.052*cyan,.171*blue,-.207*blue);
+}
+
+
+in vec4 shade;
+in vec2 defocus;
+out vec4 colour;
+void main(){
+ vec2 p=gl_PointCoord*2.-1.;
+ float d=dot(p,p);
+ float q=mix(24.,5.,defocus.x);
+ float core=exp2(-q*d), halo=exp2(-5.*d);
+ float a=core+.24*halo+.073*defocus.y*exp2(-1.9*d);
+ a+=.21*defocus.x*smoothstep(.65,.1+1.,1.-abs(d-.56));
+ colour=vec4(seaLight(shade.rgb,waterDye*.89),shade.a*a*(1.-smoothstep(.58,.98,d)));
+}
+`);
+  const scatter=program(`#version 300 es
+  precision highp float;
+  uniform vec3 lens;
+  uniform vec4 centre;
+  uniform mat3 axes;
+  out vec2 pos;
+  void main(){
+   vec2 a=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;
+   pos=a*vec2(.865,1.16)+vec2(.037,.192);
+   vec3 P=centre.xyz+centre.w*(axes*vec3(pos,.003));
+   gl_Position=vec4(lens.x*P.x,P.z*lens.z-lens.y*P.y,P.z-.08,P.z);
+  }`,`#version 300 es
+  precision highp float;
+  in vec2 pos;
+  uniform vec4 shine;
+  uniform vec3 spillA,spillB;
+  uniform vec3 sun;
+  out vec4 c;
+  float bell(float f,float w){float a=f/w;return exp2(-a*a);}
+  void main(){
+   // A soft volume of shadow away from the key, rather than a copy
+   // of the rectangle. It widens and disappears in the blue.
+   float dy=clamp((pos.y+.41)*.87,0.,1.);
+   vec2 off=vec2(-sun.x,-sun.y);
+   vec2 delta=pos-off*(.055+.203*dy);
+   float bend=.024*sin(6.4*delta.x+shine.z);
+   float shade=bell(delta.x+bend,.314+.079*dy)*bell(delta.y-.19,.526);
+   vec2 d=abs(pos)-vec2(.323,.488);
+   float l=length(max(d,vec2(0.)));
+   float rim=exp(-19.*l),pool=exp(-6.82*l);
+   float caustic=.66+.34*sin(shine.z+pos.y*3.8+pos.x*6.3);
+   vec3 tint=mix(spillA,spillB,smoothstep(-.42,.47,pos.y));
+   float crest=clamp(.39+dot(pos,sun.xy),0.,1.);
+   vec3 colour=mix(vec3(.048,.132,.23),tint,.61+.21*caustic);
+   colour+=vec3(.15,.39,.58)*crest*(.44+.42*caustic);
+   float pearl=bell(l,.049)*(.71+.29*caustic);
+   vec3 gold=vec3(.88,.54,.273)*pearl*max(0.,.04+.79*pos.y-.53*pos.x);
+   float bounce=(.34*pool+.236*rim)*(.48+.6*crest+.33*caustic);
+   float slit=bell(dot(pos,vec2(.853,-.39))+.083*sin(shine.z),.27);
+   float flash=(.183+.816*slit)*crest;
+   vec3 emitted=colour*bounce+gold*.34+vec3(.21,.63,.94)*flash*rim*.36;
+   float a=bounce+.32*shade+.07*pearl;
+   c=vec4(emitted/(a+.002),min(1.,a)*shine.w);
+  }`);
+  const life=program(`#version 300 es
+precision highp float;
+// uv and patch identify a part of the bell (0), a rib (1), a ribbon
+// (2), the scattered glow (3), or an individual swimmer (4).
+layout(location=0) in vec4 mesh;
+uniform vec3 lens;
+uniform float px;
+uniform mat3 view;
+uniform vec4 at;
+uniform vec4 motion;
+uniform mat3 bearing;
+uniform vec4 observer;
+// Outgoing pressure and return flow. World positions and delay use
+// the units of the floating cards. The compact support keeps distant
+// objects still even when they happen to line up with the fingertip.
+uniform int activeWaves;
+uniform vec4 fronts[6];
+uniform vec4 jets[6];
+vec3 waveForce(vec3 world,out float glow){
+ vec3 force=vec3(0.);
+ glow=0.;
+ for(int i=0;i<6;i++){
+  if(i>=activeWaves)break;
+  vec3 arm=world-fronts[i].xyz;
+  float len=sqrt(dot(arm,arm)+.012);
+  float phase=fronts[i].w-.213*len;
+  if(phase<=0.||phase>1.75||len>8.4)continue;
+  float mag=jets[i].w*exp2(-3.91*phase-.49*len)*(1.-smoothstep(6.3,8.4,len));
+  vec3 dir=arm/len;
+  vec3 swirl=cross(jets[i].xyz+vec3(0.,-.17,.36),dir);
+  force+=mag*sin(phase*5.34)*(dir*.58+jets[i].xyz*.64+swirl*.49);
+  glow+=mag*smoothstep(.0,.071,phase)*(1.-smoothstep(.1,.6,phase));
+ }
+ return force;
+}
+
+// +Y is descent. The same slanted light coordinates are used for
+// the bed, light shafts, gold, swimmers, dust and card shadows.
+const vec2 sunSlope=vec2(.478,-.286);
+const vec3 toSun=vec3(-.4175,-.8731,.2497);
+vec2 sunPlane(vec3 p){return p.xz-p.y*sunSlope;}
+float poolAt(vec2 s){
+ vec2 a=(s-vec2(-.44,2.56))*vec2(1.18,.64);
+ vec2 b=(s-vec2(2.27,-2.9))*vec2(.56,.89);
+ vec2 c=(s+vec2(3.61,1.725))*vec2(.74,.53);
+ return .21+.94*exp2(-dot(a,a)*.536)+.71*exp2(-dot(b,b))+.85*exp2(-dot(c,c));
+}
+// Shadow depth is pre-multiplied by solid coverage in an orthographic
+// view from the light. A larger footprint lower down softens the shadow.
+uniform sampler2D eclipses;
+float shadowAt(vec3 p,float radius){
+ vec2 coord=sunPlane(p)/16.+.5;
+ vec2 depth=textureLod(eclipses,coord,radius).rg;
+ float dy=p.y+6.-12.*depth.r/max(.001,depth.g);
+ float gate=1.-smoothstep(.413,.49,max(abs(coord.x-.5),abs(coord.y-.5)));
+ return depth.g*gate*smoothstep(.05,.26+.042*radius,dy)*exp(-.25*abs(dy));
+}
+
+out vec3 coords;
+out vec4 tint;
+flat out float kind;
+const float TAU=6.2831853;
+float sat(float x){return clamp(x,0.,1.);}
+float hash(float x){return fract(52.982*fract(.034517*x+.31943));}
+void main(){
+ float u=mesh.x,z=mesh.y,id=mesh.z; kind=mesh.w;
+ float seed=motion.y,t=motion.x;
+ float ph=t*1.45+seed*1.67;
+ float beat=pow(.5+.5*sin(ph+.29*sin(ph)),1.86);
+ float r=.512-.089*beat;
+ float h=.392+.098*beat;
+ vec3 q=vec3(0.);
+ vec3 cyan=vec3(.19,.812,1.);
+ vec3 lilac=vec3(.737,.382,1.);
+ vec3 rose=vec3(1.,.58,.61);
+ vec3 light=mix(cyan,lilac,motion.z);
+ float a=1.;
+ float k=hash(1.76*id+seed);
+ float theta=TAU*u+.158*sin(t*.57);
+ if(kind<.5){
+  float b=z*1.570796;
+  float wave=pow(z,7.);
+  float wavelet=.023*sin(theta*10.+ph)+.012*sin(theta*22.-t*.59)-.007*cos(theta*31.-t*.26);
+  float rk=r*sin(b)*(1.+wave*(.051*cos(8.*theta)-.083*beat));
+  q=vec3(rk*cos(theta),-h*cos(b)+wave*wavelet,rk*sin(theta));
+  coords=vec3(theta,z,abs(sin(theta)*sin(b)-.29*cos(b)));
+ }else if(kind<2.5){
+  bool thick=kind>1.5;
+  theta=id*2.3999+.09*sin(t*.57);
+  float lag=ph-4.06*z;
+  float startR=thick?.141:r*(1.+.03*cos(8.*theta)-.102*beat);
+  float baseY=thick?-.131:.027*sin(theta*10.+ph)+.008*sin(theta*22.-t*.59);
+  float len=thick?.66+.71*k:1.11+1.46*hash(id+.966*seed);
+  float wobble=sin(lag+theta+.36*z);
+  vec3 d=vec3(cos(theta),0.,sin(theta));
+  q=startR*d*(1.-.24*z)+vec3(0.,baseY+z*len,0.);
+  q.x+=z*(.076*wobble+.064*sin(7.67*z-1.537*t+theta))
+    +z*z*(.124*sin(t*.76+7.82*z)+.26*sin(seed+.73*t)+.25*sin(theta));
+  q.z+=z*.15*sin(6.43*z+theta+t*.57);
+  q.y+=z*(.049*sin(5.13*z-t+theta)+.06*wobble);
+  float width=thick?.09*(.71+.29*sin(7.5*z+lag))*sin(17.32*z-ph+theta)*(.94-.69*z):min(.025,max(.006,px*1.38))*(1.-.37*z);
+  q.x+=width*(u-.5);
+  light=mix(light,mix(vec3(.99,.81,.67),rose,motion.z),.08+.45*k);
+  a=thick?.65:.54*min(1.,.006/max(px,.001));
+  coords=vec3(u,z,theta);
+ }else if(kind<3.5){
+  q=vec3((u-.5)*2.8,(z-.5)*2.8-.151,0.);
+  coords=vec3(u,z,0.);
+ }else{
+  // Each small fish describes an arc through the same volume; bend
+  // propagates from the shoulder into the caudal fin.
+  float m=hash(id*.771+42.),f=hash(id*1.521+4.3);
+  float d=(k-.5)*2.;
+  float wave=motion.w;
+  float spin=sin(t*(1.43+k)+id);
+  float height=.091+.074*abs(d)+.05*hash(id*3.+seed);
+  float sway=sin(.64*t+2.86*d+seed);
+  float glints=pow(.5+.5*spin,6.);
+  vec3 shoal=vec3(d+.08*sin(.63*t+id),height*2.4*(m-.5)+.153*sway+.026*sin(t*1.29+id),
+   (f-.5)*.773+.126*cos(4.92*d+t*.49));
+  float tail=sin(t*(5.+k*5.)+id*1.3);
+  float size=.039+.073*f;
+  q=shoal+vec3(wave*size*(u-.5),size*((z-.5)+(.26*cos(.64*t+2.86*d+seed)+.09*spin)*(u-.5)),size*.27*tail*u);
+  q.x+=size*.085*tail*(u-.5);
+  coords=vec3(u,z,tail);
+  a=.248+.55*glints+.126*abs(spin);
+  light=mix(vec3(.115,.46,.67),mix(vec3(.58,.87,1.),vec3(1.,.728,.36),motion.z),glints);
+ }
+ if(kind<3.5){
+  float a0=motion.w+.162*sin(t*.431+seed);
+  mat2 rot=mat2(cos(a0),sin(a0),-sin(a0),cos(a0));
+  q.yz=mat2(.963,-.268,.268,.963)*q.yz;
+  q.xy=rot*q.xy;
+ }
+ vec3 P=at.xyz+view*q*at.w;
+ float depth=smoothstep(.52,2.46,P.z);
+ vec3 world=observer.xyz+bearing*P;
+ float excite;
+ vec3 current=waveForce(world,excite);
+ P+=transpose(bearing)*current*(kind>3.5?1.38:.693);
+ vec2 ray=sunPlane(world);
+ float shaft=poolAt(ray);
+ float exposed=(.82+.274*shaft)*(1.-.62*shadowAt(world,2.12));
+ tint=vec4(light+excite*vec3(.19,.29,.38),a*depth*observer.w*(exposed+1.35*excite));
+ gl_Position=vec4(lens.x*P.x,lens.z*P.z-lens.y*P.y,P.z-.08,P.z);
+}
+`,`#version 300 es
+precision highp float;
+uniform vec2 waterDye;
+// Warm foil and white specular peaks keep their own colour. Only light
+// scattered through blue water picks up rose dusk or a green aurora.
+vec3 seaLight(vec3 light, vec2 dye) {
+ float blue=max(0.,light.b-light.r*.84);
+ float cyan=max(0.,light.g-light.r*.85);
+ return light+dye.x*vec3(.33*blue+.17*cyan,-.161*cyan,.041*blue)
+             +dye.y*vec3(-.052*cyan,.171*blue,-.207*blue);
+}
+
+
+in vec3 coords;
+in vec4 tint;
+flat in float kind;
+uniform vec4 motion;
+out vec4 shade;
+float bell(float x,float width){float p=x/width;return exp2(-p*p);}
+void main(){
+ float u=coords.x,v=coords.y,k=coords.z;
+ float b=1.;
+ vec3 col=tint.rgb;
+ if(kind<.5){
+  float t=motion.x;
+  float x=u*13.+.44*sin(v*3.+.88*t);
+  float thread=pow(max(0.,cos(x)),24.)*v;
+  float lobe=pow(max(0.,cos(u*4.+.2*t)),2.)*bell(v-.5,.2);
+  float fres=pow(max(0.,1.-k),4.);
+  float edge=bell(v-.94,.014)+.58*bell(v-.991,.015);
+  float beads=pow(max(0.,cos(u*36.+t*.22)),3.)*bell(v-.91,.031);
+  float shell=bell(v-.584-.036*sin(u*4.+t*.33),.061);
+  float pearl=bell(v-.8,.06)*pow(max(.0,cos(u*18.+.41)),13.);
+  float fan=pow(max(.0,cos(9.*u+.84*sin(3.8*v+t*.69))),3.);
+  b=.086+.103*bell(v-.23,.31)+.426*lobe+.263*thread+.86*fres+.619*edge+.86*beads;
+  b+=.113*shell+.94*pearl+.127*fan*bell(v-.31,.34);
+  col=mix(col,vec3(.281,.903,1.),.36*fan+.21*edge);
+  col+=vec3(.64,.44,.21)*(shell*.71+pearl*.73);
+  col+=vec3(.54,.38,.47)*lobe+vec3(.49,.39,.23)*edge;
+ }else if(kind<2.5){
+  b=(1.-v*v)*(.54+.46*cos(5.8*v-motion.x*1.63+k));
+  b+=.39*pow(max(0.,sin(32.*v+motion.x*2.66+k)),9.)*(1.-v);
+  if(kind>1.5)b*=.42+.71*abs(2.*u-1.);
+ }else if(kind<3.5){
+  float halo=length(coords.xy-.5);
+  b=.247*bell(halo,.21)+.097*bell(halo,.32);
+  col+=vec3(.213,.142,.025)*bell(halo,.126);
+ }else{
+  float x=u*2.-1.,y=v*2.-1.;
+  float curve=.062*k*(x+.4)*(x+.4);
+  y-=curve;
+  float body=sqrt(max(0.,1.-(x+.195)*(x+.195)*2.0164));
+  float narrow=.212*(.84-.41*x);
+  float sh=body*narrow;
+  float fin=max(.0,.132-.52*abs(x-.046));
+  float neck=.043*(1.-smoothstep(.55,.71,x));
+  float tail=max(0.,x-.388)*.37;
+  float d=abs(y)-max(max(sh+(y<0.?fin:fin*.46),neck),tail);
+  d=max(d,-.918-x);
+  d=max(d,x-.81-.16*min(1.,abs(y)*6.));
+  float aa=max(.032,.79*fwidth(d));
+  b=1.-smoothstep(-aa,aa,d);
+  col*=.72+.28*bell(y+.045,.12);
+  b+=.32*bell(length(vec2(.21+x,y*1.61)),.54);
+  col+=vec3(.55,.51,.39)*bell((y+sh*.55)+.027,.075)*bell(x+.26,.45);
+ }
+ shade=vec4(seaLight(col,.73*waterDye),b*tint.a);
+}
+`);
+  yield;
+  function swimmers(groups){
+   const [v,indices]=swimMesh(groups),shape=mesh(v,[4]);
+   gl.bindVertexArray(shape.vao);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+   gl.bindVertexArray(null);
+   shape.count=indices.length;
+   return shape
+  }
+  const populations=[swimmers([[0,58,14,1],[1,1,28,19],[2,1,26,5],[3,1,1,1]]),swimmers([[4,1,1,42]])];
+  function mesh(array,sizes,usage=gl.STATIC_DRAW){
+   const vao=gl.createVertexArray(),vbo=gl.createBuffer();
+   const stride=sizes.reduce((a,b)=>a+b);
+   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,array,usage);
+   let offset=0;
+   sizes.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,offset);offset+=4*n});
+   gl.bindVertexArray(null);return {vao,vbo,count:array.length/stride}
+  }
+  const shell=mesh(shellGeometry(),[3,3,1]);
+  yield;
+  const handle=(slot,x)=>{gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(T,x)};
+  const newTex=()=>gl.createTexture();
+  function config(linear=true){
+   gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,linear?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
+   gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   gl.texParameteri(T,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+   gl.texParameteri(T,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+  }
+  const pending=newTex();
+  handle(0,pending);config();
+  gl.texImage2D(T,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([6,24,54,255]));
+  const pictures=new Map();
+  function usePic(slot,img,mips=false){
+   let t=pictures.get(img);
+   if(t){handle(slot,t);return}
+   if(img.naturalWidth===0){handle(slot,pending);return}
+   t=newTex();handle(slot,t);config(!mips);
+   const atlas=img===lightMap;
+   gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas&&wavesBitmap||img);
+   if(atlas){atlasReady=true;wavesBitmap?.close();wavesBitmap=null}
+   if(mips){
+    gl.generateMipmap(T);
+    if(anisotropy)gl.texParameterf(T,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,maxAniso)
+   }
+   pictures.set(img,t)
+  }
+  const surface=newTex(),noise=newTex();
+  handle(0,surface);config();
+  gl.texImage2D(T,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,8,21,255]));
+  const passes=[sky,haze,bed,occlusion,solid,snow,scatter,life,drops,glints];
+  if(background&&parallel){
+   // Ask once per preparation slice, not once per draw call.
+   while(!passes.every(p=>gl.getProgramParameter(p.p,parallel.COMPLETION_STATUS_KHR))){
+    if(yield 'link')break
+   }
+  }
+  for(const p of passes){
+   if(!gl.getProgramParameter(p.p,gl.LINK_STATUS)){
+    throw Error(gl.getProgramInfoLog(p.p)+' '+gl.getAttachedShaders(p.p).map(s=>gl.getShaderInfoLog(s)).join(' '))
+   }
+   const count=gl.getProgramParameter(p.p,gl.ACTIVE_UNIFORMS);
+   for(let i=0;i<count;i++){
+    const name=gl.getActiveUniform(p.p,i).name;p[name]=gl.getUniformLocation(p.p,name)
+   }
+  }
+  const sampler=(p,...uniforms)=>{gl.useProgram(p.p);uniforms.forEach((n,i)=>gl.uniform1i(p[n],i))};
+  sampler(sky,'waterLight','mist','surface');sampler(solid,'frontPage','reversePage','waves','eclipses','reflection');
+  gl.useProgram(drops.p);gl.uniform1i(drops.reflection,4);
+  handle(4,pending);
+  sampler(haze,'bed','mist');
+  for(const p of [snow,life,drops,glints]){gl.useProgram(p.p);gl.uniform1i(p.eclipses,3)}
+  for(const p of [haze,bed]){
+   gl.useProgram(p.p);gl.uniform1i(p.mist,1);gl.uniform1i(p.eclipses,3)
+  }
+  function evict(pic){
+   const tex=pictures.get(pic);
+   if(tex){gl.deleteTexture(tex);pictures.delete(pic)}
+  }
+  yield;
+  const basin=yield* getTerrain();
+  const dustCloud=mesh(basin.particles,[4,4]);
+  handle(1,noise);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texImage2D(T,0,gl.RG8,256,256,0,gl.RG,gl.UNSIGNED_BYTE,basin.cloudMap);
+  yield;
+    // Render the much softer water at its own sampling rate. Keep the
+  // emulsion, bevel, particles and bubbles at the display resolution.
+  const cliffs=mesh(basin.position,[3,3,1]);
+  gl.bindVertexArray(cliffs.vao);
+  const indices=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,basin.triangles,gl.STATIC_DRAW);
+  const indexCount=basin.triangles.length;
+  gl.bindVertexArray(null);
+  yield;
+  function capture(z=false,shadow=false){
+   const target=gl.createFramebuffer(),color=newTex(),depth=z?gl.createRenderbuffer():null;
+   let w=0,h=0;
+   function begin(width,height){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+    if(w!==width||h!==height){
+     w=width;h=height;
+     handle(6,color);config(!shadow);
+     gl.texImage2D(T,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,color,0);
+     if(z){
+      gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+      gl.bindRenderbuffer(gl.RENDERBUFFER,null)
+     }
+     // RGBA8 + DEPTH_COMPONENT16 are core WebGL 2 render targets.
+     // Keep allocation asynchronous, including on a rotation or resize.
+    }
+    gl.viewport(0,0,w,h)
+   }
+   return {begin,color}
+  }
+  const relief=capture(true),air=capture(),shade=capture(true,true);
+  // Draw card silhouettes from the direction of the light in one batch.
+  const quad=new Float32Array([-.333,-.5,.333,-.5,.333,.5,-.333,-.5,.333,.5,-.333,.5]);
+  const shadows=new Float32Array(36*6*4);
+  const mask=gl.createVertexArray(),sheets=gl.createBuffer();
+  gl.bindVertexArray(mask);gl.bindBuffer(gl.ARRAY_BUFFER,sheets);
+  gl.bufferData(gl.ARRAY_BUFFER,shadows.byteLength,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
+  gl.bindVertexArray(null);
+  function lightMapPass(cards){
+   let n=0;
+   for(const o of cards){
+    if(o.a<.012||!images[o.i].ready)continue;
+    for(let j=0;j<12;j+=2){
+     const u=o.size*quad[j],v=o.size*quad[j+1];
+     for(let k=0;k<3;k++)shadows[n++]=o.centre[k]+o.worldU[k]*u+o.worldV[k]*v;
+     shadows[n++]=o.a
+    }
+   }
+   shade.begin(256,256);
+   gl.depthFunc(gl.LESS);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.bindVertexArray(mask);gl.bindBuffer(gl.ARRAY_BUFFER,sheets);
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,shadows,0,n);
+   gl.useProgram(occlusion.p);gl.drawArrays(gl.TRIANGLES,0,n/4);
+   gl.bindVertexArray(null);
+   gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);handle(3,shade.color);gl.generateMipmap(T)
+  }
+  function waterSize(){
+   const budget=economy?172000:leanWater?274000:518400;
+   const s=Math.min(Math.sqrt(budget/(W*H)),economy?.68:leanWater?.79:.92,scale);
+   return [Math.max(2,Math.round(W*s)),Math.max(2,Math.round(H*s))]
+  }
+  function reserve(step){
+   if(gl.isContextLost())return;
+   if(step===1)shade.begin(256,256);
+   else (step===2?relief:air).begin(...waterSize());
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  }
+  function seaPass(cards,t,focus,dive,P,amp,lx,ly,lz){
+   const far=eye.far,[w,h]=waterSize();
+   gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+   gl.clearColor(0,0,0,0);
+   lightMapPass(cards);
+   relief.begin(w,h);
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   handle(1,noise);
+   if(far<.86){
+    gl.useProgram(bed.p);gl.bindVertexArray(cliffs.vao);
+    gl.uniform3f(bed.eye,...P);gl.uniform3f(bed.lens,lx,ly,lz);
+    useMatrix(bed.bearing,eye.L,eye.V,eye.Z);
+    gl.uniform1f(bed.clock,t);
+    gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_SHORT,0);
+    gl.bindVertexArray(null)
+   }
+   gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);
+   gl.disable(gl.DEPTH_TEST);air.begin(w,h);handle(0,relief.color);
+   gl.useProgram(haze.p);
+   gl.uniform3f(haze.eye,...P);gl.uniform3f(haze.lens,1/lx,1/ly,lz);
+   gl.uniform4f(haze.time,t,focus,dive,W/H);gl.uniform2f(haze.air,far,amp);
+   useMatrix(haze.bearing,eye.L,eye.V,eye.Z);
+   gl.drawArrays(gl.TRIANGLES,0,3);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+   gl.viewport(0,0,tank.width,tank.height);
+   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.ALWAYS);gl.useProgram(sky.p);
+   handle(0,air.color);handle(2,surface)
+  }
+
+    // Compute low-frequency incident colour at the centre and its slopes
+  // along the two tangents. Specular reflections use actual ray/plane hits.
+  const lightField=new Float32Array(9),blueBack=[.37,.45,.81];
+  function reflectedLight(o,cards){
+   const C=o.C,n=o.normal,L=o.U,V=o.V;
+   const k=2*dot3(n,C),inv=1/Math.max(.1,Math.sqrt(dot3(C,C)));
+   const x=(C[0]-k*n[0])*inv,y=(C[1]-k*n[1])*inv,z=(C[2]-k*n[2])*inv;
+   let best=null,peak=0,second=0,side=false;
+   lightField.fill(0);
+   for(const b of cards){
+    const image=images[b.i];
+    if(o===b||!image.ready||b.a<.04)continue;
+    const X=b.C[0]-C[0],Y=b.C[1]-C[1],Z=b.C[2]-C[2],ds=X*X+Y*Y+Z*Z;
+    if(ds>19.36||ds<.05)continue;
+    const d=Math.sqrt(ds),nn=b.normal;
+    const incidence=(X*nn[0]+Y*nn[1]+Z*nn[2])/d;
+    const energy=b.a*(1-smooth((d-2.3)/2.1))*(.261+.739*Math.abs(incidence))*b.size*b.size/(.34+ds);
+    const u=(X*L[0]+Y*L[1]+Z*L[2])/d,v=(X*V[0]+Y*V[1]+Z*V[2])/d;
+    const back=incidence<0;
+    for(let j=0;j<3;j++){
+     const color=back?blueBack[j]:.5*(image.bounce[0][j]+image.bounce[1][j]);
+     const e=energy*color;
+     lightField[j]+=e;lightField[j+3]+=e*u;lightField[j+6]+=e*v
+    }
+    if(economy||leanWater||o.h<84)continue;
+    const cosine=(X*x+Y*y+Z*z)/d;
+    const reach=.085+.226/(.4+ds);
+    const score=energy*smooth((cosine-1+reach)/reach)*Math.abs(incidence);
+    if(score>peak){second=peak;peak=score;best=b;side=back}
+    else second=Math.max(second,score)
+   }
+   gl.uniformMatrix3fv(solid.bounce,false,lightField);
+   const strength=best?smooth((peak-second)/.026)*best.a*(1-.72*best.defocus):0;
+   if(strength<.003){gl.uniform4f(solid.neighbour,0,0,0,0);return}
+   gl.uniform4f(solid.neighbour,...best.C,(side?-1:1)*best.size);
+   gl.uniform1f(solid.clarity,strength);
+   useMatrix(solid.neighbourAxes,best.U,best.V,best.normal);
+   usePic(4,side?backPrint:images[best.i].face,true)
+  }
+  // Bubbles passing the closest photograph catch a small inverted image.
+  // Bind just the largest lit face in view, once for the whole pass.
+  function bubbleLight(cards){
+   let best=null,weight=0;
+   for(const b of cards){
+    if(!b.inFrame||b.a<.25||b.h<75||!images[b.i].ready)continue;
+    const x=(b.x-ax)/W,y=(b.y-eye.axis)/H;
+    const w=b.h*b.a*(1-b.defocus)/(1+6*(x*x+y*y));
+    if(w>weight){best=b;weight=w}
+   }
+   if(!best){gl.uniform4f(drops.printAt,0,0,0,0);return}
+   gl.uniform4f(drops.printAt,...best.C,(best.side?-1:1)*best.size);
+   useMatrix(drops.printAxes,best.U,best.V,best.normal);
+   usePic(4,best.side?backPrint:images[best.i].face,true)
+  }
+
+  // One instanced draw for the little motes illuminated by all prints.
+  const micro=mesh(basin.flecks,[4,4]);
+  const scatterData=new Float32Array(24*36),fields=gl.createBuffer();
+  gl.bindVertexArray(micro.vao);gl.bindBuffer(gl.ARRAY_BUFFER,fields);
+  gl.bufferData(gl.ARRAY_BUFFER,scatterData.byteLength,gl.DYNAMIC_DRAW);
+  for(let j=0;j<6;j++){
+   gl.enableVertexAttribArray(j+2);gl.vertexAttribPointer(j+2,4,gl.FLOAT,false,96,j*16);
+   gl.vertexAttribDivisor(j+2,1)
+  }
+  gl.bindVertexArray(null);
+  function emberPass(cards,t,dive,lx,ly,lz){
+   if(eye.far>.58)return;
+   let j=0;
+   for(const o of cards){
+    if(!o.inFrame||o.a<.04||o.h<45||o.defocus>.751)continue;
+    const k=images[o.i],at=cache[o.i];
+    if(!k.ready)continue;
+    scatterData.set(o.centre,j);scatterData[j+3]=o.size;
+    scatterData.set(o.worldU,j+4);scatterData[j+7]=o.spin;
+    scatterData.set(o.worldV,j+8);scatterData[j+11]=k.hover;
+    scatterData.set(o.side?[.33,.55,1.]:k.bounce[0],j+12);scatterData[j+15]=1-smooth(eye.far/.58);
+    scatterData.set(o.side?[.64,.43,.16]:k.bounce[1],j+16);
+    scatterData[j+19]=o.a*(1-o.fog*.46)*smooth((o.h-45)/68)*(1-.63*o.defocus);
+    scatterData[j+20]=at.x;scatterData[j+21]=at.y;scatterData[j+22]=at.d;scatterData[j+23]=o.i;
+    j+=24
+   }
+   if(!j)return;
+   gl.bindVertexArray(micro.vao);gl.bindBuffer(gl.ARRAY_BUFFER,fields);
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,scatterData,0,j);
+   gl.useProgram(glints.p);gl.uniform2f(glints.waterDye,toneMix[1],toneMix[2]);
+   gl.uniform4f(glints.observer,...eye.P,t);gl.uniform4f(glints.lens,lx,ly,lz,scale);
+   gl.uniform1f(glints.focal,focal);
+   useMatrix(glints.bearing,eye.L,eye.V,eye.Z);uploadWaves(gl,glints);
+   gl.depthMask(false);
+   gl.drawArraysInstanced(gl.POINTS,0,economy?137:leanWater?182:micro.count,j/24);
+   gl.depthMask(true)
+  }
+
+  const mistData=new Float32Array(624*11);
+  let mistCount=0;
+  const spray=mesh(mistData,[4,4,3],gl.DYNAMIC_DRAW);
+  const sizeLimit=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+  function drop(P,radius,opacity,seed,type,hue){
+   if(opacity<=.002||mistCount>=mistData.length)return;
+   mistData.set(P,mistCount);
+   mistData[mistCount+3]=radius;mistData[mistCount+4]=opacity;
+   mistData[mistCount+5]=seed;mistData[mistCount+6]=type;
+   mistData.set(hue,mistCount+8);mistCount+=11
+  }
+  function sprayPass(t,focus,dive,lx,ly,lz){
+   mistCount=0;bubblesInWater(t,focus,dive,drop);
+   if(!mistCount)return;
+   gl.bindVertexArray(spray.vao);gl.bindBuffer(gl.ARRAY_BUFFER,spray.vbo);
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,mistData,0,mistCount);
+   gl.useProgram(drops.p);gl.uniform2f(drops.waterDye,toneMix[1],toneMix[2]);bubbleLight(shown);
+   gl.uniform4f(drops.shift,lx,ly,lz,scale);
+   gl.uniform4f(drops.observer,...eye.P,t);
+   gl.uniform4f(drops.size,tank.width,tank.height,focal*scale,sizeLimit);
+   uploadWaves(gl,drops);
+   useMatrix(drops.bearing,eye.L,eye.V,eye.Z);handle(0,air.color);
+   gl.depthMask(false);
+   gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+   gl.drawArrays(gl.POINTS,0,mistCount/11);gl.depthMask(true)
+  }
+  yield;
+  if(basin.atlas){
+   const {w,h,red}=basin.atlas,map=newTex();handle(1,map);config();
+   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+   gl.texImage2D(T,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,red);
+   gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+   pictures.set(lightMap,map);basin.atlas=null;atlasReady=true;
+   wavesBitmap?.close();wavesBitmap=null
+  }else if(lightMap.naturalWidth)usePic(1,lightMap);
+  yield;
+  if(backPrint)usePic(2,backPrint,true);
+  const mat=new Float32Array(9);
+  function useMatrix(loc,a,b,c){
+   mat.set(a,0);mat.set(b,3);mat.set(c,6);gl.uniformMatrix3fv(loc,false,mat)
+  }
+  let mirrorW=0,mirrorH=0;
+  function render(cards,t,focus,dive){
+   if(gl.isContextLost())return false;
+   const P=eye.P,amp=travel?sin(pi*travel.u)**2:0;
+   const lx=focal*2/W,ly=focal*2/H,lz=1-2*eye.axis/H;
+   seaPass(cards,t,focus,dive,P,amp,lx,ly,lz);
+   const glass=journey?.iris;
+   if(glass&&!glass.open){
+    // Nothing beyond the circular clip is visible. Restrict the expensive
+    // full-resolution pass, and leave a few pixels for antialiasing.
+    const sx=gl.drawingBufferWidth/W,sy=gl.drawingBufferHeight/H,r=glass.r+4;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(Math.floor((glass.x-r)*sx),Math.floor((H-glass.y-r)*sy),
+     Math.ceil(r*2*sx)+1,Math.ceil(r*2*sy)+1);
+    gl.uniform4f(sky.portal,glass.x/W,glass.y/H,glass.r/H,glass.u)
+   }else gl.uniform4f(sky.portal,0,0,0,glass?1:-1);
+   if(!glass&&dive>0&&dive<.59){
+    takeSurface();
+    if(mirrorW!==crest.width||mirrorH!==crest.height){
+     mirrorW=crest.width;mirrorH=crest.height;
+     gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,crest)
+    }else gl.texSubImage2D(T,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,crest)
+   }
+   gl.uniform1i(sky.activeWaves,activeWaves);
+   if(activeWaves)gl.uniform4fv(sky['rings[0]'],causticRings);
+   gl.uniform4f(sky.time,t,focus,dive,W/H);
+   gl.uniform1f(sky.splash,journey?.kind===5?journey.seaPhase:-1);
+   if(journey?.kind===2&&journey.seaPhase>=0){
+    const [x,y]=heartSeam();
+    gl.uniform3f(sky.cusp,x/W,y/H,journey.seaPhase)
+   }else gl.uniform3f(sky.cusp,0,0,-1);
+   gl.uniform4f(sky.chapter,journey?.kind??-1,toneMix[0],toneMix[1],toneMix[2]);
+   gl.uniform4f(sky.lens,1/lx,1/ly,eye.p,eye.a);
+   gl.uniform4f(sky.position,...P,eye.shade??1);
+   gl.uniform3f(sky.flare,eye.far,amp,lz);
+
+   gl.drawArrays(gl.TRIANGLES,0,3);
+   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+   const key=eyeVector([-.4175,-.8731,.2497]);
+   gl.useProgram(solid.p);gl.uniform2f(solid.waterDye,toneMix[1],toneMix[2]);gl.uniform1f(solid.tiltLustre,winterGlass.sway);useMatrix(solid.bearing,eye.L,eye.V,eye.Z);gl.uniform3f(solid.lens,lx,ly,lz);
+   gl.uniform3f(solid.releasePrint,1/gl.drawingBufferWidth,1/gl.drawingBufferHeight,journey?.thaw??-1);
+   gl.uniform1f(solid.underGlass,journey?.seaPhase??-1);
+   usePic(2,lightMap);handle(4,pending);
+   gl.useProgram(scatter.p);gl.uniform3f(scatter.lens,lx,ly,lz);
+   for(const o of cards){
+    if(!o.inFrame||o.a<.008)continue;
+    const pic=images[o.i];if(!pic.ready)continue;
+    const at=o.centre,h=pic.hover;
+    const phase=.76*at[0]+.62*at[1]+.135*at[2];
+    const l=.56+.44*cos(phase+t*.284);
+    if(o.h>19){
+     gl.bindVertexArray(null);gl.useProgram(scatter.p);
+     gl.uniform4f(scatter.centre,...o.C,o.size);useMatrix(scatter.axes,o.U,o.V,o.normal);
+     const glow=(.36+l*.32+.36*o.spin+h*.44)*(1-o.defocus*.71)*(1-.64*o.fog);
+     const turned=o.side;
+     gl.uniform3fv(scatter.spillA,turned?[.36,.48,.95]:pic.bounce[0]);
+     gl.uniform3fv(scatter.spillB,turned?[.71,.34,.09]:pic.bounce[1]);
+     gl.uniform3f(scatter.sun,dot3(o.U,key),dot3(o.V,key),dot3(o.normal,key));
+     gl.uniform4f(scatter.shine,0,0,phase+t*.42,o.a*glow);
+     gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)
+    }
+    gl.bindVertexArray(shell.vao);gl.useProgram(solid.p);
+    usePic(1,backPrint,true);
+    usePic(0,closeUp(o,pic),true);
+    reflectedLight(o,cards);
+    gl.uniform4f(solid.centre,...o.C,o.size);
+    gl.uniform4f(solid.observer,...P,o.lock);
+    gl.uniform4f(solid.scene,t,o.fog,o.defocus,o.a);
+    gl.uniform4f(solid.light,phase,h,o.spin,l);
+    useMatrix(solid.axes,o.U,o.V,o.normal);
+    gl.drawArrays(gl.TRIANGLES,0,shell.count)
+   }
+   if(dive>.32){
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);gl.depthMask(false);
+    gl.useProgram(life.p);gl.uniform2f(life.waterDye,toneMix[1],toneMix[2]);gl.uniform3f(life.lens,lx,ly,lz);
+    uploadWaves(gl,life);useMatrix(life.bearing,eye.L,eye.V,eye.Z);
+    seaLife(t,focus,dive,(id,C,width,clock,seed,hue,tilt,bright,yaw)=>{
+     const c=cos(yaw),s=sin(yaw);
+     useMatrix(life.view,eyeVector([c,0,-s]),eyeVector([0,1,0]),eyeVector([s,0,c]));
+     const chosen=populations[id];
+     gl.bindVertexArray(chosen.vao);
+     gl.uniform4f(life.at,...C,width);
+     gl.uniform4f(life.motion,clock,seed,hue,tilt);
+     gl.uniform4f(life.observer,...P,bright);gl.uniform1f(life.px,C[2]/(width*scale*focal));
+     gl.drawElements(gl.TRIANGLES,chosen.count,gl.UNSIGNED_SHORT,0)
+    });
+    gl.depthMask(true)
+   }
+   if(!reduced&&dive>.32){
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+    gl.bindVertexArray(dustCloud.vao);gl.useProgram(snow.p);gl.uniform2f(snow.waterDye,toneMix[1],toneMix[2]);
+    uploadWaves(gl,snow);
+    gl.uniform4f(snow.tide,0,focus,smooth((dive-.32)/.25)*(eye.shade??1),eye.far);
+    
+    gl.uniform4f(snow.lens,lx,ly,lz,Math.min(1.8,scale));
+    gl.uniform4f(snow.eye,...P,t);
+    const {L,V,Z}=eye;useMatrix(snow.view,[L[0],V[0],Z[0]],[L[1],V[1],Z[1]],[L[2],V[2],Z[2]]);
+    gl.uniform4f(snow.drift,0,0,0,0);
+    gl.drawArrays(gl.POINTS,0,economy?6680:leanWater?9120:dustCloud.count);
+    gl.uniform4f(snow.drift,1,0,0,0);
+    gl.drawArrays(gl.POINTS,0,economy?3712:leanWater?5372:9310);
+    gl.uniform4f(snow.drift,2,0,0,0);
+    gl.drawArrays(gl.POINTS,0,economy?2301:leanWater?3690:6302);
+    emberPass(cards,t,dive,lx,ly,lz);
+    sprayPass(t,focus,dive,lx,ly,lz)
+   }
+   if(glass&&!glass.open)gl.disable(gl.SCISSOR_TEST);
+   gl.bindVertexArray(null);return true
+  }
+  return {render,evict,reserve}
+ }
+ let tried=false,preparation=null;
+ // Each idle slice performs bounded work. A direct visit may finish
+ // synchronously, but never waits on tasks scheduled on another clock.
+ function prepareWater(budget=Infinity){
+  if(tried||gpuLost)return true;
+  try{
+   const start=performance.now();
+   preparation??=makeVolume(budget!==Infinity);
+   do{
+    const next=preparation.next(budget===Infinity);
+    if((next.value==='terrain'||next.value==='link')&&budget!==Infinity)return false;
+    if(next.done){
+     volume=next.value;preparation=null;tried=true;
+     return true
+    }
+   }while(performance.now()-start<budget)
+  }catch(error){
+   console.warn('回忆使用兼容模式',error);
+   stopTerrain();volume=preparation=null;tried=true;return true
+  }
+  return false
+ }
+ function preloadSea(){
+  const later=()=>window.requestIdleCallback?requestIdleCallback(slice,{timeout:135}):setTimeout(()=>slice(),23);
+  function slice(deadline){
+   if(tried||gpuLost)return;
+   const budget=deadline?limit(deadline.timeRemaining()-.8,.39,3.6):2.7;
+   if(!prepareWater(budget))later()
+  }
+  later()
+ }
+ tank.addEventListener('webglcontextlost',e=>{e.preventDefault();gpuLost=true;stopTerrain();volume=preparation=null});
+ tank.addEventListener('webglcontextrestored',()=>{gpuLost=tried=false;preloadSea()});
+
+ // A gentle moving current in world space. Each card has its own depth, period
+ // and phase. Transient pressure from a passing finger is kept separately.
+ let breezeX=0,breezeY=0,gaze=null;
+ function rippleAt(x,y,vx,vy){
+  if(reduced||view>=0||travel||pinch)return;
+  disturb(x,y,vx,vy);
+  const reach=Math.max(80,frame*.34);
+  for(const o of shown){
+   const k=images[o.i],u=(x-o.x)/reach,v=(y-o.y)/reach;
+   const e=1-(u*u+v*v);if(e<=0)continue;
+   const strength=e*e*(drag?.73:.51)*limit(2.7/o.d,.15,1.03);
+   k.vx=limit(k.vx+vx*strength,-frame*.37,frame*.37);
+   k.vy=limit(k.vy+vy*strength,-frame*.43,frame*.43)
+  }
+ }
+ function floatStep(k,dt){
+  // Exact solution for an underdamped return, independent of the input rate.
+  if(Math.abs(k.vx)+Math.abs(k.vy)+Math.abs(k.sx)+Math.abs(k.sy)<.001)return;
+  const a=3.48,w=4.95,fall=Math.exp(-a*dt),f=fall*sin(w*dt)/w,c=fall*cos(w*dt);
+  const nx=k.sx*(c+a*f)+k.vx*f,ny=k.sy*(c+a*f)+k.vy*f;
+  k.vx=k.vx*(c-a*f)-k.sx*(a*a+w*w)*f;k.vy=k.vy*(c-a*f)-k.sy*(a*a+w*w)*f;
+  k.sx=nx;k.sy=ny
+ }
+ function displayPlane(o){
+  const k=images[o.i],node=k.node,back=o.side;
+  if(!o.inFrame||o.a<.005||o.w<.5||o.x+o.w<0||o.x-o.w>W||o.y+o.h<0||o.y-o.h>H||!k.ready){node.hidden=true;return}
+  if(node.hidden)node.hidden=false;
+  const tiny=o.w*scale<(k.tiny?126:109)&&o.lock<.02&&!(o.z>5&&o.a>.09);
+  if(tiny!==k.tiny){k.tiny=tiny;node.classList.toggle('distant',tiny)}
+  if(back!==k.showBack){k.showBack=back;node.classList.toggle('reverse',back)}
+  const layer=Math.round(80+Math.min(7,o.z)*21);
+  if(layer!==k.layer){node.style.zIndex=String(layer);k.layer=layer}
+  // Map each local pixel to the same ray as WebGL and picking. CSS divides
+  // by the fourth row, so this preserves perspective through a 180° turn.
+  const g=o.size/((tiny?270:900)*o.C[2]),X=o.U,Y=o.V;
+  const kx=back?-g:g;
+  const matrix=[
+   (focal*X[0]+ax*X[2])*kx,(focal*X[1]+eye.axis*X[2])*kx,0,X[2]*kx,
+   (focal*Y[0]+ax*Y[2])*g,(focal*Y[1]+eye.axis*Y[2])*g,0,Y[2]*g,
+   0,0,1,0,o.x,o.y,0,1
+  ];
+  node.style.transform='matrix3d('+matrix.join(',')+')';
+  // The solid rim covers the photograph at a grazing angle, where a
+  // projected CSS quadrilateral would otherwise collapse to a bright line.
+  const grazing=smooth(Math.abs(dot3(o.C,o.normal))/(.058*Math.hypot(...o.C)));
+  const a=clamp(o.a*(1-.58*o.fog)*(1-.28*o.defocus)*grazing).toFixed(3);
+  if(k.opacity!==a){node.style.opacity=a;k.opacity=a}
+  const gleam=sin(o.angle-(back?pi:0)+.57*o.pitch+.26*o.r);
+  if(!reduced&&(view===o.i||k.spin||k.hover>.1||o.z>4||(!tiny&&!economy))){
+   const spec=.085+.105*Math.abs(gleam)+.21*k.hover+.55*+(!!k.spin)+.19*+(o.z>4);
+   k.foil.style.opacity=Math.min(.96,spec).toFixed(3);
+   k.foil.style.transform='translate3d('+(114+gleam*137+18*o.pitch+54*winterGlass.sway).toFixed(2)+'%,0,0)'
+  }else if(k.foil.style.opacity!=='0')k.foil.style.opacity='0'
+ }
+ // A pulsing bell is sampled in polar coordinates. Muscles at the margin
+ // contract first, then the impulse travels down each arm. The back and
+ // front hems are drawn on opposite sides of the illuminated inner lobes.
+ function jellyBell(t,x,y,w,tilt,alpha,rose,seed,detail){
+  if(x<-w||x>W+w||y<-w*2.2||y>H+w||alpha<.01)return;
+  const c=ctx,ph=1.74*t+seed;
+  const beat=(.5+.5*sin(ph+.24*sin(ph)))**1.43;
+  const turn=.26*sin(t*.55+seed),lean=.246+.084*sin(t*.77+seed);
+  const high=41+7.4*beat,radius=52-8*beat;
+  const light=rose?'#ffadc5':'#86ecff',ice=rose?'#9eb9ff':'#43ceff';
+  const silk=rose?'#ff6187':'#8c6bff',peach=rose?'#ffb665':'#a38cff';
+  const quality=detail&&!economy;
+  c.save();c.translate(x,y);c.rotate(tilt);c.scale(w/100,w/100);
+  // Local gradients keep their orientation when the swimmer turns.
+  function gradient(x,y,u,v,stops){
+   const g=c.createLinearGradient(x,y,u,v);
+   for(const [p,col] of stops)g.addColorStop(p,col);
+   return g
+  }
+  function stroke(col,a,width){
+   c.globalAlpha=clamp(a*alpha);c.strokeStyle=col;c.lineWidth=width;c.stroke()
+  }
+  function fill(col,a){
+   c.globalAlpha=clamp(a*alpha);c.fillStyle=col;c.fill()
+  }
+  function pearl(x,y,r,col,a){
+   c.globalAlpha=clamp(a*alpha);c.fillStyle=col;
+   c.beginPath();c.arc(x,y,r,0,TAU);c.fill()
+  }
+  function point(th,u){
+   const phi=u*pi*.504,s=sin(phi),hem=u**8;
+   const scallop=cos(12*(th+turn)+.6*s);
+   const inner=1-.105*beat*hem+.023*scallop*s*s;
+   const r=radius*s*inner;
+   return [r*cos(th)+2.7*(1-u),
+    -high*cos(phi)+r*lean*sin(th)+hem*(2.1*scallop+1.3*sin(5*th+ph)-2.3*beat)]
+  }
+  function edge(a,b,u,move=true,n=quality?64:36){
+   for(let j=0;j<=n;j++){
+    const p=point(lerp(a,b,j/n),u);
+    if(!j&&move)c.moveTo(...p);else c.lineTo(...p)
+   }
+  }
+  function meridian(a,b,th,move=true){
+   const n=quality?16:10;
+   for(let j=0;j<=n;j++){
+    const u=lerp(a,b,j/n),p=point(th+.056*sin(2.9*u+turn),u);
+    if(!j&&move)c.moveTo(...p);else c.lineTo(...p)
+   }
+  }
+  const bright=alpha*(.59+.22*beat);
+  c.globalCompositeOperation='lighter';c.globalAlpha=clamp(bright);
+  shine(-8,-13,112,rose?3:2,.56);shine(2,-17,55,2,.72);
+  c.lineCap='round';c.lineJoin='round';
+  // Far hem and strands. The longer filaments have more drag. Each
+  // samples a shared travelling flow, then lags behind it by its depth.
+  c.beginPath();edge(pi,TAU,1);stroke(ice,.41,1.28);
+  const bend=sin(.49*t+seed);
+  function strand(u,i,root,length,ribbon){
+   const lag=ph-u*4.2;
+   const phi=seed+2.399*i,wiggle=sin(7.7*u-t*1.72+phi);
+   const f=u*(.35+.65*u),flow=(16+9*sin(phi*3.8))*sin(6.8*u-t*.99+seed);
+   const x=root[0]*(1-.42*u+.086*sin(phi+lag))
+    +f*(flow+22*bend+24*sin(phi)*u)+u*(7*wiggle+5*cos(lag+phi))
+    +(ribbon?4*sin(11*u-.92*t+.71*i):0)*u;
+   const y=root[1]+u*length+u*(6*sin(5.1*u-t+phi)+4*cos(lag));
+   return [x,y]
+  }
+  const long=quality?16:detail?10:6;
+  for(let j=0;j<long;j++){
+   const a=j*TAU/long+turn,[p,q,r,m]=grains[236+j];
+   const root=point(a,.993),length=62+(quality?129:98)*p;
+   const col=j%3===1?silk:j%3===2?ice:peach;
+   const g=gradient(0,0,0,length,[[0,col+'c4'],[.37,light+'ac'],[.74,col+'83'],[1,col+'00']]);
+   c.beginPath();
+   const count=quality?27:14;
+   for(let i=0;i<=count;i++){
+    const z=strand(i/count,j,root,length,false);
+    if(i)c.lineTo(...z);else c.moveTo(...z)
+   }
+   stroke(g,.68+.24*q,(quality?.49:.99)+.56*m);
+   if(quality){
+    const z=fract(.63*q+.123*t),a=sin(pi*z);
+    const [px,py]=strand(z,j,root,length,false);
+    pearl(px,py,.5+.54*m,col,.8*a)
+   }
+  }
+  // Four translucent, twisting oral arms. Each ribbon folds over itself
+  // as the projected width switches sign, breaking up the silhouette.
+  for(let j=0;j<(detail?4:2);j++){
+   const ang=j*1.72+turn+seed,root=[16*cos(ang),-6+5*sin(ang)];
+   const length=68+44*(.5+.5*cos(j*2.2+seed)),col=j%2?ice:silk;
+   const g=gradient(0,-7,0,length,[[0,peach+'cf'],[.24,col+'bc'],[.65,light+'8c'],[1,silk+'00']]);
+   const n=quality?38:21,L=[],R=[];
+   for(let i=0;i<=n;i++){
+    const u=i/n,[x,y]=strand(u,j+32,root,length,true);
+    const k=(1-u**1.7)*(3.2+2.5*cos(14*u-t*1.9+j)+1.05*sin(u*41+ph));
+    const r=k*cos(11*u-1.94*t+2.67*j);
+    L.push([x-r,y+.41*k]);R.push([x+r,y-.41*k])
+   }
+   c.beginPath();c.moveTo(...L[0]);
+   for(let i=1;i<=n;i++)c.lineTo(...L[i]);
+   for(let i=n;i>=0;i--)c.lineTo(...R[i]);
+   c.closePath();fill(g,.45);stroke(g,.30,.84)
+  }
+  // The transparent inner vortex and four softly glowing lobes.
+  c.globalAlpha=clamp(bright*.91);shine(1,-6,44,rose?0:3,.68);
+  for(let j=0;j<4;j++){
+   const a=j*pi*.5+.36+turn,xx=17*cos(a),yy=-9+9*sin(a);
+   c.beginPath();c.ellipse(xx,yy,10+beat,4.6+.93*beat,.4*sin(a*2),0,TAU);
+   fill(peach,.125);stroke(peach,.31,1.12);
+   c.globalAlpha=clamp(alpha*.66);shine(xx,yy,13,rose?0:3,.65)
+  }
+  c.globalCompositeOperation='source-over';
+  const coat=gradient(-8,-high,5,6,[[0,'#e7ffffbc'],[.13,ice+'61'],[.49,'#4658d368'],[.80,silk+'39'],[1,silk+'09']]);
+  c.beginPath();meridian(1,0,pi);meridian(0,1,0,false);edge(0,pi,1,false);c.closePath();
+  fill(coat,.98);stroke(ice,.34,.83);
+  c.globalCompositeOperation='lighter';
+  c.beginPath();meridian(1,0,pi);meridian(0,1,0,false);
+  const rim=gradient(-51,-33,47,7,[[0,'#cbfffefd'],[.24,'#adfbfffe'],[.53,ice+'87'],[.68,light+'db'],[1,silk+'65']]);
+  stroke(rim,.13,4.6);stroke(rim,.67,1.28);
+  const ribs=quality?19:10;
+  for(let j=0;j<=ribs;j++){
+   const th=pi*j/ribs,cold=.5+.5*cos(13*th+turn*4);
+   c.beginPath();meridian(.052,.996,th);
+   stroke(j%3?light:silk,.115+.42*cold,quality?.58:1.14);
+   if(quality&&j%3===1){
+    const p=point(th,.46+.09*cos(t*.91+j));
+    pearl(...p,.67,light,.63)
+   }
+  }
+  // Scalloped folds shade each other while individual points catch light.
+  c.beginPath();edge(0,pi,1);
+  stroke(silk,.22,3.7);stroke(peach,.56,1.01);
+  c.beginPath();edge(0,pi,.944);stroke(ice,.34,.63);
+  for(let j=0;j<(quality?36:16);j++){
+   const p=point(pi*j/(quality?36:16),.985);
+   const k=(.5+.5*sin(j*2.19+t*2.14+seed))**3;
+   pearl(p[0],p[1],.69+.64*k,j%2?peach:light,.57+.43*k);
+   if(k>.57){c.globalAlpha=clamp(alpha*.67);shine(...p,6+6*k,j%2?3:1,.86)}
+  }
+  if(quality){
+   for(let i=0;i<58;i++){
+    const [u,v,r,m]=grains[569+i],p=point(u*pi,.1+v*.77);
+    pearl(...p,.22+r*.78,i%3?ice:light,.25+.55*m)
+   }
+   c.globalAlpha=clamp(alpha*.75);shine(-21,-high*.81,24,1,.86);
+   c.save();c.translate(-21,-high*.81);c.rotate(-.37);c.scale(1,.32);shine(0,0,18,1,.87);c.restore()
+  }
+  c.restore()
+ }
+ // Schools undulate as a group. The smaller fish are silhouettes in
+ // transmitted light, the nearer ones flash when a flank turns sunward.
+
+
+ // Subpixel faces can vanish when the card turns edge-on. Draw the
+ // side band from the projections of the two faces, behind the print.
+ function band(o){
+  if(!o.inFrame||o.h<35||o.a<.04)return;
+  const w=o.size*.0081,n=o.normal;
+  const angle=Math.abs(dot3(n,o.C))/Math.max(.1,Math.hypot(...o.C));
+  if(angle>.93)return;
+  const c=ctx;
+  c.save();c.globalAlpha=o.a*(1-.68*o.fog)*(1-.84*o.defocus);
+  c.lineJoin='round';
+  for(let k=0;k<4;k++){
+   const p=pointOnEdge(o,k,0),q=pointOnEdge(o,(k+1)%4,0);
+   const a=pointOnEdge(o,k,-w),b=pointOnEdge(o,(k+1)%4,-w);
+   const m=pointOnEdge(o,k,w),l=pointOnEdge(o,(k+1)%4,w);
+   if(Math.min(p[2],q[2],a[2],b[2],m[2],l[2])<.09)continue;
+   const g=c.createLinearGradient(p[0],p[1],q[0],q[1]);
+   g.addColorStop(0,'#ae824e');g.addColorStop(.19,'#e1d8b3');
+   g.addColorStop(.51,'#f4f7db');g.addColorStop(.75,'#9ea9c1');g.addColorStop(1,'#b28c5d');
+   c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineTo(...l);c.lineTo(...m);c.closePath();
+   c.fillStyle='#142d4c';c.fill();c.strokeStyle=g;c.lineWidth=limit(o.h*.0036,.64,2.2);c.stroke()
+  }
+  c.restore()
+ }
+ function pointOnEdge(o,i,d){
+  const X=(i===1||i===2?.313:-.313)*o.size;
+  const Y=(i<2?-.478:.478)*o.size;
+  return screenPoint(along(along(along(o.C,o.U,X),o.V,Y),o.normal,d))
+ }
+ // Reveal the 2-D compatibility layers below the same moving crest.
+ // Clipping only during the crossing avoids maintaining a second animation.
+ function waterline(x,dive){
+  let line=starSea.surface(x/W,dive,W/H);
+  if(journey?.kind===2&&journey.seaPhase>=0){
+   const base=1.21-1.492*smooth((dive-.018)/.517);
+   line=lerp(base,line,.27)-.019*cos((x/W-.5)*11-3.2*dive);
+   const [px,py]=heartSeam(),u=journey.seaPhase;
+   const touch=smooth((u-.226)/.126)*(1-smooth((u-.421)/.203));
+   const pocket=Math.exp(-.693*((x-px)/H/.236)**2);
+   line=lerp(line,py/H+.021+.14*(.417-u),touch*(.52+.48*pocket))
+  }else if(journey?.kind===3){
+   const base=1.21-1.492*smooth((dive-.018)/.517);
+   line=lerp(base,line,.64)+.025*(x/W-.5)
+  }else if(journey?.seaPhase>=0){
+   const d=(x-W*.5)/H,e=journey.seaPhase-.445;
+   const cap=Math.exp(-.693*((d/.123)**2+(e/.063)**2));
+   const wake=Math.exp(-.693*(((Math.abs(d)-.033-1.53*e)/.037)**2+((e-.047)/.057)**2));
+   line=lerp(line,1.183-1.492*smooth((dive-.018)/.517),cap);
+   line+=.018*cap*smooth((e+.004)/.053)-.035*wake*smooth((e+.012)/.031)
+  }
+  return line
+ }
+ function surfaceClip(dive){
+  if(dive>=.541){
+   if(lens.style.clipPath)planes.style.clipPath=lens.style.clipPath=light.style.clipPath='';
+   return
+  }
+  const edge=[],sample=[];
+  ctx.save();ctx.beginPath();
+  for(let i=0;i<=72;i++){
+   const x=i*W/72;
+   const y=waterline(x,dive)*H+.0042*H*sin(i*.87+dive*19)+.0023*H*sin(i*1.61+dive*29);
+   sample.push(y);
+   edge.push(x.toFixed(1)+'px '+y.toFixed(1)+'px');
+   if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)
+  }
+  planes.style.clipPath=lens.style.clipPath='polygon('+edge.join(',')+',100% 100%,0 100%)';
+  ctx.globalCompositeOperation='lighter';ctx.lineJoin='round';
+  const size=limit(Math.min(.024*H,.036*W),7,25);
+  const gleam=ctx.createLinearGradient(0,0,W,0);
+  for(let i=0;i<=19;i++){
+   const tone=sin(1.81*i-dive*11);
+   gleam.addColorStop(i/19,tone>.32?'#64ceffb5':tone<-.24?'#1954af2b':'#3883b854')
+  }
+  for(const [width,tint] of [[size*3.1,'#1960bc11'],[size*1.54,'#3073ac1e'],[size*.64,gleam]]){
+   ctx.globalAlpha=width<size?.46:1;
+   ctx.lineWidth=width;ctx.strokeStyle=tint;ctx.stroke()
+  }
+  // Scattered highlights break the crest at different scales.
+  for(let j=0;j<13;j++){
+   const phase=.894*j+dive*9,weight=j/12;
+   ctx.beginPath();ctx.globalAlpha=1-weight*.88;
+   ctx.lineWidth=(1+.29*j)*(.51+.35*sin(phase)**2);
+   ctx.strokeStyle=j%3?'#2771c555':gleam;
+   let prev=0;
+   for(let i=0;i<sample.length;i++){
+    const x=i*W/72;
+    const offset=(.57+.41*sin(.81*i+phase)+.43*cos(.38*i-.48*j+dive*14)+.19*sin(i*1.86+j*.34))*size;
+    const y=sample[i]+offset*(j%4?1:-.57)*(.09+1.64*weight);
+    if(i){
+     ctx.quadraticCurveTo(x-W/72,prev,x-W/144,(prev+y)*.5);
+     if(i===72)ctx.lineTo(x,y)
+    }else ctx.moveTo(x,y);
+    prev=y
+   }
+   ctx.stroke()
+  }
+  ctx.restore()
+ }
+ // Canvas fallback for devices without WebGL 2. Re-project the ridge
+ // spines, light cones and plankton through the same lens as the prints.
+ function paintDeep(t,focus,dive){
+  const c=ctx,fade=eye.shade??1;
+  const violet=clamp(.52+.47*(eye.Z[0]-.67*eye.Z[2]));
+  const rose=toneMix[1],pine=toneMix[2];
+  const field=c.createRadialGradient(ax-.12*W*cos(eye.a),eye.axis-.19*H,0,ax,eye.axis,H*.45+W*.4);
+  field.addColorStop(0,'rgb('+Math.round(10+violet*29+26*rose)+','+Math.round(51-violet*13-7*rose+14*pine)+','+Math.round(85+violet*5-15*pine)+')');
+  field.addColorStop(.48,'#0a1b38');field.addColorStop(1,'#020718');
+  c.fillStyle='#030920';c.fillRect(0,0,W,H);
+  c.save();
+  c.globalAlpha=fade*(1-.29*focus);c.fillStyle=field;c.fillRect(0,0,W,H);
+  // As the eye turns, one cone may be entirely behind a headland.
+  c.globalCompositeOperation='lighter';
+  const shineAt=(x,z,level,col)=>{
+   if(eye.far>.82)return;
+   const dir=eyeVector([.478,1,-.286]);
+   const C=toEye([x,-.73,z]);
+   if(C[2]<.37)return;
+   const [px,py,d]=screenPoint(C);
+   if(!Number.isFinite(px)||px< -W*1.3||px>2.3*W)return;
+   const theta=Math.atan2(-dir[0]+dir[2]*C[0]/d,dir[1]-dir[2]*C[1]/d);
+   const s=focal/d,h=6.6*s;
+   const a=fade*level*(1-.47*focus)*(1-eye.far)*smooth((d-.37)/2.);
+   c.save();c.translate(px,py);c.rotate(theta);c.globalAlpha=a;
+   c.save();c.scale(.29,1);shine(0,-s*.725,h,col,.25);c.restore();
+   for(let i=0;i<(economy?9:15);i++){
+    const [u,v,r,f]=grains[i+level*31|0];
+    c.save();c.translate((u-.5)*s*2.31+s*.12*sin(t*.14+i),-s*(.74+1.14*r));
+    c.rotate((v-.5)*.056);
+    c.scale(.008+.087*f*f,1);shine(0,0,h*(.58+.51*v),col,.037+.073*v);c.restore()
+   }
+   c.restore()
+  };
+  shineAt(-.39,4.46,1,2);shineAt(4.07,-4.75,.72,3);
+  shineAt(-5.63,-2.56,.81,2);shineAt(-1.85,-11.67,.57,3);
+  c.globalCompositeOperation='source-over';
+  if(profiles.length<3){for(const _ of seaBed(true)){}}
+  for(let i=2;i>=0&&eye.far<.78;i--){
+   const line=profiles[i],n=line.length;
+   const start=(Math.round(.5*n+n*Math.atan2(eye.Z[0],eye.Z[2])/TAU)+n)%n;
+   const gradient=c.createLinearGradient(0,-H*.1,0,H);
+   gradient.addColorStop(0,['#103b58','#1c3b61','#244567'][i]);
+   gradient.addColorStop(.55,['#06152d','#091c35','#0e2746'][i]);
+   gradient.addColorStop(1,'#010618');
+   c.globalAlpha=fade*(.82-.157*i)*(1-smooth(eye.far/.78));
+   c.fillStyle=gradient;
+   let first=-1,last=0;
+   for(let j=0;j<=n;j++){
+    const C=toEye(line[(j+start)%n]);
+    if(C[2]>.13&&j<n){
+     const [px,py]=screenPoint(C);
+     if(first<0){first=j;c.beginPath();c.moveTo(px,3*H)}
+     c.lineTo(px,py);last=px
+    }else if(first>=0){
+     c.lineTo(last,H*3);c.closePath();c.fill();first=-1
+    }
+   }
+  }
+  // Light the water and distant rock first. The print is drawn later.
+  if(rose+pine>.001){
+   c.save();c.globalCompositeOperation='screen';
+   for(const [col,k] of [['#ac468e',rose],['#01a873',pine]]){
+    if(k<.001)continue;
+    const wash=c.createLinearGradient(0,0,W*.26,H);
+    wash.addColorStop(0,col);wash.addColorStop(.49,col+'8a');wash.addColorStop(1,col+'0c');
+    c.globalAlpha=.186*fade*k;c.fillStyle=wash;c.fillRect(0,0,W,H)
+   }
+   c.restore()
+  }
+  c.globalCompositeOperation='lighter';
+  for(let j=0;j<(economy?378:782);j++){
+   const [u,v,z,r,f]=dust[j];
+   const d=z*2.13+.17,theta=u*TAU+.046*sin(f+t*.28);
+   const y=(fract(v-.014*t+.037*cos(.73*t+f))-.5)*d*1.314*H/focal;
+   const C=toEye([d*sin(theta),y,d*cos(theta)]);
+   if(C[2]<.62)continue;
+   const [x,py]=screenPoint(C);if(x<0||x>W||py<0||py>H)continue;
+   c.globalAlpha=fade*(.237+.191*sin(t+f))*(1-.62*focus)*smooth((C[2]-.62)*1.4);
+   const s=limit(3.31/C[2],.54,2.16);
+   c.fillStyle=tones[j%4];c.fillRect(x,py,s*(.63+r),s*(.59+r));
+   if(j%4===0)shine(x,py,s*(5+3*r),r<.53?2:3,.58)
+  }
+  c.globalAlpha=1;
+  seaLife(t,focus,dive,(type,C,size,clock,seed,hue,tilt,opacity)=>{
+   if(type!==0||opacity<.066)return;
+   const [x,y,d]=screenPoint(C),w=size*focal/d;
+   if(w>12)jellyBell(clock,x,y,w,tilt,opacity*.835,hue>.54,seed,w>67)
+  });
+  c.restore()
+ }
+
+ // Transient bubbles stay where they were released, even as the eye moves.
+ const water={debris:[],ripples:[],last:-10};
+ const fract=x=>x-Math.floor(x);
+ function releaseWater(){water.debris.length=0;water.ripples.length=0;water.last=-10}
+ const bubbleFaces=[];
+ function bubbleFace(n){
+  if(bubbleFaces[n])return bubbleFaces[n];
+  const out=make(104,104),c=out.getContext('2d');
+  c.translate(52,52);
+  c.beginPath();c.arc(0,0,42,0,TAU);c.clip();
+  const shell=c.createRadialGradient(-4,-5,6,0,0,42);
+  for(const [p,col] of [[0,'#14154a0c'],[.66,'#23357712'],[.8,'#7fcfff24'],[.94,'#9ad4f24a'],[1,'#c8faffba']])shell.addColorStop(p,col);
+  c.fillStyle=shell;c.fillRect(-44,-44,88,88);
+  function arc(x,y,r,start,end,col,w){
+   c.beginPath();c.arc(x,y,r,start,end);c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.stroke()
+  }
+  arc(0,0,40,3.29,5.16,'#e4ffffdb',3);
+  arc(0,1,39,1.11,2.45,'#5af1ffaf',3.8);
+  arc(-3,0,39,.01,1.16,n?'#ffb891be':'#ffa9febe',3.6);
+  arc(0,-1,37,2.55,3.35,'#f0c5f972',2.1);
+  radial(c,-23,-26,21,[[0,'#f4ffffe8'],[.46,'#9cf8ff94'],[1,'#6bbdf400']]);
+  radial(c,7,30,16,[[0,'#deffffb6'],[.52,'#6bdfff73'],[1,'#57c0ff00']]);
+  c.fillStyle='#ffffff';c.beginPath();c.ellipse(-19,-26,12,4.9,-.66,0,TAU);c.fill();
+  c.beginPath();c.arc(-30,-13,3.4,0,TAU);c.fill();
+  bubbleFaces[n]=out;return out
+ }
+ function bubble(x,y,r,a,seed){
+  if(x<-r||y<-r||x>W+r||y>H+r||a<.012)return;
+  const c=ctx;
+  c.globalAlpha=clamp(a);
+  if(r<1.30){c.fillStyle='#c4faff';c.beginPath();c.arc(x,y,r*.83,0,TAU);c.fill();return}
+  const sz=r*1.236;
+  c.drawImage(bubbleFace(seed&1),x-sz,y-sz,sz*2,sz*2)
+ }
+
+ function emitAir(P,radius,speed,drift,delay=0,tint){
+  const n=water.debris;
+  if(n.length>=100)n.shift();
+  n.push({P,push:[0,0,0],age:0,tint,L:eye.L,Z:eye.Z,r:radius,id:17*rand(),speed,drift,t:now+delay,life:1.36+1.67*rand()})
+ }
+ function foamBurst(o,count){
+  if(!o||o.a<.14||!o.inFrame)return;
+  fromEdge(o);
+  for(let i=0;i<count;i++){
+   const sign=i%2?-1:1;
+   const lateral=o.worldU,up=o.worldV;
+   const x=o.size*sign*(.451+.077*rand())*ratio;
+   const P=along(along(along(o.centre,lateral,x),up,(rand()-.47)*.94*o.size),eye.Z,-.056-rand()*.053);
+   const radius=.0032+.0134*rand()**2,speed=.185+.123*rand();
+   const wind=sign*(.063+.142*rand()),delay=.153*rand();
+   emitAir(P,radius,speed,wind,delay,o.side?amber:images[o.i].bounce[i%2]);
+   if(radius>.0081&&i%3!==1){
+    const pair=along(along(P,up,.033),lateral,.019*sign);
+    emitAir(pair,radius*.39,speed*.879,wind*.78,delay+.062)
+   }
+  }
+ }
+ function touchWater(x,y){
+  if(!newAccent('water',x,y,.51,Math.max(26,frame*.086)))return;
+  sendRipple(x,y,false);
+  for(let i=0;i<14;i++){
+   const d=1.21+rand()*1.24;
+   const P=along(along(along(eye.P,eye.Z,d),eye.L,(x-ax)/focal*d+.105*(rand()-.5)),eye.V,(y-eye.axis)/focal*d+.041*rand());
+   emitAir(P,d*(1.29+8.91*rand()**3)/focal,.31+.17*rand(),(rand()-.5)*.32,.26*rand())
+  }
+  albumAudio.cue('bubble',x/W*2-1)
+ }
+ function disturb(x,y,vx,vy){
+  if(Math.hypot(vx,vy)<1.2)return;
+  sendRipple(x,y,true,vx,vy);
+  if(now-water.last<.1)return;water.last=now;
+  const d=1.38+rand()*.27;
+  const P=along(along(along(eye.P,eye.Z,d),eye.L,(x-ax)*d/focal),eye.V,(y-eye.axis)*d/focal);
+  emitAir(P,(1.2+1.07*rand())*d/focal,.23,-vx*.002)
+ }
+ function waterFront(t,focus,dive,gpu){
+  ctx.save();
+  if(dive>.35&&!gpu){
+   bubblesInWater(t,focus,dive,(P,radius,a,seed,kind)=>{
+    const C=toEye(P),[x,y,d]=screenPoint(C);
+    if(d<.15||x< -40||y< -40||x>W+40||y>H+40)return;
+    const r=radius*focal/d;
+    if(kind===2){ctx.globalAlpha=1;flash(x,y,r,a,seed%2?1:0);return}
+    for(const c of shown){
+     if(!c.inFrame||c.a<.2||Math.abs(y-c.y)>c.extent[1]*1.4||Math.abs(x-c.x)>c.extent[0]*1.4)continue;
+     const beam=dot3(c.normal,C);
+     if(Math.abs(beam)<1e-4)continue;
+     const alongRay=dot3(c.normal,c.C)/beam;
+     if(alongRay<=0||alongRay>=1)continue;
+     const q=along(c.C,C,-alongRay);
+     if(Math.abs(dot3(q,c.U))<c.size/3&&Math.abs(dot3(q,c.V))<c.size/2)a*=1-c.a
+    }
+    bubble(x,y,r,a,seed|0)
+   });
+   ctx.globalCompositeOperation='lighter';
+   for(let i=0;i<activeWaves;i++){
+    const j=i*4,r=causticRings[j+2]*H,a=causticRings[j+3];
+    if(a<.002)continue;
+    ctx.globalAlpha=1;
+    const x=causticRings[j]*W,y=causticRings[j+1]*H;
+    shine(x,y,r*1.14,2,.109*a);
+    ctx.lineWidth=.9;ctx.strokeStyle='#71dfff';
+    for(let n=0;n<3;n++){
+     ctx.globalAlpha=a*.22;ctx.beginPath();
+     ctx.ellipse(x,y,r*(1+n*.071),r*(.63+n*.08),-.31,t+n*2,t+n*2+1.26);
+     ctx.stroke()
+    }
+   }
+   ctx.globalCompositeOperation='source-over'
+  }
+  if(dive<1){
+   // Bubbles race up past the lens only as the waterline covers it.
+   for(let i=0;i<(economy?75:161);i++){
+    const [u,v,s,r,p]=grains[i+40],k=clamp((dive-.104-v*.266)/(.414+r*.245));
+    if(k<=0||k>=1)continue;
+    const x=(u+.033*sin(6.6*k+p)+.056*(u-.5)*k)*W;
+    const y=(1.25-(1.73+.3*s)*k)*H;
+    const radius=(1.25+.033*frame*s**5)*(1+.56*k);
+    // Follow the low-frequency part of the refracted surface. Keep the
+    // bubbles submerged while a crest is still crossing the scene.
+    const depth=journey?.iris?1:smooth((y/H-waterline(x,dive)+.028)/.071);
+    const a=smooth(k/.19)*(1-smooth((k-.59)/.41))*(.49+.46*r)*depth;
+    bubble(x,y,radius,a,i);
+    if(radius>5)bubble(x+radius*1.66,y+radius*2.33,radius*.31,a*.94,i+1)
+   }
+  }
+  ctx.restore()
+ }
+ function fallbackWater(cards,t,focus,dive){
+  ctx=base;ctx.setTransform(lens.width/W,0,0,lens.height/H,0,0);
+  paintDeep(t,focus,dive);
+  for(const o of cards){band(o);displayPlane(o)}
+ }
+ function fingerGlow(){
+  if(!drag||reduced)return;
+  if(view>=0&&drag.id===view&&!drag.held&&!drag.moved&&!drag.blocked&&!travel&&!pinch){
+   const q=clamp((now-drag.at-.1)/.48);
+   if(q<=0)return;
+   ctx.save();ctx.translate(drag.x0,drag.y0);ctx.lineCap='round';
+   const angle=-pi*.5+TAU*q;
+   for(const [r,col,a]of [[24,liveColors[0],.63],[21.7,'#ffebbb',.94]]){
+    ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=1.09;ctx.beginPath();ctx.arc(0,0,r,-pi*.5,angle);ctx.stroke()
+   }
+   pin(ctx,21.7*cos(angle),21.7*sin(angle),3.5,q,'#fcda97');ctx.restore()
+  }else if(!drag.held&&!drag.moved&&drag.id>=0&&mode==='wall'){
+   let p=clamp((now-drag.at-.12)/.57);
+   if(p>0){ctx.save();ctx.beginPath();ctx.arc(drag.x,drag.y,22,-pi/2,-pi/2+p*TAU);ctx.strokeStyle='#ffdfa5';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+  }
+ }
+ let lensTap=null;
+ function cancel(){seal=null;lensTap=null;tap=null;fingers.clear();drag=pinch=null;velocity.x=velocity.y=0;hover=-1;swipe=0;lookX=lookY=0;gaze=null}
+ function wall(keepWater=false){
+  cancel();mode='wall';travel=null;view=intent=-1;bearing=0;
+  if(!keepWater)releaseWater();
+  Object.assign(cam,{x:0,y:0,z:0});Object.assign(home,cam);dx=dy=breezeX=breezeY=0;
+  for(const k of images)Object.assign(k,{turn:0,want:0,spin:null,sx:0,sy:0,vx:0,vy:0,hover:0,rock:0,speed:0})
+ }
+ const turnButton=$('aFlip');
+ let to{% endraw %}

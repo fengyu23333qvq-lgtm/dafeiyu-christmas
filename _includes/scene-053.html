@@ -1,0 +1,1438 @@
+{% raw %}t)),swimmer:side})
+ }
+ // Lead the meeting by a whole arc. The inner orbit clears the pink gem
+ // without a sudden jump on contact, even as the pulse changes its radius.
+ const cradle=smooth((age+(duet.mode===2?1.23:.91))/(duet.mode===2?1.09:.8))*(1-smooth((age-.68)/1.08));
+ const centre=mix(-4-18*signal,duet.mode===2?-22:31,cradle);
+ g.translate(0,centre);g.globalAlpha=amount;
+ const sc=.063+.011*pulse+.018*signal+.007*cradle;
+ glow(0,-1,52,pink,.57+.2*pulse);glow(0,0,18,'#ffc180',.66);
+ g.save();g.scale(sc,sc);g.translate(0,-17);
+ const blush=gradient(-120,170,['#fff6de','#ffb8c0','#f4598c']);
+ g.fillStyle=blush;g.fill(gemContour);g.strokeStyle='#fffade';g.lineWidth=9;g.stroke(gemContour);g.restore();
+ for(let j=0;j<6;j++){
+  let v=(j*.16667+t*.17)%1;
+  if(signal>0)v=(j*.16667+t*.17+phase)%1;
+  g.save();g.translate(11*Math.sin(8*v+2*j)*v,-7-51*v);g.scale(.008+.009*(j%2)+.014*signal,.012+.009*(j%2)+.014*signal);
+  g.fillStyle='#ffebd3';g.globalAlpha=amount*Math.sin(Math.PI*v)*(.5+.47*signal)*(1-.88*duet.meet);g.fill(gemContour);g.restore()
+ }
+ g.restore()
+}
+const heartPulses=[];
+function heartPulse(t,side){
+ const last=heartPulses[heartPulses.length-1];
+ if(last&&last.side===side&&t-last.time<.18)return;
+ heartPulses.push({time:t,side})
+}
+function heartSignal(t){
+ while(heartPulses.length&&t-heartPulses[0].time>=2.15)heartPulses.shift();
+ let rest=1,phase=0;
+ for(const p of heartPulses){
+  const age=t-p.time,part=smooth(age/2.15);
+  rest*=1-(1-part)*smooth(age/.18);
+  phase+=part
+ }
+ return {signal:1-rest,phase}
+}
+function heartHop(t,side){
+ let lift=0,turn=0;
+ for(const p of heartPulses){
+  if(p.side===null)continue;
+  const u=(t-p.time-(side===p.side?0:.73))/.68;
+  if(u<=0||u>=1)continue;
+  const bump=Math.sin(u*Math.PI);
+  lift+=bump*bump;turn+=Math.sin(TAU*u)
+ }
+ return {lift:1.64*Math.tanh(lift/1.64),turn:1.58*Math.tanh(turn/1.58)}
+}
+// Two softly lit couriers, one for each side of the glass.
+// Refined choreography: clear causality -> calligraphic C1 flight -> crisp hollow-center crystal kiss -> airy wide petals & lingering silk afterglow.
+const duet={mode:0,start:-10,side:0,tap:-10,wake:[],gifts:[],charge:0,meet:0,answered:false};
+function resetDuet(){
+ duet.mode=duet.side=duet.charge=duet.meet=0;
+ duet.wake.length=duet.gifts.length=0;duet.tap=-20;heartPulses.length=0;
+ if(field.pen)field.time=-10
+}
+function duetStart(mode){
+ if(journey||visibleMode!==1||duet.mode)return;
+ duet.start=clock;duet.mode=mode;duet.side=0;duet.answered=false;
+ heartPulse(clock,null);
+ chime(mode===1?[74,86]:[78,90],.19)
+}
+function heartStarAt(x,y){
+ let b,dist=Infinity;
+ for(const p of hotspots)if(p.swimmer){
+  const r=Math.hypot(x-p.x,y-p.y);
+  if(r<p.r+4&&r<dist){dist=r;b=p}
+ }
+ return b?.swimmer||0
+}
+function heartSend(x,y,accent=true){
+ // Preserve the current embrace. A tap on the opposite star always
+ // completes a pair, even if the two crystals project close together.
+ if(duet.mode){if(accent)splash(x,y);return}
+ const side=heartStarAt(x,y);
+ if(side&&duet.side===-side&&clock-duet.tap<2.1){duetStart(1);return}
+ if(!accent||side&&side===duet.side&&clock-duet.tap<.68)return;
+ field={x,y,time:clock};
+ duet.tap=clock;duet.side=side;heartPulse(clock,side);
+ if(!duet.mode){
+  for(const sign of [-1,1]){
+   if(side===sign||duet.gifts.some(p=>p.sign===sign&&p.from===side&&clock-p.t<.14))continue;
+   const origin=hotspots.find(b=>b.swimmer===side);
+   duet.gifts.push({x:origin?.x??x,y:origin?.y??y,t:clock,sign,from:side})
+  }
+  if(duet.gifts.length>6)duet.gifts.splice(0,duet.gifts.length-6)
+ }
+}
+function heartInkMove(p,e){
+ const x=(e.clientX-cx)/unit,y=(e.clientY-cy)/unit;
+ const ribbon=duet.wake;const previousY=p.lastY;p.lastY=e.clientY;
+ if(!p.ink||!ribbon.length){
+  p.ink=true;
+  p.firstStar=heartStarAt((p.lastX-cx)/unit,(previousY-cy)/unit);
+  ribbon.push({x:(p.lastX-cx)/unit,y:(previousY-cy)/unit,t:clock,first:true})
+ }
+ const start=ribbon[ribbon.length-1];
+ const distance=Math.hypot(start.x-x,start.y-y);if(distance<2)return;const n=Math.min(24,Math.ceil(distance/8));
+ for(let j=1;j<=n;j++){
+  const px=mix(start.x,x,j/n),py=mix(start.y,y,j/n);
+  ribbon.push({x:px,y:py,t:clock});
+  const side=heartStarAt(px,py);
+  if(!p.firstStar)p.firstStar=side;
+  else if(side===-p.firstStar&&!p.linked){p.linked=true;duetStart(1)}
+ }
+ if(ribbon.length>72)ribbon.splice(0,ribbon.length-72);
+ field={x,y,time:clock,pen:true}
+}
+function crystalArc(a,b,c,d,u){
+ const v=1-u;
+ return a*v*v*v + 3*b*v*v*u + 3*c*v*u*u + d*u*u*u
+}
+// Preserves both C1 flight motions while leaving a crisp ~3.6-unit negative-space gap
+// between the two crystal tips at the kiss so neither star nor the center heart blows out.
+function courier(age,side,out){
+ const heart=duet.mode===2,end=heart?2.28:1.79,arc=heart?2.12:1.63;
+ if(age<=0||age>=end+2.13){
+  out.x=side*55;out.y=0;out.tilt=0;out.weight=0;return
+ }
+ const prep=smooth(age/.14)*(1-smooth((age-.14)/.22));
+ const run=clamp((age-.16)/arc);
+ const u=run*.34+smooth(run)*.50+Math.pow(run,1.45)*.16;
+ const lift=smooth(age/.16);
+ const holdLen=heart?.54:.46,retLen=heart?1.36:1.27;
+ const home=smooth((age-end-holdLen)/retLen);
+ const active=lift*(1-home);
+ const w=active*(reduced?.82:1);
+ let x,y;
+ if(heart){
+  // Mode 2: dives gently, sweeps up both glass heart lobes, kisses cleanly at (+/-23.5, -78).
+  if(u<.24){
+   const q=u/.24;
+   x=crystalArc(55,70,34,52,q);
+   y=crystalArc(0,8,58,68,q)
+  }else if(u<.68){
+   const q=(u-.24)/.44;
+   x=crystalArc(52,85,140,98,q);
+   y=crystalArc(68,86.3,-10,-88,q)
+  }else{
+   const q=(u-.68)/.32;
+   x=crystalArc(98,67.5,38,23.5,q);
+   y=crystalArc(-88,-144.7,-104,-78,q)
+  }
+ }else{
+  // Mode 1: asymmetric yin-yang waltz (blue over, gold under), kisses cleanly at (+/-24, -18).
+  if(u<.35){
+   const q=u/.35;
+   x=crystalArc(55,78,106,94,q);
+   y=crystalArc(0,12*side,44*side,52*side-10,q)
+  }else{
+   const q=(u-.35)/.65;
+   x=crystalArc(94,71.7,42,24,q);
+   y=crystalArc(52*side-10,66.9*side-28.6,14*side-24,3*side-18,q)
+  }
+ }
+ // Gentle breathing poise during the kiss, then a wider graceful outward return curve.
+ const post=clamp((age-end)/holdLen);
+ const hoverBreath=age>end?(1-home)*Math.sin(post*Math.PI):0;
+ const partArc=Math.sin(Math.PI*home);
+ const rx=side*x+side*(prep*8.5+hoverBreath*3.4+partArc*(heart?22:16));
+ const ry=y+prep*(heart?3.5:2.5*side)-hoverBreath*3.0+partArc*(heart?18:-11);
+ out.x=mix(side*55,rx,w);
+ out.y=mix(0,ry,w);
+ const leanIn=smooth((run-.72)/.28)*(1-home);
+ const orbitTilt=side*w*(heart?1.15:.92)*Math.sin(Math.PI*u);
+ const kissTilt=-side*w*(heart?.38:.30)*leanIn;
+ out.tilt=orbitTilt*(1-.68*leanIn)+kissTilt;
+ out.weight=w
+}
+const starPose={},trackPoint={},peerL={},peerR={};
+function duetTick(t){
+ const p=pointer;
+ const ready=p&&!p.busy&&!journey&&!p.fired&&!p.moved&&!duet.mode&&Math.hypot((p.x-cx)/unit,(p.y-cy)/unit+6)<183;
+ duet.charge=ready?clamp((t-p.down-.12)/.61):0;
+ if(duet.charge>=1){p.fired=true;duetStart(2)}
+ const age=t-duet.start,end=duet.mode===2?2.28:1.79;
+ duet.meet=duet.mode?smooth((age-end+.19)/.28)*(1-smooth((age-end-.52)/.89)):0;
+ if(duet.mode&&age>end&&!duet.answered){
+  duet.answered=true;
+  if(!journey){heartPulse(t,null);chime([81,90],.18)}
+ }
+ if(duet.mode&&age>end+2.13)duet.mode=0
+}
+function lightStroke(c,a){
+ g.strokeStyle=c;
+ for(const w of [5.4,2.0,.72]){
+  g.lineWidth=w;g.globalAlpha=a*(w>4?.07:w>1?.19:.78);
+  if(w<1)g.strokeStyle='#fff3dc';
+  g.stroke()
+ }
+}
+function littleGem(x,y,size,c,spin){
+ g.save();g.translate(x,y);g.rotate(spin);g.scale(size/168,size/168);
+ g.fillStyle=c;g.fill(gemContour);g.strokeStyle='#fff4dc';g.lineWidth=11;g.stroke(gemContour);
+ g.restore()
+}
+// Hair-fine bi-chromatic silk bridge with a delicate central breathing fade so stars stay crisp.
+function starBridge(x0,y0,x1,y1,sag,alpha,coolCol,warmCol,beads,t){
+ const span=Math.hypot(x1-x0,y1-y0);
+ if(alpha<=.004||span<8)return;
+ // Trim endpoints slightly outside each star core to keep crystal facets unoccluded.
+ const trim=Math.min(.22,12/span);
+ const sx0=mix(x0,x1,trim),sy0=mix(y0,y1,trim);
+ const sx1=mix(x0,x1,1-trim),sy1=mix(y0,y1,1-trim);
+ const mx=(sx0+sx1)*.5,my=(sy0+sy1)*.5+sag;
+ const grad=g.createLinearGradient(sx0,sy0,sx1,sy1);
+ grad.addColorStop(0,coolCol+'00');
+ grad.addColorStop(.16,coolCol);
+ grad.addColorStop(.5,'#fff4e2');
+ grad.addColorStop(.84,warmCol);
+ grad.addColorStop(1,warmCol+'00');
+ g.beginPath();g.moveTo(sx0,sy0);g.quadraticCurveTo(mx,my,sx1,sy1);
+ g.strokeStyle=grad;g.lineWidth=3.0;g.globalAlpha=alpha*.13;g.stroke();
+ g.lineWidth=1.15;g.globalAlpha=alpha*.32;g.stroke();
+ g.strokeStyle='#fff8ec';g.lineWidth=.55;g.globalAlpha=alpha*.62;g.stroke();
+ if(beads>0&&!reduced){
+  for(let i=1;i<=beads;i++){
+   const q=i/(beads+1),v=1-q;
+   const bx=v*v*sx0+2*v*q*mx+q*q*sx1;
+   const by=v*v*sy0+2*v*q*my+q*q*sy1;
+   const pulse=.55+.45*Math.sin(t*4.6+i*1.9);
+   g.globalAlpha=alpha*pulse*.74;
+   ellipse(bx,by,.58+.72*pulse,.58+.72*pulse,q<.45?coolCol:q>.55?warmCol:'#fffaf0')
+  }
+ }
+}
+function duetTrail(t){
+ const age=t-duet.start;
+ if(!duet.mode||age<.01)return;
+ const baseA=g.globalAlpha;
+ if(baseA<=.003)return;
+ const heart=duet.mode===2,end=heart?2.28:1.79;
+ const coolCol=liveColors[0],warmCol=heart?liveColors[2]:roseGlow();
+ g.save();g.globalCompositeOperation='screen';g.lineJoin=g.lineCap='round';
+
+ // 1) Causality launch chord (0..0.44s): crisp ice-to-gold resonance wakes between resting stars.
+ const wakeChord=baseA*smooth(age/.10)*(1-smooth((age-.17)/.27));
+ if(wakeChord>.004){
+  courier(age,-1,peerL);courier(age,1,peerR);
+  starBridge(peerL.x,peerL.y,peerR.x,peerR.y,-5*wakeChord,wakeChord*.82,coolCol,warmCol,economy?3:5,t);
+  const midX=(peerL.x+peerR.x)*.5,midY=(peerL.y+peerR.y)*.5-2.5*wakeChord;
+  g.globalAlpha=wakeChord*.58;
+  spark(midX,midY,2.8+2.2*wakeChord,'#fffaf0')
+ }
+
+ // 2) Calligraphic tapered silk trails: fine glass-ink strands that soften near the kiss to preserve negative space.
+ const w=baseA*smooth(age/.28)*(1-smooth((age-end-.26)/1.12));
+ if(w>.003){
+  const segs=economy?40:60;
+  // Hold the ribbon tail just behind the star center so trails never pile white ink onto the crystal body.
+  const span=Math.max(0,Math.min(age,end)-.04);
+  if(span>.02){
+   for(const side of [-1,1]){
+    const col=side<0?coolCol:warmCol;
+    const batches=6;
+    for(let b=0;b<batches;b++){
+     const f0=b/batches,f1=(b+1)/batches,mid=(f0+f1)*.5;
+     // Gently taper down at both origin and very tip near the kiss to keep the meeting center clean.
+     const headSoft=age>end-.25?1-.45*smooth((mid-.78)/.22)*smooth((age-(end-.25))/.25):1;
+     const taper=(.18+.82*Math.pow(mid,1.25))*headSoft;
+     g.beginPath();
+     const s0=Math.floor(f0*segs),s1=Math.ceil(f1*segs);
+     for(let i=s0;i<=s1;i++){
+      courier(span*i/segs,side,trackPoint);
+      if(i===s0)g.moveTo(trackPoint.x,trackPoint.y);
+      else g.lineTo(trackPoint.x,trackPoint.y)
+     }
+     g.strokeStyle=col;
+     g.lineWidth=4.2*taper;g.globalAlpha=w*.065*taper;g.stroke();
+     g.lineWidth=1.45*taper;g.globalAlpha=w*.19*taper;g.stroke();
+     g.strokeStyle='#fff6e4';
+     g.lineWidth=.62*taper;g.globalAlpha=w*.62*taper;g.stroke()
+    }
+    // Whisper-fine braided harmonic silk filament weaving gently along the outer orbit.
+    if(!reduced&&!economy){
+     g.beginPath();
+     for(let i=0;i<=segs;i++){
+      const frac=i/segs;
+      courier(span*frac,side,trackPoint);
+      const env=Math.sin(Math.PI*frac);
+      const wave=Math.sin(frac*15.5+side*1.2-t*3.0)*3.8*env;
+      const ox=trackPoint.x+wave*.55,oy=trackPoint.y+wave*.82;
+      if(i)g.lineTo(ox,oy);else g.moveTo(ox,oy)
+     }
+     g.strokeStyle=side<0?'#cbf3ff':'#ffe4b5';
+     g.lineWidth=.52;g.globalAlpha=w*.24;g.stroke()
+    }
+    // Restrained, crisp star-dust trailing softly off the flight arc (keeps heart interior velvety).
+    const count=reduced||economy?16:30;
+    for(let j=0;j<count;j++){
+     const stamp=(j*.618034%1)*(end-.12);
+     if(stamp>age)continue;
+     const life=age-stamp,b=1-smooth(life/1.85);
+     if(b<=.01)continue;
+     courier(stamp,side,trackPoint);
+     const drift=life*(7.5+4.5*(j%3));
+     const x=trackPoint.x+Math.cos(j*4.7+life*1.2)*drift;
+     const y=trackPoint.y+Math.sin(j*7.3+life*1.1)*drift-life*2.8;
+     g.globalAlpha=w*(.26+.40*b)*b;
+     if(j%7===0)spark(x,y,1.7+1.9*b,'#fff7e2');
+     else ellipse(x,y,.72+.52*b,.72+.52*b,col)
+    }
+   }
+  }
+ }
+
+ // 3) Pre-contact magnetic pull (end-0.44s..end-0.02s): fades cleanly BEFORE impact so center stays dark-clear.
+ const pull=baseA*smooth((age-(end-.44))/.22)*(1-smooth((age-(end-.14))/.13));
+ if(pull>.004){
+  courier(age,-1,peerL);courier(age,1,peerR);
+  starBridge(peerL.x,peerL.y,peerR.x,peerR.y,-4*pull,pull*.68,coolCol,warmCol,economy?2:4,t)
+ }
+
+ // 4) Lingering parting silk & unhurried rising dew-pearls (end+0.40s..end+2.06s).
+ const after=age-end;
+ const linger=baseA*smooth((after-.38)/.26)*(1-smooth((after-.96)/1.12));
+ if(linger>.004){
+  courier(age,-1,peerL);courier(age,1,peerR);
+  const spanDist=Math.hypot(peerR.x-peerL.x,peerR.y-peerL.y);
+  // Gently dips downward so the parting filament cradles the negative space beneath/between both stars.
+  const sag=Math.min(22,spanDist*.15)*(1-linger*.25);
+  starBridge(peerL.x,peerL.y,peerR.x,peerR.y,sag,linger*.58,coolCol,warmCol,0,t);
+  const emberN=reduced||economy?5:9;
+  const mx=(peerL.x+peerR.x)*.5,my=(peerL.y+peerR.y)*.5+sag;
+  for(let i=0;i<emberN;i++){
+   const q=(i+.5)/emberN,v=1-q;
+   const bx=v*v*peerL.x+2*v*q*mx+q*q*peerR.x;
+   const by=v*v*peerL.y+2*v*q*my+q*q*peerR.y;
+   const rise=clamp((after-.46-(i%4)*.09)/1.52);
+   // Drift gently outward and upward into the spacious heart lobes rather than clustering at x=0.
+   const outward=(q-.5)*(reduced?10:26)*rise;
+   const liftY=rise*rise*(reduced?14:38)+(i%3)*2;
+   const swayX=Math.sin(t*2.1+i*2.3)*6.0*rise+outward;
+   const a=linger*Math.sin(Math.PI*clamp(rise*1.12+.12));
+   if(a<=.01)continue;
+   const ec=q<.44?coolCol:q>.56?warmCol:'#fff6e4';
+   g.globalAlpha=a*.72;
+   if(i%4===1)spark(bx+swayX,by-liftY,1.6+1.5*(1-rise),'#fff9ec');
+   else ellipse(bx+swayX,by-liftY,.72+.82*(1-rise),.72+.82*(1-rise),ec)
+  }
+ }
+
+ g.restore()
+}
+
+// A short stroke of nacre under the finger. Pearls lift off the stroke
+// as it ages, leaving the true particle field to settle underneath it.
+function duetFront(t){
+ const r=duet.wake;
+ while(r.length&&t-r[0].t>1.02)r.shift();
+ g.save();g.globalCompositeOperation='screen';g.lineCap='round';
+
+ // 1) Pearlescent finger silk ribbon when dragging across the heart to link the stars.
+ if(r.length>1){
+  const rose=roseGlow(),ice=roseIce();
+  for(let i=1;i<r.length;i++){
+   const a=r[i-1],b=r[i];
+   if(b.first)continue;
+   const age=t-b.t,life=clamp(1-age/1.02);
+   if(life<=.01)continue;
+   const fade=life*life;
+   g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);
+   g.strokeStyle=i%2?rose:ice;g.lineWidth=3.2*life+1.2;g.globalAlpha=.12*fade;g.stroke();
+   g.strokeStyle='#fff4e2';g.lineWidth=.68*life+.32;g.globalAlpha=.52*fade;g.stroke();
+   if(!reduced&&(!economy||i%2===0)&&i%3===0){
+    const lift=age*14,drift=Math.sin(i*3.7+age*5)*3.4*age;
+    g.globalAlpha=.62*fade*smooth(age/.09);
+    ellipse(b.x+drift,b.y-lift,(.65+.95*life),(.65+.95*life),i%6===0?'#fff8e6':rose)
+   }
+  }
+ }
+
+ // 2) Inviting resonance cue on the opposite waiting star right after tapping one star.
+ if(!duet.mode&&duet.side&&t-duet.tap<2.1){
+  const waitAge=t-duet.tap;
+  const cue=smooth(waitAge/.18)*(1-smooth((waitAge-1.35)/.75));
+  const peer=hotspots.find(b=>b.swimmer===-duet.side);
+  const src=hotspots.find(b=>b.swimmer===duet.side);
+  if(peer&&cue>.01){
+   const pulse=.55+.45*Math.sin(t*5.4);
+   const pCol=-duet.side<0?liveColors[0]:liveColors[2];
+   g.strokeStyle=pCol;g.lineWidth=.88;g.globalAlpha=cue*(.22+.24*pulse);
+   g.beginPath();g.arc(peer.x,peer.y,26+4*pulse,0,TAU);g.stroke();
+   if(src&&!reduced){
+    const gx=mix(src.x,peer.x,.5),gy=mix(src.y,peer.y,.5)-18;
+    const bridgeG=g.createLinearGradient(src.x,src.y,peer.x,peer.y);
+    bridgeG.addColorStop(0,'#ffffff00');
+    bridgeG.addColorStop(.5,pCol);
+    bridgeG.addColorStop(1,'#ffffff00');
+    g.strokeStyle=bridgeG;g.lineWidth=.65;g.globalAlpha=cue*.20*pulse;
+    g.beginPath();g.moveTo(src.x,src.y);g.quadraticCurveTo(gx,gy,peer.x,peer.y);g.stroke()
+   }
+  }
+ }
+
+ // 3) Flying star-gift arcs between stars after a single tap.
+ for(let i=duet.gifts.length-1;i>=0;i--){
+  const p=duet.gifts[i],age=(t-p.t)/(p.from?.84:.71);
+  if(age>1.26){duet.gifts.splice(i,1);continue}
+  const dest=hotspots.find(b=>b.swimmer===p.sign);
+  if(!dest)continue;
+  let dx,dy;
+  for(let j=16;j>=0;j--){
+   const v=clamp(age-.019*j),u=v*.64+.36*smooth(v);
+   if(v===0&&j)continue;
+   dx=mix(p.x,dest.x-p.sign*7,u)+Math.sin(Math.PI*u)*p.sign*(p.from?0:24);
+   dy=mix(p.y,dest.y-3,u)-Math.sin(Math.PI*u)*(p.from?72:34);
+   g.globalAlpha=(1-smooth((age-.91)/.35))*(1-j/18);
+   if(j)ellipse(dx,dy,2.4-.13*j,2.4-.13*j,j%3?'#fff4d9':roseGlow());
+   else{
+    glow(dx,dy,24,roseGlow(),.72);
+    littleGem(dx,dy,p.from?7.5:5.5,p.sign<0?roseIce():roseGlow(),p.sign*(u-.5)*.93)
+   }
+  }
+ }
+
+ // 4) Long-press charge sigil + magnetic attraction filaments drawing both stars inward.
+ if(duet.charge>0&&pointer){
+  const x=(pointer.x-cx)/unit,y=(pointer.y-cy)/unit,v=duet.charge;
+  if(!reduced){
+   for(const side of [-1,1]){
+    const h=hotspots.find(b=>b.swimmer===side);
+    if(!h)continue;
+    const mx=mix(h.x,x,.5),my=mix(h.y,y,.5)-16*v;
+    const col=side<0?liveColors[0]:liveColors[2];
+    g.beginPath();g.moveTo(h.x,h.y);g.quadraticCurveTo(mx,my,x,y);
+    g.strokeStyle=col;g.lineWidth=2.0*v;g.globalAlpha=.11*v;g.stroke();
+    g.strokeStyle='#fff4dc';g.lineWidth=.65*v;g.globalAlpha=.40*v;g.stroke();
+    const q=(t*1.9+(side<0?0:.5))%1,iq=1-q;
+    const bx=iq*iq*h.x+2*iq*q*mx+q*q*x,by=iq*iq*h.y+2*iq*q*my+q*q*y;
+    g.globalAlpha=.76*v*Math.sin(Math.PI*q);
+    ellipse(bx,by,1.5,1.5,col)
+   }
+  }
+  for(const side of [-1,1]){
+   g.globalAlpha=v;g.beginPath();
+   for(let j=0;j<=28;j++){
+    const a=heartArc(j*v/56),rad=.18;
+    g.lineTo(x+side*168*Math.sin(a)**3*rad,y-7-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*10.6*rad)
+   }
+   lightStroke(side<0?liveColors[0]:roseGlow(),v)
+  }
+ }
+
+ if(duet.mode)duetBloom(t);
+ g.restore()
+}
+const petalBowl=new Path2D('M0 8Q-10 1 -4 -7L0 -5L3 -8Q11 -1 0 8Z');
+const petalEdge=new Path2D('M0 8Q-6 -1 0 -5Q-2 -1 0 8Z');
+// Hollow-center climax: keep the meeting gap dark-clear so both cut crystal stars and the pink heart stay crisp,
+// shifting the visual centerpiece outward into interlocking hairline orbits, open filigree needles, and breezy wing-drifting petals.
+function duetBloom(t){
+ const heart=duet.mode===2,end=heart?2.28:1.79;
+ const age=t-duet.start-end;
+ if(age<-.14||age>2.15)return;
+ const v=clamp((age+.14)/2.28),k=reduced?.58:1,z=heart?-77:-15;
+ const coolCol=liveColors[0],warmCol=liveColors[2],rose=roseGlow();
+ const rise=smooth((age+.10)/.20);
+ const bloom=rise*(1-smooth((age-.52)/1.44));
+ const impact=smooth((age+.04)/.09)*(1-smooth((age-.06)/.38));
+
+ g.save();g.translate(0,z);
+
+ // 1) Restrained contact glint: single pinpoint spark + razor-thin hairline streak (zero stacked glow blobs or duplicate heart).
+ if(impact>.004){
+  g.globalAlpha=impact*.22;
+  glow(0,0,heart?22:16,rose,.8);
+  const flareW=heart?132:88;
+  g.save();g.rotate(-.14);
+  const fg=g.createLinearGradient(-flareW,0,flareW,0);
+  fg.addColorStop(0,coolCol+'00');
+  fg.addColorStop(.28,coolCol+'55');
+  fg.addColorStop(.50,'#fffdf4cc');
+  fg.addColorStop(.72,warmCol+'55');
+  fg.addColorStop(1,warmCol+'00');
+  g.beginPath();
+  g.moveTo(-flareW,0);g.quadraticCurveTo(0,-1.25,flareW,0);
+  g.quadraticCurveTo(0,1.25,-flareW,0);g.closePath();
+  g.fillStyle=fg;g.globalAlpha=impact*.62;g.fill();
+  g.restore();
+  g.globalAlpha=impact*.76;
+  spark(0,0,heart?5.4:4.2,'#fffdf6')
+ }
+
+ // 2) Single whisper-thin bi-chromatic silk wave expanding outward from OUTSIDE the kissing stars (r >= 28).
+ if(age>-.02&&age<1.48){
+  const wu=clamp((age+.02)/1.50);
+  const wr=(heart?30:26)+(heart?118:76)*(1-Math.pow(1-wu,2.4));
+  const wa=smooth(wu/.09)*Math.pow(1-wu,1.7)*.46;
+  const rg=g.createLinearGradient(-wr,0,wr,0);
+  rg.addColorStop(0,coolCol);rg.addColorStop(.5,'#fff5e2');rg.addColorStop(1,warmCol);
+  g.strokeStyle=rg;g.lineWidth=.95*(1-wu)+.25;g.globalAlpha=wa;
+  g.beginPath();g.arc(0,0,wr,0,TAU);g.stroke()
+ }
+
+ // 3) Hollow-center sculpted emblem: interlocking tilted hairline orbits framing the stars from the outside.
+ if(bloom>.004){
+  const open=1-Math.pow(1-smooth((age+.06)/.52),2);
+  // Always larger than the twin-star kiss span so the rings encircle rather than obscure the stars.
+  const ringR=(heart?68:50)*(.58+.42*open)*(1+.09*v);
+  const spin=(age+.10)*(reduced?.06:.20);
+  for(const side of [-1,1]){
+   g.save();
+   g.rotate(side*.42+side*spin*.52);
+   g.scale(1,.44);
+   const col=side<0?coolCol:warmCol;
+   g.strokeStyle=col;g.lineWidth=1.9;g.globalAlpha=bloom*.13;
+   g.beginPath();g.arc(0,0,ringR,0,TAU);g.stroke();
+   g.strokeStyle=side<0?'#ddf7ff':'#fff1d4';g.lineWidth=.76;g.globalAlpha=bloom*.66;
+   g.beginPath();g.arc(0,0,ringR,0,TAU);g.stroke();
+   if(!reduced){
+    for(let d=0;d<2;d++){
+     const ga=side*(t*1.75)+d*Math.PI;
+     const gx=Math.cos(ga)*ringR,gy=Math.sin(ga)*ringR;
+     g.save();g.translate(gx,gy);g.scale(1,2.27);
+     g.globalAlpha=bloom*.78;
+     spark(0,0,2.4+1.4*impact,'#fffbf0');
+     g.restore()
+    }
+   }
+   g.restore()
+  }
+
+  // Mode 2 hollow filigree crown: 8 slender crystal lancets anchored OUTSIDE r=32 (leaving r<32 totally open).
+  if(heart){
+   const rIn=32*(.85+.15*open);
+   const rOut=72*(.52+.48*open)*(1+.08*v);
+   g.save();g.rotate(.09*Math.sin(age*1.35));
+   for(let j=0;j<8;j++){
+    const major=j%2===0;
+    const len=major?rOut:(rIn+(rOut-rIn)*.54);
+    const mid=mix(rIn,len,.36),wid=major?3.4:2.0;
+    const isLeft=(j===5||j===6||j===7);
+    const tint=isLeft?coolCol:(j===1||j===2||j===3?warmCol:rose);
+    g.save();g.rotate(j*Math.PI/4);
+    g.beginPath();
+    g.moveTo(0,-rIn);g.lineTo(-wid,-mid);g.lineTo(0,-len);g.lineTo(wid,-mid);g.closePath();
+    g.fillStyle=tint;g.globalAlpha=bloom*(major?.14:.10);g.fill();
+    g.strokeStyle=major?'#fff8e8':tint;g.lineWidth=major?.66:.48;g.globalAlpha=bloom*(major?.56:.38);g.stroke();
+    g.restore()
+   }
+   g.restore()
+  }
+ }
+
+ // 4) Airy, expansive bilateral petals: start OUTSIDE the stars and glide widely into left/right wings (never clump in center).
+ const count=economy||reduced?8:14;
+ for(let i=0;i<count;i++){
+  const q=clamp((v-.09*(i%4)/4)*1.08);
+  if(q<=0||q>=1)continue;
+  const side=i%2?-1:1;
+  // Bias angles cleanly into left & right wing sectors [0.46..2.22 rad], keeping a calm open corridor around x=0.
+  const lane=((i>>1)+.5)/(count*.5);
+  const spreadAng=side*(.48+1.68*lane)+side*.26*q;
+  const ease=1-Math.pow(1-q,2.2);
+  const r0=heart?42:34;
+  const rad=r0+(78+72*((i*.618034)%1))*ease*k;
+  const breeze=Math.sin(t*2.2+i*1.9)*7.5*q;
+  const x=rad*Math.sin(spreadAng)+side*14*q+breeze;
+  const y=-rad*Math.cos(spreadAng)*.78+k*28*q*q;
+  const op=smooth(q/.16)*(1-smooth((q-.48)/.52))*.62;
+  if(op<=.01)continue;
+  g.globalAlpha=op;
+  if(i%5===0){
+   spark(x,y,2.2+2.4*(1-q),side<0?'#e6f8ff':'#fff5cc');
+   continue
+  }
+  g.save();g.translate(x,y);g.rotate(spreadAng+.55+side*2.6*q);
+  const w=.56+.32*((i*.381966)%1);
+  g.scale(w*Math.max(.22,Math.abs(Math.sin(i*1.9+4.6*q))),w);
+  g.fillStyle=side<0?(i%3?coolCol:liveColors[0]):(i%3?rose:warmCol);
+  g.fill(petalBowl);
+  g.strokeStyle=side<0?'#e6faff':'#fff2d8';g.lineWidth=.55;g.stroke(petalBowl);
+  g.fillStyle=side<0?'#ddf5ff':'#ffe8ce';g.fill(petalEdge);
+  g.restore()
+ }
+
+ // 5) Spacious quiet afterglow sparks drifting outward & upward into the velvet negative space.
+ if(age>.30&&age<2.12){
+  const aFade=smooth((age-.30)/.34)*(1-smooth((age-.98)/1.14));
+  if(aFade>.004){
+   const rN=economy||reduced?4:8;
+   for(let i=0;i<rN;i++){
+    const ru=clamp((age-.30-(i%3)*.15)/1.65);
+    if(ru<=0||ru>=1)continue;
+    const side=i%2?-1:1;
+    const rx=side*(22+36*((i*.618034)%1))+Math.sin(i*2.7+t*1.3)*9*ru;
+    const ry=-10-ru*(reduced?20:54)-(i%4)*5;
+    const ra=aFade*Math.sin(Math.PI*ru);
+    g.globalAlpha=ra*.72;
+    if(i%3===0)spark(rx,ry,1.7+1.6*(1-ru),'#fffaf0');
+    else ellipse(rx,ry,.78+.68*(1-ru),.78+.68*(1-ru),side<0?coolCol:warmCol)
+   }
+  }
+ }
+
+ g.restore()
+}
+
+function shimmer(t,amount){
+ if(amount<=.001)return;
+ const arrivals=heartPulses.map(p=>t-p.time).filter(age=>age<1.49);
+ const end=duet.mode===2?2.28:1.79;
+ const afterAge=duet.mode?t-duet.start-end:-1;
+ g.save();g.globalCompositeOperation='screen';
+ g.translate(0,Math.sin(t*.8)*2-21);
+ const s=1+.012*Math.sin(t*2)+.019*heartBeat(t);
+ g.scale(s,s);
+ for(let i=0;i<69;i++){
+  const a=heartArc((i*.618034+t*.017)%1),r=.91+.127*Math.sin(i*4.2+t*.4);
+  const x=168*Math.sin(a)**3*r,y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*10.6*r;
+  let shine=0;
+  const origin=a>Math.PI?TAU-a:a;
+  for(const age of arrivals){
+   const delta=origin-age*3.1;
+   if(Math.abs(delta)<1)shine=Math.max(shine,(1-smooth((age-.23)/1.26))*Math.exp(-delta*delta/.11))
+  }
+  // Gentle lingering cold-left / warm-right afterglow wave gliding smoothly down both lobes to the tip.
+  if(afterAge>.24&&afterAge<2.05){
+   const wAge=afterAge-.24,delta=origin-wAge*1.85;
+   if(Math.abs(delta)<1.15){
+    const wAmp=(1-smooth((wAge-.48)/1.38))*Math.exp(-delta*delta/.18)*.58;
+    shine=Math.max(shine,wAmp)
+   }
+  }
+  const b=(.5+.5*Math.sin(t*2.1+i*1.7))**6+shine;
+  if(b<.07)continue;
+  g.globalAlpha=amount*clamp(b);const size=1.95+3.3*b+4.7*(i%4===0);
+  const leftSide=a>Math.PI;
+  const haloCol=afterAge>.24&&afterAge<2.05?(leftSide?liveColors[0]:liveColors[2]):(i%2?'#ffd6af':roseGlow());
+  glow(x,y,size*2.9,haloCol,.87);
+  spark(x,y,size,'#fff0cd');
+  if(i%4===0){g.save();g.translate(x,y);g.rotate(.77);spark(0,0,size*.49,'#ffe9fa');g.restore()}
+ }
+ const tip=159;
+ const tipEcho=afterAge>.98&&afterAge<2.05?Math.sin(Math.PI*clamp((afterAge-.98)/1.07))*.48:0;
+ g.globalAlpha=amount*.91;glow(0,tip,30+10*tipEcho,'#ffa276');spark(0,tip,9+heartBeat(t)*6+4*tipEcho,'#fff0bf');
+ g.restore()
+}
+// Curved translucent facets hang between each crown and its scalloped skirt.
+function crystalBranches(t,o,colors){
+ if(o<.03)return;
+ const spin=angle+t*.045;
+ g.save();g.globalCompositeOperation='screen';
+ // Broad transmitted light in the canopy, broken up by the darker facets.
+ g.globalAlpha=o*.70;g.save();g.scale(.69,1);
+ glow(6,-122,102,colors[1],.64);glow(-21,-28,144,colors[0],.50);
+ glow(31,81,142,colors[1],.40);g.restore();
+ for(let tier=0;tier<6;tier++){
+  const w=(tier+1)/6,r=17+156*w,y=-198+w*367;
+  for(let j=0;j<9;j++){
+   const a=(j*TAU+tier*.66)/9+spin,z=Math.sin(a);
+   if(z<-.38)continue;
+   const x0=Math.cos(a-.19)*r*.36,y0=y-69+z*r*.061;
+   const x1=Math.cos(a-.32)*r*.86,y1=y-3+Math.sin(a-.32)*r*.192;
+   const tipX=Math.cos(a)*r,tipY=y-11-8*w+z*r*.235;
+   const x2=Math.cos(a+.32)*r*.86,y2=y-3+Math.sin(a+.32)*r*.192;
+   const gleam=(.5+.5*Math.cos(a*3+t*.43+w*7))**5;
+   const facet=g.createLinearGradient(x0,y0,tipX,tipY+9);
+   facet.addColorStop(0,colors[1]+'09');facet.addColorStop(.57,colors[0]+'31');
+   facet.addColorStop(.90,colors[3]+'71');facet.addColorStop(1,colors[0]+'0c');
+   g.globalAlpha=o*smooth((z+.38)/.29)*(.12+.23*(z+.38)+.18*gleam);g.fillStyle=facet;
+   g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(x1*.67+x0*.33,y0+38,x1,y1);
+   g.lineTo(tipX,tipY);g.lineTo(x2,y2);g.quadraticCurveTo(x2*.66+x0*.34,y0+40,x0,y0);g.fill();
+   g.strokeStyle=colors[3];g.lineWidth=.48+.36*gleam;g.globalAlpha*=.68;
+   g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(tipX*.66+x0*.34,y0+46,tipX,tipY);g.lineTo(x2,y2);g.stroke();
+   if(z>0){
+    const glint=(.5+.5*Math.cos(t*1.21+2.76*tier+j*1.73))**8*o;
+    g.globalAlpha=(.22*o+.74*glint)*smooth(z/.2);
+    glow(tipX,tipY,8+w*10,colors[0],.90);
+    spark(tipX,tipY,1.65+4.9*glint,colors[3])
+   }
+  }
+ }
+ g.restore()
+}
+
+function glass(t,o,colors){
+ g.save();
+ for(let tier=0;tier<6;tier++){
+  let w=(tier+1)/6, r=17+156*w,base=-198+w*367;
+  g.beginPath();
+  for(let i=0;i<=84;i++){let a=i/84*TAU,sc=.5+.5*Math.cos(9*a-tier*.66),ang=a+angle+t*.045,rad=r*(.87+.13*sc);
+   let x=Math.cos(ang)*rad,y=base-sc*(11+8*w)+Math.sin(ang)*rad*.235;
+   if(!i)g.moveTo(x,y);else g.lineTo(x,y)}
+  let fill=g.createLinearGradient(0,base-r*.27,0,base+r*.3);fill.addColorStop(0,colors[1]+'06');fill.addColorStop(.55,colors[0]+'19');fill.addColorStop(1,colors[3]+'56');
+  g.globalAlpha=o;g.fillStyle=fill;g.fill();g.strokeStyle=colors[0]+'77';g.lineWidth=.6;g.stroke();
+  for(let i=0;i<4;i++){
+   let a=i*TAU/4+1.17*tier,angleNow=a+angle+t*.045,z=Math.sin(angleNow),x=r*Math.cos(angleNow)*.94,y=base+r*z*.23-9;
+   const drop=5+3*w,s=2.2+w*2;g.globalAlpha=o*(.50+.45*(z+1)/2);
+   g.strokeStyle=colors[2];g.lineWidth=.55;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+drop);g.stroke();
+   g.save();g.translate(x,y+drop+s);g.scale(s,s);path('M0 -1.3L.8 0L0 1.6L-.8 0Z',colors[1],colors[3],.12);path('M0 -1.3L-.8 0L0 .2Z',colors[3]);g.restore()
+  }
+ }
+ g.restore()
+}
+
+
+const cloud=document.createElement('canvas'), cloudCtx=cloud.getContext('2d');
+let cloudImage,pixels,resolution,morph=0,field={x:0,y:0,time:-10};
+for(const p of points){
+ const u=rand(),v=rand(),arm=Math.floor(rand()*4),bulge=u<.16;
+ const radius=bulge?Math.pow(v,1.6)*39:13+Math.pow(v,1.11)*(170+33*rand());
+ const deviation=(rand()+rand()+rand()-1.5)*(bulge?5:.26+.43*(1-v)+.31*v*v);
+ p.gr=radius;p.ga=arm*TAU/4+armPitch(radius)+deviation*(arm%2?.93:1.03);
+ const lift=rand()+rand()-1;p.glint=rand();
+ // A thin blue stellar nursery lies inside a thicker population of stars.
+ const halo=((p.phase*23.21+p.glint*7.8)%1+1)%1;
+ p.gz=lift*(bulge?42:halo>.885?64:halo>.46?27:7.2)*(1-.29*v);
+ const grain=p.glint*14.638+p.gz*.72;
+ p.loose=smooth((grain-Math.floor(grain)-.655)/.345)*smooth((p.gr-19)/82);
+ }
+
+
+const shapeNames=['圣诞树','爱心','银河','回忆'];
+const shapeButtons=[...document.querySelectorAll('[data-shape]')];
+let selected=0, journey=null, weights=[1,0,0,0], current=0,spin=0;
+// Shape pairs use one canonical phase in both directions.
+const cuts=[
+ {from:0,to:2,duration:2.54,mark:.50,leg:.64},
+ {from:2,to:1,duration:2.43,mark:.50,leg:.66},
+ {from:1,to:3,duration:2.56,mark:.50,leg:.34},
+ {from:3,to:0,duration:2.58,mark:.50,leg:.49},
+ {from:0,to:1,duration:2.37,mark:.50,leg:.63},
+ {from:2,to:3,duration:2.48,mark:.50,leg:.48}
+];
+// A return starts at the displayed form, including the tree itself.
+for(let from=0;from<4;from++)cuts.push({from,to:0,duration:3.64,mark:.5,leg:.5});
+let visibleMode=0;
+
+const camera={x:0,y:0,z:1,roll:0,yaw:0,depth:0,sky:[0,0,1,0]};
+function homeCamera(){
+
+ Object.assign(camera,{x:0,y:0,z:1,roll:0,yaw:0,depth:0,sky:[0,0,1,0]});
+ wheelSurface.style.transform='';wheelSurface.style.opacity=''
+}
+function setMode(id){
+ clearAccents();resetDuet();
+ if(id===3)album.land(clock);else album.close();
+ selectCast(id);
+ mistMix.fill(0);mistMix[id]=1;lastAirFrame=-10
+}
+function beginCut(from,to,cameo=null){
+ const kind=cuts.findIndex(x=>(x.from===from&&x.to===to)||(x.to===from&&x.from===to));
+ const edit=cuts[kind],dir=edit.from===from?1:-1;
+ const mark=dir===1?edit.mark:1-edit.mark;
+ const duration=cueLength(reduced?.58:edit.duration,mark);
+ journey={source:from,destination:to,kind,dir,mark,duration,cameo,stamp:clock,spinStart:tide.spin,
+since:clock,track:music?bus:null,origin:music?ac.currentTime:0,trim:0,prepared:false,changed:false};
+ scoreCut(kind,dir,mark*duration,cameo)
+}
+// A deliberate press enters through the chosen seat. Only the final heart
+// owns the selection, including while we are below the surface.
+function openLocket(j=wrapPose(Math.round((angle+clock*.045+ringTurn)/wheelStep))){
+ if(visibleMode!==0||journey||selected!==0)return;
+ chooseShape(1,false,!reduced&&canSeeGlass()?{j,phase:0}:null)
+}
+function chooseShape(id,force=false,cameo=null){
+ wakeView();
+ if(id===selected&&!force)return;
+ stopSummon();endShower();
+ if(force){cancelRewind();leaveDisc();if(id===0)tide.spin=0}else awaitingTree=false;
+ if(visibleMode===2||id===2)stopDisc();
+ releasePointer();stopSteering();
+
+
+ selected=id;whaleStars=riceTime=-20;resetCombo();
+ shapeButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===id)));
+ if(force){cancelScoreCut();finishCut();visibleMode=id;setMode(id);return}
+ if(journey){
+  if(!journey.prepared)cancelScoreCut();
+  if(!journey.prepared){if(rewind)cancelRewind();journey=null;if(id!==visibleMode)beginCut(visibleMode,id)}
+  return
+ }
+ if(cameo)beginCut(0,3,cameo);
+ else if(id!==visibleMode)beginCut(visibleMode,id)
+}
+shapeButtons.forEach((button,i)=>{
+ button.onclick=()=>chooseShape(i);
+ // Some touch browsers suppress the first click following a fling. Only accept
+ // a short stationary tap inside the same button. chooseShape ignores repeats.
+ let tap=null;
+ button.onpointerdown=e=>{
+  if(e.pointerType==='touch'&&e.isPrimary)tap=e
+ };
+ button.onpointercancel=()=>{tap=null};
+ button.onpointerup=e=>{
+  const down=tap;tap=null;
+  if(!down||down.pointerId!==e.pointerId||e.timeStamp-down.timeStamp>580)return;
+  if(Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)>10)return;
+  if(button.contains(document.elementFromPoint(e.clientX,e.clientY))){
+   endTour();chooseShape(i)
+  }
+ }
+});
+function screenCanvas(){
+ const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.pointerEvents='none';c.hidden=true;
+ document.querySelector('header').before(c);return c
+}
+const projection=screenCanvas(),effects=screenCanvas(),inkFx=effects.getContext('2d');
+const greeting=document.querySelector('.greeting'),hint=document.querySelector('.hint');
+function finishCut(){
+ winterActive=false;
+ projection.hidden=effects.hidden=true;greeting.style.opacity=hint.style.opacity='';
+ homeCamera();journey=null;optical=null
+}
+// v runs along the shared sky and particle trajectory. Its derivative is continuous through the beat.
+function phaseOf(u,mark){
+ return (u-mark)/(mark+(1-2*mark)*u)
+}
+const castFilm=document.createElement('canvas'),castInk=castFilm.getContext('2d');
+let optical=null;
+function selectCast(id){
+ chapter(id);
+ canvas.setAttribute('aria-label',[
+  '大肥鱼粒子圣诞树，点树顶许愿，拖动旋转，长按前排挂饰或按回车进入爱心',
+  '爱心中的两颗六芒星。轻触一颗星传递爱心，依次点亮或划线连接双星，长按爱心让双星相遇。',
+  '银河。划动旋转，松手后长按唤鲸。',
+  '回忆'
+ ][id]);
+ hint.classList.toggle('guidance',id===2||id===3);
+ hint.textContent=id===2?(reduced?'在「更多」中开启完整动效':'连续划动 · 松手后长按唤鲸'):id===3?'拖动漫游 · 点照片靠近':id===1?'点亮双星 · 长按爱心':'轻点树顶许愿 · 拖动旋转';
+ weights.fill(0);weights[id]=1;spread=weights[1];morph=weights[3]
+}
+// The same camera travels both ways. u = 0 at the live disc, 1 at the prints.
+// The surface and the folded disc meet at (.5, .63) in screen coordinates.
+const starSea=(()=>{
+ const hit=.445,ink='#83d9ff',straw='#ffbc74',white='#fff3cf';
+ function dive(u,rose=false){
+  // Hermite speed ramp. Slow at contact, then let the wave take the lens.
+  const edge=(x,y,X,Y,m,n)=>{
+   const h=X-x,v=clamp((u-x)/h);
+   return mix(y,Y,smooth(v))+h*v*(1-v)*(m*(1-v)-n*v)
+  };
+  if(rose){
+   if(u<.31)return edge(.117,0,.31,.198,0,.56);
+   if(u<.523)return edge(.31,.198,.523,.336,.56,1.07);
+   if(u<.737)return edge(.523,.336,.737,.719,1.07,1.37);
+   return edge(.737,.719,1,1,1.37,0)
+  }
+  if(u<hit)return edge(.235,0,hit,.232,0,.54);
+  if(u<.688)return edge(hit,.232,.688,.644,.54,1.39);
+  return edge(.688,.644,1,1,1.39,0)
+ }
+ function surface(x,d,aspect){
+  const k=d*4.5;
+  return 1.21-1.492*smooth((d-.018)/.517)+.052*Math.sin(x*5.36-2.54*k)+.033*Math.sin(10.3*x*limitSea(aspect)+k)
+ }
+ function limitSea(n){return Math.max(.73,Math.min(2.35,n))}
+ function tilt(u){
+  const swivel=smooth((u-.08)/.366)*(1-smooth((u-.452)/.22));
+  camera.roll+=.182*swivel;
+  camera.z+=.19*swivel+.18*Math.exp(-(((u-.514)/.107)**2))-.062*smooth(u/.18)*(1-smooth((u-.18)/.159));
+  camera.y-=unit*35*Math.sin(Math.PI*smooth((u-.08)/.388))
+ }
+ function frame(u){
+  const sn=Math.sin(camera.roll),cs=Math.cos(camera.roll),z=camera.z*unit;
+  const X=(W*.5-cx-camera.x)/z,Y=(H*.63-cy-camera.y)/z;
+  const drift=smooth((u-.075)/.37),bank=smooth((u-.061)/.382);
+  const x=mix(tide.frame[0],X*cs+Y*sn,drift);
+  const y=mix(tide.frame[1]-4,Y*cs-X*sn,drift*drift);
+  // World-space disc slowly banks through the plane of the horizon.
+  return {x,y,bank,lean:mix(galaxyFrame(clock)[3],-camera.roll,bank),sz:mix(.63,.157,bank)}
+ }
+ function paint(ctx,u){
+  const {x,y,bank,lean,sz}=frame(u),rise=smooth((u-.08)/.21),strike=Math.exp(-(((u-hit)/.053)**2));
+  const a=rise*(1-smooth((u-.46)/.143));
+  if(a<.002)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate(lean);ctx.globalCompositeOperation='lighter';
+  const r=1+bank*.22,blue=liveColors[0];
+  // A sliding edge-on disc. Broken, tapered highlights travel into the spray;
+  // they share the spin and pitch of the stars underneath.
+  ctx.save();ctx.scale(r,r*sz);
+  lensLight(ctx,0,0,311,blue,.44*a);
+  lensLight(ctx,0,0,175,'#ff9556',.68*a);
+  const turn=galaxyFrame(clock)[0]+bank*2.37+Math.max(0,u-.435)*5;
+  const rim=1-smooth((u-.38)/.125);
+  for(let j=0;j<(economy?13:27);j++){
+   const m=motes[j+125],sign=j%2?1:-1;
+   const arm=turn+sign*Math.PI/2+1.14*m.z;
+   const l=.27+.72*m.u,base=12+182*m.a;
+   ctx.beginPath();
+   for(let k=0;k<21;k++){
+    const s=k/20,d=base+(s-.5)*58*l,b=arm+2.73*Math.log(1+Math.max(0,d)/31)+.27*s;
+    const px=Math.cos(b)*d,py=Math.sin(b)*d;
+    if(k)ctx.lineTo(px,py);else ctx.moveTo(px,py)
+   }
+   ctx.lineCap='round';ctx.strokeStyle=base<67?straw:j%4?ink:white;
+   ctx.lineWidth=3.6+2.6*m.s;ctx.globalAlpha=.056*a*rim;ctx.stroke();
+   ctx.lineWidth=.46+1.47*m.s;ctx.globalAlpha=(.24+.42*m.s)*a*rim;ctx.stroke()
+  }
+  ctx.restore();
+  // Keep a dark interval either side of the lens flare.
+  const core=a*(1-.38*strike)*(1-smooth((u-.43)/.049));
+  ctx.save();ctx.scale(1,.073);
+  lensLight(ctx,0,0,122+82*strike,straw,.58*core);ctx.restore();
+  lensLight(ctx,0,0,76+58*strike,'#fb8652',.84*core);
+  pin(ctx,0,0,9+4.2*strike+3*bank,core,straw);
+  if(u>.381){
+   // Short tongues lift off the bright rim. Unlike a radial burst, back
+   // droplets rise before the near ones, and fold back into the water.
+   for(let j=0;j<(economy?46:105);j++){
+    const m=motes[327+j],phi=m.a*TAU+turn*.23;
+    const f=clamp((u-.386-.046*m.s)/(.128+.044*m.u));
+    if(f===0||f===1)continue;
+    const lift=4*f*(1-f),r=8+(21+82*m.s)*(1-(1-f)**2);
+    const px=r*Math.cos(phi),py=r*Math.sin(phi)*.23-(13+47*m.u*m.u)*lift;
+    const strength=lift*a*(.18+.81*m.s);
+    const colour=j%5?ink:straw;
+    lensLight(ctx,px,py,2.7+6*m.s,colour,.65*strength);
+    ctx.fillStyle=j%5?'#d3f1ff':white;ctx.globalAlpha=strength;
+    ctx.beginPath();ctx.ellipse(px,py,.45+.56*m.s,.68+1.42*m.s,.58*Math.cos(phi),0,TAU);ctx.fill()
+   }
+  }
+  ctx.restore()
+ }
+
+ function pearl(ctx,u,anchor){
+  // Carry one miniature of the actual two-arm whirl through the meniscus.
+  // It docks on the gilded corner, even when the album was already zoomed.
+  const v=clamp((u-.43)/.412),k=smooth(v),swell=Math.sin(v*Math.PI);
+  const a=smooth((u-.435)/.068)*(1-smooth((u-.839)/.096));
+  if(a<.002)return;
+  const [ax,ay]=anchor,D=Math.min(W,H*.64),m=clamp(D/476)*.53+.53;
+  const x=mix(W*.5,ax,k)-D*.155*swell*Math.sin(5.13*v);
+  const y=mix(H*.63,ay,k)+.074*H*swell*Math.cos(v*3.4);
+  const r=mix(8,3,k)+D*.061*swell**1.42;
+  const flash=Math.exp(-(((u-.837)/.04)**2));
+  ctx.save();ctx.translate(x,y);
+  ctx.globalCompositeOperation='screen';
+  lensLight(ctx,0,0,Math.max(63,r*4.2),ink,a*(.49+.32*flash));
+  // Three sizes rise off the same path. They do not recirculate.
+  for(let j=0;j<(economy?12:28);j++){
+   const f=motes[j+72],h=clamp((v-.59*f.a)/(.34+.37*f.s));
+   if(h<=0||h>=1)continue;
+   const q=v-h*(.22+.12*f.a),z=Math.sin(q*Math.PI);
+   const ox=mix(W*.5,ax,smooth(q))-D*.155*z*Math.sin(5.13*q)-x+f.z*D*.203*h;
+   const oy=mix(H*.63,ay,smooth(q))+.074*H*z*Math.cos(q*3.4)-y-D*h*(.085+.26*f.u);
+   const l=a*Math.sin(Math.PI*h)*.85;
+   ctx.globalAlpha=l;
+   if(j%6===0)pearlBubble(ctx,ox,oy,(2.24+3.14*f.s)*m,4*h+f.u);
+   else lensLight(ctx,ox,oy,(2.5+5.7*f.s)*m,j%3?ink:straw,l)
+  }
+  if(swell>.01){
+   ctx.globalAlpha=a*.83*swell;pearlBubble(ctx,0,0,r,6*v);
+   ctx.save();ctx.rotate(-.72+.24*Math.sin(v*6));ctx.scale(1,.62);
+   const spin=1.94+v*5.59;
+   for(let j=0;j<(economy?37:79);j++){
+    const f=motes[j+74],d=.88*f.a,b=spin+(j%2)*Math.PI+2.71*Math.log(1+5*d)+.39*f.z;
+    const X=Math.cos(b)*r*d,Y=Math.sin(b)*r*d;
+    ctx.globalAlpha=a*swell*(.32+.56*f.s);ctx.fillStyle=d<.43?straw:j%3?'#e8ffff':ink;
+    ctx.fillRect(X,Y,1.23*m,1.57*m)
+   }
+   ctx.restore()
+  }
+  pin(ctx,0,0,(4.72+4.91*(1-v)+7.6*flash)*m,a,straw);
+  if(flash>.02){
+   ctx.scale(1,.08);lensLight(ctx,0,0,82*m,straw,a*.87*flash)
+  }
+  ctx.restore()
+ }
+ return {dive,surface,tilt,frame,paint,pearl}
+})();
+// A single lens, time and point cloud. The same phase is evaluated in reverse
+// for the opposite passage, even when the user changes colour partway through.
+// A dark interval between incompatible horizons preserves the luminous
+// particles. The near bank sweeps through the same vanishing point in reverse.
+function whirl(ctx,t,u,energy){
+ const a=.65+.35*Math.sin(u*3.14);
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const spot=smooth((u-.198)/.254)*(1-smooth((u-.535)/.33));
+ const twist=v=>{
+  const r=11+151*v,angle=4.1*u-.44+4.92*v;
+  const x=r*Math.cos(angle),y=r*Math.sin(angle)*(.72+.08*Math.sin(u*4));
+  return [x*.913+y*.408,y*.913-x*.408]
+ };
+ for(const side of [-1,1]){
+  const q=1-smooth((u-.32)/.46),ink=side<0?'#70baff':'#ffb44f';
+  ctx.save();ctx.scale(side,side);
+  for(let j=0;j<3;j++){
+   ctx.beginPath();
+   for(let i=0;i<94;i++){
+    const l=i/93,[x,y]=twist(l),r=1+.026*j+.021*Math.sin(.12*i+u*19+j*.62);
+    ctx.lineTo(x*r,y*r)
+   }
+   ctx.globalAlpha=spot*(j===1?.58:.19);ctx.lineWidth=j===0?5:j===1?.79:.53;ctx.strokeStyle=ink;ctx.stroke()
+  }
+  for(let i=32;i>=0;i--){
+   const [x,y]=twist(Math.max(0,q-i*.006)),b=(1-i/32)**2;
+   lensLight(ctx,x,y,43*b,ink,energy*b*.24);
+   if(!i)pin(ctx,x,y,12,energy,ink)
+  }
+  ctx.restore()
+ }
+ const bright=Math.exp(-(((u-.396)/.125)**2));
+ lensLight(ctx,0,0,179,'#f37549',bright*.86);
+ pin(ctx,0,0,18*a,bright,'#ffcd8e');
+ ctx.restore()
+}
+function changeSky(ctx,u,k){
+ if(reduced)return;
+ const amount=Math.exp(-(((u-.50)/(k===5?.245:.192))**2))*Math.sin(u*Math.PI)**2;
+ if(amount<.003)return;
+ ctx.save();
+ const night=ctx.createLinearGradient(0,0,.35*W,H);
+ night.addColorStop(0,'#071227');night.addColorStop(.45,k===5?'#051a31':'#191634');night.addColorStop(1,'#070d21');
+ ctx.fillStyle=night;ctx.globalAlpha=(k===5?.59:.88)*amount;ctx.fillRect(0,0,W,H);
+ ctx.globalCompositeOperation='lighter';
+ if(k===5){
+  ctx.translate(.5*W,H*.63);ctx.scale(1,.335);
+  lensLight(ctx,0,0,391*unit,liveColors[0],.23*amount)
+ }else lensLight(ctx,cx,cy-34*unit,323*unit,k===4?'#ff866c':'#458eff',.29*amount);
+ ctx.restore()
+}
+function followStar(ctx,u,k,energy){
+ if(k===1)return whirl(ctx,clock,u,energy);
+ if(k===5)return starSea.paint(ctx,u);
+ if(k!==4)return;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ if(k===4){
+  // One star detaches from the crown, then breaks in two.
+  const fan=smooth((u-.334)/.28),wind=energy*(1-smooth((u-.53)/.19));
+  for(let side of [-1,1]){
+   for(let j=24;j>=0;j--){
+    const v=u-j*.0045,s=smooth((v-.14)/.46),f=smooth((v-.334)/.28);
+    const x=side*(Math.sin(f*3.44)*84+57*f),y=-217+s*222-33*Math.sin(f*3.14);
+    const c=side>0?'#ff963b':'#77daff';
+    lensLight(ctx,x,y,31-j*.87,c,wind*(1-j/24)*.21);
+    if(!j){
+     pin(ctx,x,y,15+10*(1-fan),wind*(.55+.45*fan),c);
+     lensLight(ctx,x,y,83,c,wind*.65)
+    }
+   }
+  }
+ }
+ ctx.restore()
+}
+function renderFlight(cue,t,dt,h){
+ const k=cue.kind,edit=cuts[k],v=h*cue.dir,u=(1+v)*.5;
+ const envelope=Math.sin(Math.PI*u)**2,energy=reduced?0:envelope,progress=smooth((u-.085)/.83);
+ const tilt=k>5?-.078:[-.126,.056,-.031,.069,-.044,-.062][k];
+ camera.roll=energy*tilt*(1-.72*v);
+ camera.z=1+(k===5?.086*energy**3:k===4?.092*energy**3:k===1?.26*energy**2:0)+energy*(k>=6?-.10+.085*Math.sin(v*4.7):[.049,.14,.077,.018,.066,.10][k]-.035*Math.cos(v*5.3));
+ camera.y=unit*energy*(k>=6?-11:[32,8,18*v,9,-5,0][k]);
+ camera.x=unit*energy*(k>=6?0:[0,0,-8*v,4*v,0,5*v][k]);
+ if(k===5&&!reduced)starSea.tilt(u);
+ const win=cue.source===0&&!reduced&&t-start<4.15?1-smooth((h+1)/.61):0;
+ if(win)winterLens(t-start,win);
+ if(cue.destination===2&&!reduced)enterGalaxy(h);
+ camera.sky=[camera.x/unit/790,camera.y/unit/760,1+(camera.z-1)*.57,camera.roll*.52];
+ if(win){
+  const target=camera.sky;
+  winterSky();camera.sky=camera.sky.map((v,i)=>mix(target[i],v,win))
+ }
+ // Carry the current flow into the cut. Fold the orbit only as the
+ // source parcels are handed to the next form, never before the cut.
+ if(cue.source===2)setTide(1-smooth((h+1)/([.99,.87,0,0,0,.91,0,0,.74][k]||1)));
+ optical={kind:k,v,u,energy,progress,params:[k,u,(t-cue.stamp)*.04+tide.spin-(cue.spinStart??tide.spin),+reduced]};
+ const through=cue.glassU>=0;
+ mistMix.fill(0);
+ if(through)mistMix[0]=1;
+ else{mistMix[edit.from]=1-progress;mistMix[edit.to]=progress}
+ const host=g,scale=Math.min(dpr,Math.sqrt((economy?494000:1510000)/(W*H)));
+ host.setTransform(dpr,0,0,dpr,0,0);host.clearRect(0,0,W,H);
+ deepSky(t);background(t);changeSky(host,u,k);suspendedDust(t);driftScene(t);
+ const ornament=rewind?1-smooth((u-.033)/.244)+smooth((u-.587)/.331):smooth((Math.abs(v)-.26)/.67);
+ wheelSurface.hidden=true;
+ if(ornament>.001){
+  // Only the solid trim needs a separate surface. The motes never cross-fade.
+  const saveTree=cue.source===0&&cue.destination===3&&h<0&&!reduced;
+  if(saveTree&&dt>.025)cue.slowFrames=(cue.slowFrames||0)+1;
+  const held=cue.trimFrame;
+  const reuse=held&&saveTree&&(cue.slowFrames>=2||t-held.t<.04)&&held.w===W&&held.h===H&&held.dpr===dpr&&held.pal===pal;
+  if(!reuse){
+   sizePass(castFilm,scale);
+   try{
+    g=castInk;g.setTransform(castFilm.width/W,0,0,castFilm.height/H,0,0);
+    g.clearRect(0,0,W,H);drawCast(t,dt)
+   }finally{g=host}
+   if(saveTree)cue.trimFrame={t,w:W,h:H,dpr,pal,x:camera.x,y:camera.y,roll:camera.roll,z:camera.z};
+   host.globalAlpha=ornament;host.drawImage(castFilm,0,0,W,H);host.globalAlpha=1
+  }else{
+   // Only the fading tree decorations become a held layer. Reproject
+   // through the current lens; snow, portraits and points keep moving.
+   host.save();host.globalAlpha=ornament;
+   host.translate(cx+camera.x,cy+camera.y);host.rotate(camera.roll-held.roll);
+   const zoom=camera.z/held.z;host.scale(zoom,zoom);
+   host.drawImage(castFilm,-cx-held.x,-cy-held.y,W,H);host.restore();
+   frontWheel(t,smooth((smooth(clamp((t-start)/4.15))-.48)/.50),liveColors)
+  }
+  if(!wheelSurface.hidden){
+   wheelSurface.style.transformOrigin='50% '+(26/206*100)+'%';
+   wheelSurface.style.transform='translate('+camera.x+'px,'+camera.y+'px) rotate('+camera.roll+'rad) scale('+camera.z+')';
+   wheelSurface.style.opacity=String(Math.max(ornament,.95*gateLight))
+  }
+ }
+ host.save();host.translate(cx+camera.x,cy+camera.y);host.rotate(camera.roll);host.scale(unit*camera.z,unit*camera.z);
+ drawCloud(t,weights[0]&&cue.source===0&&!reduced?clamp((t-start)/4.15):1,0,dt);
+ host.restore();
+ if(mistMix[0]>.01)driftScene(t,true);
+ if(win)lightTree(t,t-start,win);
+ projection.hidden=!projector||through||energy<.004;
+ effects.hidden=energy<.004;
+ if(energy>.004){
+  if(!projection.hidden){
+   sizePass(projection,Math.min(scale,1.12,Math.sqrt((economy?147000:483000)/(W*H))));
+   projector({edit:[k,u,energy,t],lens:[camera.x/unit,camera.y/unit,camera.z,camera.roll],axis:[angle+.045*t,angle*.6+.085*t,.59+.13*Math.sin(angle),musicPulse()],plane:galaxyFrame(t)})
+  }
+  sizePass(effects,scale);const ctx=inkFx;
+  ctx.setTransform(effects.width/W,0,0,effects.height/H,0,0);ctx.clearRect(0,0,W,H);
+  ctx.save();ctx.translate(cx+camera.x,cy+camera.y);ctx.rotate(camera.roll);ctx.scale(unit*camera.z,unit*camera.z);
+  if(rewind)drawReturn(ctx,u,t,energy);else if(k!==1&&k!==2&&k!==5)luminousThreads(ctx,k,u,t,energy);
+  followStar(ctx,u,k,energy);
+  if(cue.destination===2)crossingLights(ctx,(h+.58)*.82,true,energy);
+  ctx.restore()
+ }
+}
+function showCut(t,dt){
+ const cue=journey;
+ const live=cue.track&&music&&bus===cue.track&&ac.state==='running';
+ if(live)cue.since=t-(ac.currentTime-cue.origin);
+ // A pending tap speeds up only the remaining shot, without jumping the music clock.
+ const pending=awaitingTree||selected!==(cue.cameo?1:cue.destination);
+ cue.rush=mix(cue.rush||0,pending?(cue.changed?1.15:.41):0,1-Math.exp(-Math.min(.075,dt)*8));
+ cue.trim+=cue.rush*Math.min(.056,dt);
+ const phase=(t-cue.since+cue.trim)/cue.duration,u=clamp(phase);
+ const locket=cue.cameo,intoGlass=locket&&cue.kind===3;
+ cue.prepared=true;cue.progress=u;
+ if(locket){
+  // One continuous lens push. Let the swimmer breathe for half a second
+  // at depth, without landing on a photograph or lighting the album tab.
+  locket.phase=intoGlass?Math.min(1.21,phase):1.21+u;
+  if(intoGlass){
+   cue.bead=locket.j;
+   if(phase>=(reduced?1:1.21)){
+    if(!cue.changed)selectCast(3);
+    beginCut(3,1,locket);journey.mask=1;
+    album.bridge(journey,t);
+    return showCut(t,0)
+   }
+  }
+ }
+ if(rewind)spinBack(cue,t,u);
+ if(u>=1&&!intoGlass){
+  if(!cue.destination){start=Math.min(start,t-4.16);topLit=true}
+  if(rewind){tide.spin=0;cancelRewind()}
+  if(cue.source===2)leaveDisc();
+  visibleMode=cue.destination;finishCut();setMode(visibleMode);
+  if(awaitingTree)startRewind(t);
+  else if(selected===visibleMode)statusEl.textContent=shapeNames[visibleMode];
+  else beginCut(visibleMode,selected);
+  return false
+ }
+ const h=phaseOf(u,cue.mark);
+ if(h>=0&&!cue.changed){
+  cue.changed=true;selectCast(cue.destination);
+  if(!cue.destination){start=Math.min(start,t-4.16);topLit=true}
+ }
+ // Once submerged, neither the reflected image nor the old scene is
+ // visible. Do not keep animating three more full-screen passes below it.
+ const passage=(cue.kind===5||cue.kind===2)&&!reduced;
+ if(cue.kind===3&&cue.source===0&&!reduced&&canSeeGlass()){
+  // The seat, the physical lens and its edge share one projected circle.
+  cue.bead??=wrapPose(Math.round((angle+t*.045+ringTurn)/wheelStep));
+  cue.glassU=.5+.5*h
+ }else{cue.iris=null;cue.glassU=-1}
+ cue.seaPhase=passage ? .5+.5*h*cue.dir : -1;
+ cue.thaw=cue.kind===3&&cue.source===3&&!reduced ? .5+.5*h : -1;
+ cue.submerge=passage?starSea.dive(cue.seaPhase,cue.kind===2):0;
+ if(passage?cue.submerge>=.59:cue.destination===3&&!reduced&&h>(cue.glassU>=0?.418:.466)){
+  effects.hidden=projection.hidden=wheelSurface.hidden=true
+ }else renderFlight(cue,t,dt,h);
+ if(cue.glassU>=0&&!reduced)cue.iris=locketLens(cue,t);
+ if(cue.source===3||cue.destination===3)album.transition(cue,t,h);
+ const fade=1-smooth((Math.abs(h)-.20)/.714);
+ // If titles have already receded, bring them back only in the landing shot.
+ if(cue.mask===undefined)cue.mask=1-Number(greeting.style.opacity||1);
+ const mask=(1-cue.mask*(1-smooth(h/.85)))*(intoGlass?1-smooth(u/.43):1);
+ greeting.style.opacity=String((1-fade)*mask);hint.style.opacity=String((1-fade*(reduced?.16:1))*mask);
+ return true
+}
+function draw(t,dt){
+ // Live playback and frame-by-frame output share the same final composite.
+ drawScene(t,dt);
+ winterGlass.tick(t,dt)
+}
+function drawScene(t,dt){
+ lightAt(t);if(W&&H)meteor.tick(t,dt);
+ if(!W||!H)return;
+ guidedTake(t);advanceSummon(t);menuUI.tick(t);
+ if(visibleMode===2)advanceDisc(t,dt);
+ scoreFlow(t,dt);
+ if(journey&&(journey.source===3||journey.destination===3))album.bridge(journey,t);
+ if(journey&&showCut(t,dt))return;
+ if(visibleMode===3){album.render(t,dt);return}
+ if(visibleMode===2){
+  tideKick(t);
+  frameVisit(t);
+  // Hold the typography off the last flare, even as the disc comes back.
+  const age=t-tide.visit;
+  const quiet=smooth(age/.79)*(1-smooth((age-whaleDuration+.58)/.58))*tide.gate;
+  const deep=Math.max(smooth((tide.frame[3]-.08)/.69),quiet);
+  greeting.style.opacity=String(1-deep);
+  const ready=tide.depth>.41&&t-tide.visit>14&&t-whaleStars>5.9&&!reduced;
+  const msg=reduced?'在「更多」中开启完整动效':ready?'长按星尘 · 唤醒鲸鱼':'连续划动 · 松手后长按唤鲸';
+  if(hint.textContent!==msg)hint.textContent=msg;
+  hint.style.opacity=String(ready?.93:1-deep);
+ }
+ updateWheel(t,dt);
+ renderWorld(t,dt)
+}
+// Glints that move along the same trajectories as the surface.
+function snowJewel(ctx,r,spin,strength,detail){
+ ctx.save();ctx.globalAlpha=strength;ctx.rotate(spin);ctx.scale(r/120,r/120);
+ const ice=ctx.createLinearGradient(-63,-76,87,69);
+ ice.addColorStop(0,'#ffdfa8');ice.addColorStop(.45,'#fffafa');ice.addColorStop(.62,liveColors[0]);ice.addColorStop(1,'#ffe3b7');
+ ctx.lineCap='round';ctx.lineJoin='round';
+ for(let j=0;j<6;j++){
+  ctx.rotate(TAU/6);
+  ctx.fillStyle='#b6e5ff35';ctx.strokeStyle=ice;ctx.lineWidth=detail?1.05:2.75;
+  ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(-6,43);ctx.lineTo(0,114);ctx.lineTo(6,43);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,117);
+  for(const side of [-1,1]){
+   for(let i=0;i<3;i++){
+    const y=48+19*i,w=(24-5*i)*side;
+    ctx.moveTo(0,y);ctx.lineTo(w,y+Math.abs(w));
+    if(detail){
+     ctx.moveTo(w*.58,y+Math.abs(w)*.58);ctx.lineTo(w*.64,y+Math.abs(w)*.58+10);
+     ctx.moveTo(0,y+5);ctx.lineTo(w*.65,y+Math.abs(w)*.8+4)
+    }
+   }
+   ctx.moveTo(0,45);ctx.lineTo(side*23,40);ctx.lineTo(side*32,55);
+   ctx.moveTo(0,33);ctx.lineTo(side*13,22.52);ctx.lineTo(0,6)
+  }
+  ctx.stroke();
+  ctx.fillStyle=ice;
+  for(const y of [118,63,35]){
+   const w=y===118?3.7:2.15;
+   ctx.beginPath();ctx.moveTo(0,y-2*w);ctx.lineTo(w,y);ctx.lineTo(0,y+w*2);ctx.lineTo(-w,y);ctx.fill()
+  }
+  if(detail){
+   ctx.save();ctx.rotate(TAU/12);ctx.strokeStyle='#ffe5b5';ctx.beginPath();
+   ctx.moveTo(0,27);ctx.lineTo(-4,46);ctx.lineTo(0,72);ctx.lineTo(4,46);ctx.closePath();ctx.stroke();
+   ctx.fillStyle='#fff8e5';ctx.beginPath();ctx.arc(0,81,1.96,0,TAU);ctx.fill();ctx.restore()
+  }
+ }
+ ctx.restore()
+}
+function glint(ctx,x,y,r,alpha,colour){
+ if(r<=.1||alpha<=.002)return;
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha=alpha;
+ const halo=ctx.createRadialGradient(0,0,0,0,0,r*4);
+ halo.addColorStop(0,'#fffaeb');halo.addColorStop(.17,colour+'a8');halo.addColorStop(1,colour+'00');
+ ctx.fillStyle=halo;ctx.fillRect(-4*r,-4*r,r*8,r*8);
+ ctx.fillStyle='#fff9df';ctx.scale(r,r);ctx.beginPath();
+ ctx.moveTo(0,-1.18);ctx.quadraticCurveTo(.09,-.11,.884,0);ctx.quadraticCurveTo(.11,.08,0,1.18);
+ ctx.quadraticCurveTo(-.11,.08,-.884,0);ctx.quadraticCurveTo(-.09,-.11,0,-1.18);ctx.fill();ctx.restore()
+}
+// Trace the travelling edge instead of drawing a full-screen transition card.
+function drawReturn(ctx,u,t,energy){
+ const [ice,blue,gold,white]=liveColors;
+ const angleNow=angle+t*.045,flow=1.04-6.20*u;
+ const take=smooth((u-.085)/.298),cinch=smooth((u-.468)/.285);
+ const rose=take*(1-cinch);
+ function fire(x,y,r,amount,c=gold){glint(ctx,x,y,r,clamp(amount*energy),c)}
+ function petalPoint(j,z,inner=0){
+  const a=z*Math.PI,p=Math.sin(a);
+  const az=j*TAU/6+flow+.415*Math.cos(a)+.79*(1-p)+.09*inner;
+  const r=(16+192*p)*(1-.28*inner)*(1+.091*Math.sin((u-.49)*12));
+  const x=r*Math.cos(az),y=r*Math.sin(az)*(.82+.12*Math.cos(10*(u-.44)));
+  return [x*.98007+y*.19867,y*.98007-x*.19867-9]
+ }
+ function treePoint(h){
+  const a=.12+angleNow+21.677*h,r=14+171*h;
+  return [r*Math.cos(a),-202+390*h+r*Math.sin(a)*.205]
+ }
+ function filament(points,colour,f,width){
+  if(f<.001)return;
+  ctx.lineCap='round';ctx.beginPath();
+  for(let i=0;i<points.length;i++){
+   const [x,y]=points[i];if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)
+  }
+  ctx.strokeStyle=colour;
+  for(const [w,b] of [[6,.095],[1,.74]]){
+   ctx.lineWidth=width*w;ctx.globalAlpha=f*energy*b;ctx.stroke()
+  }
+ }
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const pulse=Math.exp(-((u-.502)**2)/.0075);
+ // Keep each strand's luminous tip on the same curve as the sample band.
+ for(let j=0;j<6;j++){
+  const tip=clamp((u-.165-j%2*.039)/.46);
+  for(let layer=0;layer<2;layer++){
+   const line=[];
+   const end=clamp((u-.11)/.37);
+   for(let i=0;i<=56;i++)line.push(petalPoint(j,i*end/56,layer));
+   filament(line,layer?ice:gold,rose*(layer?.49:.78),layer?.71:1.24)
+  }
+  const tail=[];
+  for(let i=0;i<=33;i++)tail.push(petalPoint(j,clamp(tip-.22+i*.22/33)));
+  filament(tail,white,rose,1.6);
+  fire(...petalPoint(j,tip),8,rose);fire(...petalPoint(j,tip),4,rose,white);
+  for(let i=0;i<8;i++)fire(...petalPoint(j,clamp(tip-i*.035)),3.9-.35*i,rose*.75,ice)
+ }
+ const build=smooth((u-.443)/.21)*(1-smooth((u-.83)/.16));
+ const tip=clamp((u-.548)/.275);
+ if(build>.01){
+  const helix=[];
+  for(let n=0;n<151;n++)helix.push(treePoint(n/150*tip));
+  filament(helix,gold,build,1.85);fire(...treePoint(tip),11,build);
+  for(let i=1;i<30;i++)fire(...treePoint(clamp(tip-.008*i)),4.5-.1*i,build*.59,white)
+ }
+ // The original star returns to its socket on the way out.
+ const from=rewind.from===0?-217:-9;
+ const y=mix(mix(from,-9,smooth((u-.104)/.261)),-217,smooth((u-.488)/.204));
+ const focus=clamp(smooth((u-.15)/.22)+smooth((u-.61)/.16));
+ fire(0,y,12+18*pulse,focus);fire(0,y,7+6*pulse,focus,white);
+ if(rose>.15){
+  const peak=rose*energy*.83;
+  ctx.save();ctx.translate(0,y);snowJewel(ctx,38+18*pulse,flow,peak,true);ctx.restore()
+ }
+ const n=economy?78:146;
+ for(let i=0;i<n;i++){
+  const f=motes[390+i],z=f.a,spin=f.u*TAU-6.45*u-f.s*1.47;
+  const r=(120+167*f.s)*(1+.20*Math.sin(z*7+6*u));
+  const X=Math.cos(spin)*r,Y=Math.sin(spin)*r*(.55+.44*z);
+  const a=smooth((u-.13*f.u)/.27)*(1-smooth((u-.57-.23*z)/.169));
+  const end=treePoint(z),gather=smooth((u-.493-.11*z)/.29);
+  const x=mix(X,end[0],gather),y=mix(Y,end[1],gather);
+  if(i%12===0){ctx.save();ctx.translate(x,y);snowJewel(ctx,4+7*z,spin*2,a*.62*energy,false);ctx.restore()}
+  else if(i%4===0)fire(x,y,1.5+3.9*z,a*.88,i%8?gold:ice);
+  else{
+   ctx.globalAlpha=a*energy*.61;ctx.strokeStyle=i%5?ice:gold;
+   ctx.lineWidth=.42+z*.88;ctx.beginPath();ctx.moveTo(x,y);
+   const len=(1-gather)*(.019+.076*z);ctx.lineTo(x-Y*len,y+X*len);ctx.stroke()
+  }
+ }
+ ctx.restore();
+ salute(ctx,u)
+}
+function luminousThreads(ctx,k,u,t,power){
+ const [ice,,gold,white]=liveColors,a=angle+t*.045;
+ const luma=(x,y,r,f,c=gold)=>glint(ctx,x,y,r,power*clamp(f),c);
+ const frame=galaxyFrame(t),disc=frame[0];
+ const lift=smooth((u-.218)/.492);
+ const waterX=x=>-186+378*(u-.261)/.52+11*Math.sin(.026*x+2.3)+4*Math.sin(.054*x-1.2);
+ const height=1-(u-.284)/.43;
+ const shell=44+180*(u-.28)/.44;
+ const onGarland=h=>{
+  const az=h*TAU*3.45+.1+a,r=10+167*h;
+  return [r*Math.cos(az),-202+390*h+r*.205*Math.sin(az)]
+ };
+ const onArm=(r,theta)=>starPosition(r,theta,0,frame);
+ function silk(at,c,strength,width=.86,n=56){
+  ctx.strokeStyle=c;ctx.lineCap='round';ctx.beginPath();
+  for(let j=0;j<=n;j++){const [x,y]=at(j/n);if(!j)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  ctx.globalAlpha=power*strength*.14;ctx.lineWidth=width*5;ctx.stroke();
+  ctx.globalAlpha=power*strength;ctx.lineWidth=width;ctx.stroke()
+ }
+ function lobes(z,side){
+  const h=z*Math.PI;
+  return [side*169*Math.sin(h)**3,-(13*Math.cos(h)-5*Math.cos(2*h)-2*Math.cos(3*h)-Math.cos(4*h))*10.8-24]
+ }
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ if(k===0){
+  // The top star descends along the axis shared by all of the opening skirts.
+  const y=mix(-217+2*Math.sin(t),-4,lift);
+  luma(tide.frame[0]*lift,y+tide.frame[1]*lift,18-5*lift,1);luma(tide.frame[0]*lift,y+tide.frame[1]*lift,7,.99,white);
+  for(let j=0;j<4;j++){
+   
+   function furl(z){
+    const h=z*(.99-.038*j),first=onGarland(h);
+    const f=smooth((u-.036-.226*(1-h))/.57);
+    const rr=12+z*171+19*Math.sin(f*Math.PI),theta=j*Math.PI/2+armPitch(rr)+disc-3.1*(1-f);
+    const last=onArm(rr,theta);
+    const az=h*TAU*3.45+.1+a+f*3.8+j*.087;
+    const radius=10+167*h;
+    return [mix(radius*Math.cos(az),last[0],f),mix(first[1],last[1],f)]
+   }
+   silk(furl,j%2?ice:gold,.64-.058*j,.85,113);
+   const head=smooth((u-.06-.042*j)/.66);
+   const tip=furl(head);luma(...tip,6,.91,j%2?ice:gold);
+   for(let i=0;i<9;i++){let z=(head+i*.107)%1;luma(...furl(z),1.2+2.3* Math.sin(z*Math.PI),.71,white)}
+  }
+ }else if(k===1||k===4){
+  for(const side of [-1,1]){
+   const bloom=smooth((u-.413)/.36);
+   const head=clamp((u-.20)/.59);
+   const arc=z=>{
+    const h=z*Math.PI,dest=lobes(z,side);
+    let x,y;
+    if(k===1){
+     const phi=-2.68+z*5.11+1.09*(u-.5),r=53+z*54;
+     x=side*(62+r*Math.cos(phi));y=-13+r*Math.sin(phi)+35*z;
+     const start=onArm(13+z*169,(side<0?Math.PI:0)+disc+armPitch(13+z*169)+.83*power);
+     const w=smooth((u-.11)/.34);
+     x=mix(start[0],x,w);y=mix(start[1],y,w)
+    }else{
+     const start=onGarland(z);
+     const w=smooth((u-.047-z*.21)/.29);
+     x=mix(start[0],side*(70*Math.sin(h*2+.35)*(1+Math.sin(h))+32*Math.sin(h)),w);
+     y=mix(start[1],-141*Math.cos(h),w)
+    }
+    return [mix(x,dest[0],bloom),mix(y,dest[1],bloom)]
+   };
+   silk(arc,gold,.52,1,104);
+   silk(z=>arc(clamp(head-z*.185)),white,.78,1.2,32);
+   luma(...arc(head),9,.94);luma(...arc(head),4.3,.91,white);
+   for(let i=0;i<14;i++)luma(...arc((head+i*.076)%1),1.5+1.6*Math.sin(i*1.3+u*14)**2,.69,ice)
+  }
+ }else if(k===2){
+  for(let j=0;j<3;j++){
+   const wave=z=>{
+    const x=(z-.5)*485;
+    return [x,waterX(x)+j*(5*Math.sin(x*.041+u*9)+3)]
+   };
+   silk(wave,j===0?white:ice,j===0?.58:.24,1.15-j*.25,84);
+   for(let i=0;i<7;i++)luma(...wave((i*.148+j*.22+.4*u)%1),2+5*Math.sin(i+u*11)**6,.8,ice)
+  }
+ }else if(k===3){
+  const trail=z=>onGarland(clamp(height+.27*(z-.25)));
+  silk(trail,gold,.91,1.55,87);
+  const tip=onGarland(clamp(height));luma(...tip,10,.95);luma(...tip,5,.97,white);
+  for(let i=0;i<15;i++)luma(...trail(i/15),1.7+3.1*(1-i/15),.68,ice);
+  const dock=smooth((u-.56)/.24);
+  if(dock>.0)luma(0,-217,18,dock)
+ }else{
+  for(let j=0;j<4;j++){
+   const edge=z=>{
+    const az=disc+j*TAU/4+z*1.50+u*4;
+    const r=shell+8*Math.sin(az*4+9*u)+9*z;
+    return [r*Math.cos(az),r*Math.sin(az)*.94]
+   };
+   silk(edge,ice,.52,1);
+   silk(z=>edge(.65+.35*z),white,.55,.87,24);
+   luma(...edge(1),7,.89,j%2?gold:white)
+  }
+ }
+ // Flakes and plankton are carried by the same curr{% endraw %}

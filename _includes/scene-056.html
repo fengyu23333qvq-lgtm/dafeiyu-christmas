@@ -1,0 +1,1346 @@
+{% raw %}.108,smooth(u/.35));
+  return [x,y,side*(.314*u+.018*arch),station]
+ }
+ if(b===3){
+  // Low, swept dorsal sail.
+  const w=.083*tip**.97;
+  const x=.406-.071*u-.09*u*u+w*k;
+  return [x-.5,-.066-.086*u+.021*u**4-.021*k*tip,.21*z*w,x]
+ }
+ // A fine translucent vane behind each temple. Its base disappears
+ // beneath the skin; its tip is free to stream behind the shoulder.
+ const w=(.014+.021*arch)*tip**.82;
+ const x=.242-.306*u;
+ const y=-.042-.136*u+.026*sin(u*6.28)+k*w;
+ return [x,y,side*(.089+.085*u+.024*arch+w*z*.207),.74]
+}
+// The lens follows one rising arc. The spine advances along the shot
+// even while the lens falls back to reveal the flukes. Times are seconds,
+// distances in body lengths. C is the distance to the galactic plane.
+const whalePath=[
+ // time, distance along arc, magnification, C, pan, yaw, bank
+ [0,   -.038,.102,3.02, .000, .943,-.083],
+ [.73, .049,.168,3.32, .021,1.009,-.109],
+ [1.39,.146,.349,3.56, .045,1.037,-.155],
+ [1.83,.211,.556,3.64, .069,1.045,-.212],
+ [2.38,.281,.97, 3.72, .106, .946,-.187],
+ [2.96,.336,1.69,3.74, .172, .659,-.091],
+ [3.63,.387,2.54,3.70, .294, .238, .068],
+ [4.05,.415,2.66,3.71, .390, .035, .142],
+ [4.63,.454,2.16,3.84, .515,-.087, .037],
+ [5.36,.496,1.56,4.08, .652,-.107,-.196],
+ [5.98,.531,1.32,4.21, .743,-.126,-.328],
+ [6.58,.561,1.261,4.19,.818,-.186,-.413],
+ [7.18,.602,1.21,4.13,.889,-.267,-.448],
+ [7.77,.679,1.03,4.06, .948,-.309,-.529],
+ [8.49,.812,.681,4.05, 1.009,-.436,-.673],
+ [9.21,.913,.372,4.21, 1.035,-.794,-.407],
+ [9.87,.976,.185,4.37, 1.024,-1.025,-.14],
+ [10.8,1.076,.046,4.45, .99,-1.14,.046]
+];
+// Pick a corridor once per visit, so inertia, a resize or the next frame
+// can never relocate the entrance. Other scenes keep their own RNG.
+const whaleWay={a:0,b:0,c:0,take:0};
+function startWhaleRoute(){
+ const phase=tide.spin+.81*angle+.627*clock+.64*tide.lookX;
+ whaleWay.a=Math.sin(phase*1.13+.23);
+ whaleWay.b=Math.cos(phase*.82-1.83+.27*tide.bank);
+ whaleWay.c=Math.sin(phase*1.471+.84);
+ whaleWay.take++
+}
+function whaleShot(t,probe=false){
+ const {min,max,sin,cos}=Math,keys=whalePath;
+ let i=1;while(i<keys.length-1&&t>keys[i][0])i++;
+ const a=keys[max(0,i-2)],b=keys[i-1],c=keys[i],d=keys[min(keys.length-1,i+1)];
+ const dt=c[0]-b[0],r=clamp((t-b[0])/dt);
+ function value(j){
+  const m=dt*(c[j]-a[j])/(c[0]-a[0]),n=dt*(d[j]-b[j])/(d[0]-b[0]);
+  return mix(b[j],c[j],smooth(r))+r*(1-r)*((1-r)*m-r*n)
+ }
+ const size=min(W,H),wide=smooth((W/H-1.03)/.61),vertical=smooth((H/W-.92)/.88);
+ const narrow=(1-wide)*(1-vertical);
+ const u=value(1),roll=value(6),bank=whaleWay,pan=value(4);
+ const startX=.053+.085*vertical+.039*bank.a;
+ const startY=.775+.13*vertical+.059*bank.b;
+ const endX=.913-.104*vertical+.041*bank.b;
+ const endY=.182-.069*vertical+.049*bank.a;
+ const dx=endX-startX,dy=endY-startY;
+ // Vary the ends more than the middle. Keep the tangent analytic so
+ // the fins, the dust and the bow all point along the same curve.
+ const bow=.006+.018*bank.c;
+ const bowX=bow*vertical-.013*(bank.a+bank.b);
+ const bowY=-bow*(1-vertical)-.018*(bank.a+bank.b);
+ const bend=sin(Math.PI*u),derivative=Math.PI*cos(Math.PI*u);
+ const x=W*(startX+dx*u+bowX*bend);
+ const y=H*(startY+dy*u+bowY*bend);
+ const angle=Math.atan2(H*(dy+bowY*derivative),W*(dx+bowX*derivative));
+ const passage=smooth((t-2.19)/1.16)*(1-smooth((t-4.45)/1.25));
+ const pulse=1.87*t+.39+.32*sin(t*1.22-.58)+.46*smooth((t-1.37)/1.48)-.45*smooth((t-4.59)/1.53)+.42*smooth((t-7.23)/1.95)+.109*bank.c;
+ const length=value(2)*(1-.238*narrow+.049*vertical+.038*passage*bank.a);
+ const focal=1.96-.22*narrow;
+ const shot={size,x,y,length,age:t,angle,yaw:value(5),roll:roll+.043*bank.c,pulse,passage,vertical,gap:focal/length};
+ if(probe)return frameWhale(t,shot);
+ easeWhaleFrame(t,shot);
+ shot.gap=focal/shot.length;
+ // Both depth planes use the same lens. Reconstruct the three-dimensional
+ // positions from the intended framing, without changing the course.
+ // The passing whale coasts nearly parallel to the galactic plane. As
+ // the spectator falls back, take it out of camera motion, so its wake
+ // stays in space even when framing changes for different aspect ratios.
+ const track=smooth((t-2.66)/1.38)*(1-smooth((t-7.93)/1.32));
+ const crest=3.09-.017*(t-4.08)**2-.082*Math.max(0,t-6.79)**2;
+ const eyeZ=mix(value(3)+1.24*smooth((t-5.6)/3.47),shot.gap+crest,track);
+ const turn=pan*(1-.18*vertical),sx=W*(.502-(.319-.19*vertical)*turn+.021*bank.a);
+ const sy=H*(.477+(.279+.068*vertical)*pan+.019*bank.b);
+ const eyeX=(W*.5-sx)*eyeZ/(size*focal),eyeY=(H*.5-sy)*eyeZ/(size*focal);
+ const wx=eyeX+(x-.5*W)/(shot.length*size),wy=eyeY+(y-.5*H)/(shot.length*size);
+ Object.assign(shot,{eyeX,eyeY,eyeZ,focal,wx,wy,wz:eyeZ-shot.gap,sx,sy});
+ shot.diameter=1.656*focal/eyeZ;
+ shot.tilt=.478-.183*smooth((t-.81)/2.81)+.175*smooth((t-4.21)/3.76);
+ shot.rollDisc=-.368+.092*sin(.647*t+.48)-.194*vertical-.334*vertical*(1-smooth((t-1.69)/2.52));
+ // A fixed crossing in space. Rays and displaced dust linger here after
+ // the shoulder has crossed the arm, instead of chasing the swimmer.
+ const v=.182;
+ const bx=startX+dx*v+bowX*.54,by=startY+dy*v+bowY*.54;
+ shot.breachX=sx+W*(bx-.485-.021*bank.a)*3.64/eyeZ;
+ shot.breachY=sy+H*(by-.495-.019*bank.b)*3.64/eyeZ;
+ return shot
+}
+// The same deformed landmarks are used by the framing solver and the
+// software renderer. Coordinates before projection match whale.vert.glsl.
+const whaleTips=[[0,1,0],[0,.87,-1.57],[0,.81,-1.57],[0,.73,-1.57],[0,.71,1.57],
+ [1,1,0],[-1,1,0],[1,.77,0],[-1,.77,0],[2,1,0],[-2,1,0],[2,.7,0],[-2,.7,0],
+ [4,1,0],[-4,1,0],
+ ...[1,-1].flatMap(k=>[.54,.862].flatMap(u=>[[2*k,u,0],[2*k,u,Math.PI],[k,u,0],[k,u,Math.PI]]))
+].map(([part,u,v])=>[...whaleSurface(part,u,v),part,u,v]);
+// A single moving curve drives every cross-section. Each entry contains
+// a position and a unit tangent in the animal's sagittal plane. Integrate
+// away from the shoulders in both directions to conserve arc length.
+const backSteps=32;
+function whaleBack(shot){
+ if(shot.spine)return shot.spine;
+ const {sin,cos}=Math,a=shot.spine=new Float32Array(4*(backSteps+1));
+ const beat=shot.pulse,t=shot.age;
+ const release=smooth((t-4.68)/1.81)*(1-smooth((t-7.52)/1.8));
+ const power=1.+.132*release+.068*Math.cos(.81*t-.1);
+ const anchor=21;
+ for(let i=0;i<=backSteps;i++){
+  const s=i/backSteps,u=1-s;
+  const phase=beat+5.83*s-1.593;
+  const amp=(.024+.037*u+.321*smooth((.87-s)/.81))*power;
+  const pitch=amp*sin(phase)+.032*sin(beat+.86)*u+.019*cos(phase*2.0)*u*u;
+  a[i*4+2]=cos(pitch);a[i*4+3]=sin(pitch)
+ }
+ a[anchor*4]=anchor/backSteps-.5;
+ a[anchor*4+1]=.011*sin(beat+1.11);
+ for(const dir of [-1,1]){
+  for(let i=anchor+dir;i>=0&&i<=backSteps;i+=dir){
+   const j=i*4,k=j-dir*4,d=dir*.5/backSteps;
+   a[j]=a[k]+d*(a[k+2]+a[j+2]);
+   a[j+1]=a[k+1]+d*(a[k+3]+a[j+3])
+  }
+ }
+ return a
+}
+// The CPU version supplies composition, sound, world-space trails and
+// software rendering. The GPU reads exactly the same 33 spine samples.
+function whaleRig(t,shot,raw=false){
+ const {sin,cos,abs,min,max}=Math,{angle,yaw,roll,pulse:phase,gap}=shot;
+ const sc=cos(angle),ss=sin(angle),yc=cos(yaw),ys=sin(yaw),perspective=1/gap;
+ const rc=cos(roll),rs=sin(roll),back=whaleBack(shot);
+ const unfurl=smooth((t-4.42)/2.1)*(1-smooth((t-7.62)/1.77));
+ const offsetX=(shot.x-W*.5)/(shot.length*shot.size),offsetY=(shot.y-H*.5)/(shot.length*shot.size);
+ function pose(vertex,out){
+  let x=vertex[0],y=vertex[1],z=vertex[2],p,q,k;
+  const s=vertex[3],part=abs(vertex[4]),side=vertex[4]<0?-1:1,u=vertex[5];
+  if(part===2){
+   // Both tips trail the same vertical stroke, with no independent roll.
+   const flex=u*u;
+   y+=flex*(.043*sin(phase-1.24*u+.67)+.018*cos(phase*1.21-.5*u));
+   z+=side*flex*.009*cos(phase-.71*u)
+  }else if(part===1||part===5){
+   const rear=part===5?1:0;
+   const beat=t*1.35-1.47*u-.5*rear+.33+.28*side;
+   const stroke=sin(beat-1.06*side)*unfurl;
+   k=-.144+.312*sin(beat)+.173*side+.11*sin(phase+1.58)*u+.092*stroke;
+   p=x-.142;q=y-.017;x=p*cos(k)-q*sin(k)+.142;
+   p=p*sin(k)+q*cos(k);q=z-side*.063;
+   k=side*(.421*cos(beat-.17)-.148*rear+.119*stroke);
+   y=p*cos(k)-q*sin(k)+.017+u*u*.045*sin(beat*1.41-1.58*u+2.37);
+   z=p*sin(k)+q*cos(k)+side*(.063+u*u*(.037*sin(phase*.71-u)-.012))
+  }else if(part===4){
+   y+=.034*sin(phase-3.21*u)*u;z+=.048*side*cos(phase*.64-2*u)*u
+  }else if(part===3)z+=.011*sin(phase+5.83*s-3.98*u)*u;
+  // Hermite centreline with a perpendicular cross-section. A fin's
+  // offset is measured from its attachment, including points aft of s=0.
+  const position=s*backSteps,j=min(backSteps-1,position|0),i=j*4,b=position-j;
+  const m=b*b*(3-2*b),c=b*(1-b)*(1-b)/backSteps,d=b*b*(b-1)/backSteps;
+  const tx=mix(back[i+2],back[i+6],b),ty=mix(back[i+3],back[i+7],b),inv=1/Math.sqrt(tx*tx+ty*ty);
+  const dx=x+.5-s;
+  x=mix(back[i],back[i+4],m)+c*back[i+2]+d*back[i+6]+(dx*tx-y*ty)*inv;
+  y=mix(back[i+1],back[i+5],m)+c*back[i+3]+d*back[i+7]+(dx*ty+y*tx)*inv;
+  p=y;y=p*rc-z*rs;z=p*rs+z*rc;
+  p=x*yc-z*ys;z=x*ys+z*yc;
+  if(raw){out[0]=sc*p-ss*y;out[1]=ss*p+sc*y;out[2]=z;return out}
+  const lens=1/max(.26,1-z*perspective);
+  out[0]=(sc*p-ss*y+offsetX)*lens-offsetX;out[1]=(ss*p+sc*y+offsetY)*lens-offsetY;out[2]=z;
+  return out
+ }
+ return pose
+}
+// The spectator eases back once. Work out how much space the unfurled
+// fins will need along this take, then enforce a receding lens before
+// filtering. A tail beat may require room but can never pull us forward.
+let framingAspect=0,framingTake=-1;
+const framingSamples=[],focusHz=12;
+function easeWhaleFrame(t,shot){
+ if(t<=4.4||t>=9.58)return;
+ if(framingAspect!==W/H||framingTake!==whaleWay.take){
+  framingAspect=W/H;framingTake=whaleWay.take;
+  const first=4*focusHz,last=10*focusHz;
+  for(let j=first;j<=last;j++){
+   const limit=whaleShot(j/focusHz,true);
+   framingSamples[j]=j===first?limit:Math.min(limit,framingSamples[j-1]*.9957)
+  }
+  // Allow a little time to open the composition before a foreshortened fin.
+  for(let j=7*focusHz;j>4*focusHz;j--){
+   framingSamples[j]=Math.min(framingSamples[j],framingSamples[j+1]*1.051)
+  }
+ }
+ const f=t*focusHz,k=Math.floor(f);
+ let total=0,sum=0;
+ for(let j=k-4;j<=k+5;j++){
+  const z=(f-j)/5,w=(1-z*z)**3;
+  total+=w;sum+=w*framingSamples[j]
+ }
+ const blend=smooth((t-4.4)/.66)*(1-smooth((t-8.85)/.73));
+ shot.length=mix(shot.length,sum/total,blend)
+}
+function frameWhale(t,shot){
+ const blend=smooth((t-5.71)/.86)*(1-smooth((t-8.03)/.64));
+ if(blend===0)return shot.length;
+ const pose=whaleRig(t,shot,true),pt=[];
+ const ex=.441*W,ey=.433*H;
+ const px=shot.x-.5*W,py=shot.y-.5*H,scale=shot.length*shot.size;
+ const lens=shot.length*shot.gap;
+ let ratio=1;
+ for(const node of whaleTips){
+  const [x,y,z]=pose(node,pt);
+  const width=ex*z/lens,height=ey*z/lens;
+  ratio=Math.max(ratio,(scale*x+width)/(ex-px),(-scale*x+width)/(ex+px),
+                      (scale*y+height)/(ey-py),(-scale*y+height)/(ey+py))
+ }
+ return shot.length*mix(1,1/ratio,blend)
+}
+// Project the earlier positions of the moving wingtips through today's
+// lens. Fixed-time samples keep streaks smooth at either refresh rate.
+const wakeTips=[[2,.999],[-2,.999],[1,.998],[-1,.998],[2,.735],[-2,.735],[4,.984],[-4,.984]]
+ .map(([part,u])=>[...whaleSurface(part,u,Math.PI),part,u,Math.PI]);
+function whaleWake(){
+ const rows=56,hz=26,points=wakeTips.length,history=[],projected=wakeTips.map(()=>new Float32Array(rows*4));
+ let aspect=0,take=-1;
+ function sample(index){
+  if(history[index])return history[index];
+  const age=index/hz,shot=whaleShot(age),pose=whaleRig(age,shot,true);
+  const xyz=new Float32Array(points*3),p=[];
+  for(let i=0;i<points;i++){
+   pose(wakeTips[i],p);
+   xyz[i*3]=shot.wx+p[0];xyz[i*3+1]=shot.wy+p[1];xyz[i*3+2]=shot.wz+p[2]
+  }
+  history[index]=xyz;
+  return xyz
+ }
+ return (t,shot)=>{
+  if(aspect!==W/H||take!==whaleWay.take){history.length=0;aspect=W/H;take=whaleWay.take}
+  const {eyeX,eyeY,eyeZ,gap,size,focal}=shot;
+  const frame=t*hz,index=Math.floor(frame),f=frame-index;
+  const pose=whaleRig(t,shot),tip=[];
+  for(let i=0;i<points;i++){
+   pose(wakeTips[i],tip);
+   const trace=projected[i];
+   trace[0]=shot.x+tip[0]*size*shot.length;
+   trace[1]=shot.y+tip[1]*size*shot.length;
+   trace[2]=tip[2];trace[3]=size*focal/Math.max(.108,gap-tip[2])
+  }
+  for(let j=1;j<rows;j++){
+   const n=Math.max(0,index-j),a=sample(n),b=sample(n+1);
+   for(let i=0;i<points;i++){
+    const p=i*3,q=j*4,trace=projected[i];
+    const x=mix(a[p],b[p],f),y=mix(a[p+1],b[p+1],f),z=mix(a[p+2],b[p+2],f);
+    const d=eyeZ-z,len=size*focal/Math.max(.108,d);
+    trace[q]=W*.5+(x-eyeX)*len;
+    trace[q+1]=H*.5+(y-eyeY)*len;
+    trace[q+2]=gap-d;trace[q+3]=len
+   }
+  }
+  return projected
+ }
+}
+// On browsers without WebGL, rasterise the same curved mesh and UV map
+// into a small colour + depth buffer. Keep the normal canvas for the sky.
+let whaleFallback=false,softWhale,softPaint;
+function prepareSoftWhale(){
+ if(softWhale||softPaint)return;
+ softPaint=whaleColours();
+ function slice(){
+  if(softWhale)return;
+  const start=performance.now();
+  do{
+   const step=softPaint.next();
+   if(step.done){softWhale=createSoftWhale(step.value);softPaint=null;return}
+  }while(performance.now()-start<4);
+  setTimeout(slice,12)
+ }
+ setTimeout(slice,8)
+}
+function* whaleColours(){
+ const w=1536,h=w/4;
+ const map=paintWhalePattern(w),pen=map.getContext('2d'),img=pen.getImageData(0,0,w,h),ink=img.data;
+ const {sin,exp}=Math;
+ const purple=[32,82,124],cream=[203,190,228],navy=[21,17,63],bronze=[255,202,104],blue=[169,221,255],gold=[252,189,89];
+ const pearl=pen.createLinearGradient(0,0,0,h);
+ pearl.addColorStop(0,'#64e6ff');pearl.addColorStop(.28,'#2059c4');
+ pearl.addColorStop(.47,'#152e83');pearl.addColorStop(.653,'#492e89');pearl.addColorStop(1,'#16174a');
+ pen.globalAlpha=1;pen.globalCompositeOperation='source-over';pen.resetTransform();
+ pen.fillStyle=pearl;pen.fillRect(0,0,w,h);
+ const base=pen.getImageData(0,0,w,h),data=base.data;
+ for(let i=0;i<w;i++){
+  if(i%64===0)yield;
+  const x=i/w;
+  const line=.261-.373*smooth((x-.817)/.207)+.755*(1-smooth((x-.22)/.59))-.109*sin(11.8*x+.97)*(1-smooth((x-.72)/.17));
+  for(let j=0;j<h;j++){
+   const phi=(j/h-.5)*Math.PI-line;
+   const pale=smooth((phi+.059)/.101)*smooth((x-.071)/.279);
+   const band=exp(-(((phi+.197)*5.4)**2)),lip=exp(-((phi*47)**2));
+   const m=(i+j*w)*4;
+   const cloud=.53+.26*sin(i*.026+sin(j*.069))+.21*sin(j*.042+i*.023);
+   for(let k=0;k<3;k++){
+    const core=data[m+k]*(.67+.46*cloud)+band*purple[k];
+    let c=mix(core,cream[k],pale);
+    c=mix(c,mix(bronze[k],navy[k],smooth((x-.755)/.078)),lip*.58);
+    c=mix(c,blue[k],ink[m]*.003);
+    c=mix(c,gold[k],ink[m+1]*.0037);
+    data[m+k]=c+ink[m+2]*.85
+   }
+  }
+ }
+ pen.putImageData(base,0,0);
+ return new Uint32Array(pen.getImageData(0,0,w,h).data.buffer)
+}
+function createSoftWhale(sheet){
+ const out=document.createElement('canvas'),pen=out.getContext('2d');
+ const {cos,sin,min,max,floor,ceil,abs,PI,hypot}=Math;
+ let depth,rgba,img;
+ const faces=[],vertices=[],projected=[];
+ for(const [part,m,n] of [[0,74,36],[3,13,10],[2,28,12],[-2,28,12],[1,31,14],[-1,31,14],[5,24,10],[-5,24,10],[4,18,10],[-4,18,10]]){
+  const start=vertices.length,back=part===-1||part===-5||part===2||part===3||part===-4;
+  for(let i=0;i<=m;i++)for(let j=0;j<=n;j++){
+   const a=start+i*(n+1)+j,b=a+n+1;
+   const u=i/m*.99999,v=j/n*TAU,r=whaleSurface(part,u,v);
+   vertices.push([...r,part,u,v]);
+   const phi=Math.asin(sin(v));
+   // The shell and both flukes carry the same colour over the joint.
+   const [x,y,z,s]=r,wing=Math.abs(part);
+   const saddle=(!part||wing===2)?(1-smooth((x+.363)/.149))*(1-smooth((abs(z)-.046)/.081)):0;
+   const socket=wing===1||wing===5?smooth((hypot(y,z)-.102)/.107):
+                wing===4?smooth((hypot(y,z)-.111)/.076):1;
+   projected.push([0,0,0,part?u:r[3]*1535,part?.5+.5*cos(v):(.5+phi/PI)*383,saddle,socket,s,smooth((.023-y)/.042)]);
+   if(i<m&&j<n){
+    if(back)faces.push(a,b+1,b,a,a+1,b+1);
+    else faces.push(a,b,b+1,a,b+1,a+1)
+   }
+  }
+ }
+ return (ctx,t,shot)=>{
+  const factor=min(dpr,Math.sqrt((economy?252000:484000)/(W*H)));
+  const w=ceil(W*factor),h=ceil(H*factor);
+  if(out.width!==w||out.height!==h||!img){
+   out.width=w;out.height=h;img=pen.createImageData(w,h);
+   depth=new Float32Array(w*h);rgba=new Uint32Array(img.data.buffer)
+  }
+  depth.fill(-100000);rgba.fill(0);
+  const L=shot.length*shot.size*factor,pose=whaleRig(t,shot);
+  for(let i=0;i<vertices.length;i++){
+   const v=pose(vertices[i],projected[i]);
+   v[0]=v[0]*L+shot.x*factor;v[1]=v[1]*L+shot.y*factor;v[2]*=L
+  }
+  for(let i=0;i<faces.length;i+=3){
+   const id=faces[i],part=vertices[id][4];
+   const a=projected[id],b=projected[faces[i+1]],c=projected[faces[i+2]];
+   const bx=b[0]-a[0],by=b[1]-a[1],bz=b[2]-a[2],cx=c[0]-a[0],cy=c[1]-a[1],cz=c[2]-a[2];
+   const area=bx*cy-by*cx;
+   if(area<=.0001)continue;
+   const x0=max(0,ceil(min(a[0],b[0],c[0]))),x1=min(w-1,floor(max(a[0],b[0],c[0])));
+   const y0=max(0,ceil(min(a[1],b[1],c[1]))),y1=min(h-1,floor(max(a[1],b[1],c[1])));
+   if(x0>x1||y0>y1)continue;
+   const nx=by*cz-bz*cy,ny=bz*cx-bx*cz,r=1/hypot(nx,ny,area);
+   const highlight=max(0,(.45*area-.76*ny-.26*nx)*r);
+   const edge=(1-area*r)**2;
+   const facing=clamp(area*r);
+   const border=.23+.77*smooth(facing/.413);
+   const bright=.744+.392*highlight,glow=87*edge;
+   const station=(a[7]+b[7]+c[7])/3;
+   const dissolve=Math.min(t-1.148+.619*(station-.5),whaleDuration-.556-t-.47*(station-.5));
+   const appear=smooth((dissolve+.156)/.492);
+   if(appear<.002)continue;
+   const ripple=21*Math.exp(-((dissolve-.132)**2)*54);
+   const light=116+22*Math.sin(station*11-2.1*t);
+   const alpha=border+(1-border)*(part?.39:0);
+   const joint=a[5]>0||b[5]>0||c[5]>0;
+   const du=b[3]-a[3],dv=b[4]-a[4],eu=c[3]-a[3],ev=c[4]-a[4];
+   const df=cy/area,dg=-by/area;
+   for(let y=y0;y<=y1;y++){
+    let f=((x0-a[0])*cy-(y-a[1])*cx)/area,g=((y-a[1])*bx-(x0-a[0])*by)/area;
+    for(let x=x0;x<=x1;x++,f+=df,g+=dg){
+     if(f<-.00008||g<-.00008||f+g>1.00008)continue;
+     const j=x+y*w,z=a[2]+bz*f+cz*g;
+     if(z<depth[j])continue;
+     depth[j]=z;
+     const u=a[3]+du*f+eu*g,v=a[4]+dv*f+ev*g;
+     let R,G,B,A,contact=1;
+     const saddle=joint?a[5]+(b[5]-a[5])*f+(c[5]-a[5])*g:0;
+     if(part){
+      const ridge=abs(v-.5)*2,shine=max(0,1-9*abs(6*v-floor(6*v)-.5));
+      const lightEdge=max(0,1-32*abs(v-.096));
+      const blade=max(0,1-29*abs(v-.25-.46*u*u-.17*u));
+      contact=a[6]+(b[6]-a[6])*f+(c[6]-a[6])*g;
+      R=23+95*v+38*shine+96*u*u+98*lightEdge+69*blade;
+      G=83+71*u+26*shine+44*ridge+22*blade;
+      B=192+36*u+12*shine-41*lightEdge;
+      A=178+74*ridge*ridge
+     }else{
+      const color=sheet[(u+.5|0)+(v+.5|0)*1536];
+      R=color&255;G=(color>>>8)&255;B=(color>>>16)&255;A=255
+     }
+     if(saddle>0){
+      const shine=a[8]+(b[8]-a[8])*f+(c[8]-a[8])*g;
+      R=mix(R,27+35*shine,saddle);G=mix(G,light-56+shine*107,saddle);
+      B=mix(B,193+57*shine,saddle);A=mix(A,249,saddle)
+     }
+     const sheen=glow*(1-.8*saddle)+ripple;
+     R=bright*R+sheen*.72;G=bright*G+sheen;B=bright*B+sheen;
+     A*=(alpha+(1-alpha)*saddle)*appear;
+     if(part&&rgba[j]&&contact<.997){
+      const under=rgba[j];
+      R=mix(under&255,R,contact);G=mix((under>>>8)&255,G,contact);B=mix((under>>>16)&255,B,contact);
+      A=mix(under>>>24,A,contact)
+     }
+     rgba[j]=(A<<24)|(min(255,B)<<16)|(min(255,G)<<8)|min(255,R)
+    }
+   }
+  }
+  pen.putImageData(img,0,0);
+  ctx.save();ctx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=tide.gate;
+  ctx.drawImage(out,0,0,W,H);ctx.restore()
+ }
+}
+const canvasWake=whaleWake();
+function traceVisitor(ctx,t,shot,a){
+ const paths=canvasWake(t,shot),pose=whaleRig(t,shot);
+ const span=shot.size,mag=shot.length*span;
+ for(let i=0;i<4;i++){
+  const row=paths[i],n=i<2?52:35;
+  ctx.strokeStyle=i%2?'#7dcfff':'#aaaeff';
+  ctx.lineWidth=Math.max(.6,span*.00133);
+  for(let j=1;j<n;j++){
+   const u=j/n,q=j*4,x=row[q],y=row[q+1];
+   if(x<-60||x>W+60||y<-60||y>H+60)continue;
+   const gain=a*(1-u)*smooth((t-j/26-.63)/.81)*smooth((shot.gap-row[q+2]-.2)/.59);
+   if(gain<.02)continue;
+   ctx.globalAlpha=.66*gain;
+   ctx.beginPath();ctx.moveTo(row[q-4],row[q-3]);ctx.lineTo(x,y);ctx.stroke();
+   const f=motes[i*62+j];
+   const w=span*.034*u;
+   lensLight(ctx,x+w*f.z,y+w*(f.s-.5),4+f.u*7,i%2?'#73dfff':'#b2baff',gain*.61);
+   if(j%11===0)pin(ctx,x,y,3.1,gain,f.u>.3?'#8adfff':'#ffc983')
+  }
+ }
+ for(const p of whaleTips.slice(0,11)){
+  const [dx,dy]=pose(p,[]);
+  lensLight(ctx,shot.x+mag*dx,shot.y+mag*dy,Math.min(mag*.47,span*.36),'#4989ff',a*.34)
+ }
+}
+// A sparse sample of the same moving skin supplies highlights in the
+// canvas path. The tiny flecks follow the body rather than the screen.
+let softStars;
+function skinLight(ctx,t,shot,a,pose,L){
+ if(a<.004)return;
+ softStars??=Array.from({length:354},(_,i)=>{
+  const part=i%5===0?2:i%7===0?1:0;
+  const u=(i*.75487766)%1,v=part?i*2.4:-1.54+(i*.42137%1)*1.98;
+  return [...whaleSurface(part,u,v),part,u,v]
+ });
+ const span=shot.size,p=[],len=economy?141:softStars.length;
+ ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<len;i++){
+  const v=softStars[i];
+  const [dx,dy]=pose(v,p);
+  const x=shot.x+L*dx,y=shot.y+L*dy;
+  if(x<0||x>W||y<0||y>H)continue;
+  const k=.5+.5*Math.sin(t*2.4+i*3.316);
+  ctx.globalAlpha=a*(.09+.49*k*k);
+  ctx.fillStyle=i%3?'#9cdfff':'#ffe6b2';
+  const r=(.68+.94*k)*Math.min(1.57,span/574);
+  ctx.fillRect(x,y,r,r);
+  if(i%29===3)pin(ctx,x,y,r*2.59,k*k*.57*a,'#6cbfff')
+ }
+}
+// A warm thread follows the same bearing as the swimmer, including
+// the steep approach on a phone. Keep this layer below the silhouette.
+function crestLight(ctx,t,shot,flash){
+ const {size,x,y,angle}=shot;
+ const fan=smooth((t-1.54)/.22)*(1-smooth((t-1.89)/.82));
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ ctx.scale(size,size);
+ if(flash>.003){
+  const line=ctx.createLinearGradient(-.64,0,.069,0);
+  line.addColorStop(0,'#5986ff00');line.addColorStop(.59,'#6cb9ff7a');
+  line.addColorStop(.91,'#ffecc9');line.addColorStop(1,'#fff4ba00');
+  ctx.strokeStyle=line;
+  for(const j of [-1,0,1]){
+   ctx.globalAlpha=flash*(j?.66:.91);ctx.lineWidth=j?.002:.008;
+   ctx.beginPath();ctx.moveTo(-.64,j*.077);
+   ctx.bezierCurveTo(-.26,.086*j,-.17,-.021*j,.062,-.004*j);ctx.stroke()
+  }
+  pin(ctx,0,0,.043,flash,'#ffbf8b')
+ }
+ ctx.restore();
+ if(fan>.002){
+  ctx.save();ctx.translate(shot.breachX,shot.breachY);ctx.rotate(shot.rollDisc);
+  const r=size*shot.diameter*(.042+.624*(t-1.59));
+  ctx.scale(1,shot.tilt);
+  for(const k of [1,2,3]){
+   ctx.lineWidth=size*(k===2?.003:.018);ctx.globalAlpha=fan*(k===2?.47:.11);
+   ctx.strokeStyle=k===1?'#ffdf9d':'#81ccff';ctx.beginPath();
+   ctx.arc(0,0,r+.009*k*size,-.64,t*2.31);ctx.stroke()
+  }
+  ctx.restore()
+ }
+}
+function paintVisitor(ctx,t){
+ if(t<0||t>=whaleDuration||tide.gate<.005)return;
+ const shot=tide.shot||whaleShot(t),{breachX,breachY,size}=shot;
+ const flash=Math.exp(-(((t-.874)*3.52)**2))+Math.exp(-(((t-10.104)*3.67)**2));
+ ctx.save();
+ const a=whaleShade(clock),disk=whaleCamera(clock);
+ const crossing=Math.exp(-(((t-1.72)*3.21)**2))*tide.gate;
+ lensLight(ctx,cx+tide.frame[0]*unit,cy+(tide.frame[1]-4)*unit,.48*size,'#736aff',.38*disk);
+ lensLight(ctx,breachX,breachY,.42*size,'#508cff',crossing);
+ lensLight(ctx,breachX,breachY,.18*size,'#ffaf92',crossing*.77);
+ if(t>.72)traceVisitor(ctx,t,shot,a);
+ crestLight(ctx,t,shot,flash*a);
+ lensLight(ctx,shot.x,shot.y,.26*size,'#ffbf8b',tide.gate*flash);
+ lensLight(ctx,shot.x,shot.y,size*Math.min(1,shot.length)*1.42,'#569dff',.56*a);
+ lensLight(ctx,shot.x-.29*size,shot.y+.147*size,size*1.02,'#793fbe',.39*a);
+ if(t>.67&&t<10.68){
+  if(!softWhale){
+   const painter=softPaint||whaleColours();
+   let step;do{step=painter.next()}while(!step.done);
+   softWhale=createSoftWhale(step.value);softPaint=null
+  }
+  softWhale(ctx,t,shot);
+  const pose=whaleRig(t,shot),L=shot.length*size;
+  skinLight(ctx,t,shot,a*smooth((t-1.02)/.73)*(1-smooth((t-9.34)/.74)),pose,L);
+  for(const p of [whaleTips[1],whaleTips[2],whaleTips[9],whaleTips[10]]){
+   const [x,y]=pose(p,[]);
+   lensLight(ctx,shot.x+x*L,shot.y+y*L,Math.min(L*.39,size*.42),'#68caff',.16*a)
+  }
+ }
+ ctx.restore()
+}
+// Very small, independently moving figures give the long shot a scale.
+// The glow and the depth buffer are shared with the whale.
+function whaleFish(gl){
+ const program=gl.createProgram();
+ const vs=`precision highp float;
+attribute vec4 line,swarm,bank;
+uniform vec4 view,heart,lead;
+uniform float heading;
+varying vec4 lightF,shapeF;
+float clamp01(float n){return clamp(n,0.,1.);}
+vec2 bend(vec2 p,float u){
+ float s=sin(u),c=cos(u);return vec2(p.x*c-p.y*s,p.x*s+p.y*c);
+}
+// Clockwise on screen. The camera sees the lit side on the way up
+// and a narrow, dimmer silhouette on the far side of the orbit.
+vec3 path(float a,float radius,float depth,float id,float time){
+ float z=sin(a);
+ vec2 offset=vec2(cos(a)*(.432-.045*heart.z+.038*radius),z*(.376-.084*heart.z+.056*radius));
+ offset=bend(offset,-.16-.125*heart.z);
+ offset+=vec2(.502,.439+.019*heart.z);
+ float near=.446*z-.21*cos(a)+.096*depth;
+ float s=sin(2.2*a+id*9.1);
+ offset.y+=.021*s+.069*z*z;
+ offset.x+=.033*sin(4.*a+3.*id);
+ // Follow the camera as it pans. Then peel off the orbit in small
+ // groups, falling in behind the departing flukes at different depths.
+ vec2 spot=(offset+vec2(.052,-.009))*view.xy;
+ vec2 track=heart.xy/view.xy-vec2(.327+.173*heart.z,.744);
+ spot+=view.xy*vec2(.32,.39)*track;
+ float bendAt=7.66+.413*id+.219*depth;
+ float race=smoothstep(bendAt,10.53,time);
+ float relative=(1.-smoothstep(7.74,10.97,time))*(.42+.11*radius+.09*id);
+ vec2 to=vec2(cos(heading),sin(heading));
+ vec2 travel=lead.xy-view.w*to*relative;
+ travel+=view.w*vec2(-to.y,to.x)*(.063*depth+.18*id+.053*sin(2.6*a));
+ return vec3(mix(spot,travel,race),mix(near,-.38,race));
+}
+void main(){
+ float t=view.z,size=view.w,id=swarm.x,seed=swarm.y;
+ float g=swarm.z,scale=swarm.w;
+ float along=line.x,crossV=line.y,position=line.z,kind=line.w;
+ float trail=bank.z,lag=bank.w;
+ float bendv=bank.x;
+ float a=1.89-(t-6.91)*(.812+.031*seed)+g;
+ if(kind>3.5)a+=lag*(.26+.095*seed);
+ vec3 p=path(a,bendv,bank.y,id,t-lag*.29);
+ vec3 dp=path(a-.012,bendv,bank.y,id,t-lag*.29+.014)-p;
+ // The earlier group rises directly from the small galaxy.
+ float rise=(t-1.43-.35*id)*.59;
+ float offset=(bank.y-.16)*.076;
+ if(trail>1.5){
+  float b=rise-lag*.16;
+  float spread=.89+.54*seed;
+  vec2 centre=lead.zw;
+  vec2 pm=vec2(.01+.74*b+.27*b*b+offset*1.24,-.015-.29*b-.108*sin(4.8*b)+offset*.86);
+  p=vec3(centre+size*bend(pm,heading+.28)*spread,.13-.47*b+.288*bank.y);
+  dp=vec3(bend(vec2(.74+.54*b,-.29-.5184*cos(4.8*b)),heading+.28),-.002);
+ }
+ float visibility=smoothstep(4.98,5.94,t)*(1.-smoothstep(8.91,10.057,t));
+ if(trail>1.5)visibility=smoothstep(.06,.45,rise)*(1.-smoothstep(.81,1.246,rise));
+ vec2 dir=normalize(dp.xy);
+ float roll=.72*sin(4.2*t+17.6*id+.18*along)+.24;
+ float bodyLength=(.017+.047*scale)*size*clamp(.74+p.z,.32,1.52);
+ float beat=t*(8.84+3.61*seed)+id*11.3;
+ float wave=sin(beat+3.08*along)*(1.-along);
+ float tip=cos(beat+6.07*along);
+ float strength=.61+.34*sin(3.87*t+id*23.15);
+ float width=crossV*position;
+ float z=0.;
+ float body=along-.74;
+ if(kind<3.5){
+  z=wave*.16;
+  if(kind>2.5){
+   // Roll a pair of narrow fins on the downbeat.
+   z+=crossV*.052*tip;body-=.03*tip;
+  }
+  vec2 fin=bend(vec2(width,z),roll);
+  vec2 drift=dir*body+vec2(-dir.y,dir.x)*(fin.x+.064*wave+.048*tip*position);
+  p.xy+=drift*bodyLength;
+ }else{
+  float u=lag;
+  p.xy-=dir*bodyLength*.53;
+  p.xy+=vec2(-dir.y,dir.x)*(width*bodyLength*(.27+.88*sin(3.14159*u))-.059*sin(5.*u-beat)*bodyLength);
+ }
+ vec3 dye=mix(vec3(1.,.448,.151),vec3(1.,.845,.49),.55+.45*strength);
+ if(seed<.226)dye=vec3(.326,.756,1.);
+ float power=visibility*(.43+.39*strength)*clamp(.67+.73*p.z,.28,.99);
+ if(trail>1.5)power*=1.06;
+ shapeF=vec4(crossV,along,kind,lag);
+ lightF=vec4(dye,power*heart.w);
+ gl_Position=vec4(p.xy/view.xy*vec2(2.,-2.)+vec2(-1.,1.),-.87*p.z,1.);
+}
+`,fs=`precision mediump float;
+varying vec4 lightF,shapeF;
+void main(){
+ float x=abs(shapeF.x),s=shapeF.y,kind=shapeF.z,u=shapeF.w;
+ float energy=lightF.w;
+ vec3 tint=lightF.rgb;
+ if(kind>3.5){
+  energy*=exp(-7.*x*x)*(1.-u)*.383;
+ }else if(kind>1.5){
+  energy*=.68;tint*=vec3(1.,.90,.954);
+ }else{
+  float spec=(1.-x)*smoothstep(.18,.81,s);
+  vec3 glow=mix(vec3(.32,.128,.08),vec3(1.76,1.76,1.52),spec);
+  tint*=glow+.52;
+ }
+ gl_FragColor=vec4(energy*tint,.52*energy);
+}
+`;
+ for(const [kind,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+  const shader=gl.createShader(kind);gl.shaderSource(shader,src);gl.compileShader(shader);gl.attachShader(program,shader);gl.deleteShader(shader)
+ }
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(program));gl.deleteProgram(program);return null}
+ const uniforms=['view','heart','lead','heading'].map(key=>gl.getUniformLocation(program,key));
+ const attrs=['line','swarm','bank'].map(key=>gl.getAttribLocation(program,key));
+ const vertices=[];
+ let state=9589;
+ const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
+ function swimmer(type,distance,orbit,size){
+  const id=rand(),tint=rand(),depth=2*rand()-1;
+  function add(kind,path,side=1){
+   const [s,v,r,u=0]=path;
+   vertices.push(s,v*side,r,kind, id,tint,distance,size, orbit,depth,type,u)
+  }
+  function strip(kind,steps,fn,side=1){
+   for(let i=0;i<steps;i++){
+    const a=fn(i/steps,-1),b=fn(i/steps,1),c=fn((i+1)/steps,-1),d=fn((i+1)/steps,1);
+    for(const point of [a,b,c,c,b,d])add(kind,point,side)
+   }
+  }
+  strip(1,18,(u,v)=>[.216+.784*u,v,(.032+.146*u*u)*Math.sqrt(1-u**4.6)]);
+  for(const side of [-1,1]){
+   strip(2,6,(u,v)=>[.284-.427*u,1,.17*u**1.32+v*.069*Math.sin(Math.PI*u**.59)],side);
+   strip(3,6,(u,v)=>[.64-.36*u,1,.042+.274*u-.114*u*u+v*.057*Math.sin(Math.PI*u)],side)
+  }
+  strip(4,21,(u,v)=>[0,v,.128,u])
+ }
+ for(let i=0;i<14;i++)swimmer(2,rand(),rand(),.043+.49*rand()**1.86);
+ const near=vertices.length/12;
+ for(let i=0;i<33;i++){
+  const group=i%3;
+  const offset=-.861+.653*group;
+  const distance=offset+.051*(i/3|0)-.245+.034*rand();
+  const orbit=((i*5)%11)*.212-1.24+.236*rand()+.118*group;
+  swimmer(0,distance,orbit,.089+.871*rand()**2.43)
+ }
+ const fish=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,fish);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+ const count=vertices.length/12-near;
+ return (age,sx,sy,shot)=>{
+  const {size,vertical}=shot;
+  if(age<.93||age>3.97&&age<4.47||age>10.08)return;
+  gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,fish);
+  for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);
+  for(let i=0;i<3;i++){gl.enableVertexAttribArray(attrs[i]);gl.vertexAttribPointer(attrs[i],4,gl.FLOAT,false,48,i*16)}
+  gl.uniform4f(uniforms[0],W,H,age,size);
+  gl.uniform4f(uniforms[1],sx,sy,vertical,tide.gate);
+  gl.uniform4f(uniforms[2],shot.x,shot.y,shot.breachX,shot.breachY);
+  gl.uniform1f(uniforms[3],shot.angle);
+  gl.drawArrays(gl.TRIANGLES,age>4?near:0,age>4?count:near)
+ }
+}
+// Blur the light emitted by the moving animal itself. The background stays
+// sharp, and changing scenes never changes the glow on the ordinary galaxy.
+function whaleLight(gl,quad){
+ const program=gl.createProgram();
+ const vs=`attribute vec2 corner;
+ varying vec2 uv;
+ void main(){gl_Position=vec4(corner,0.,1.);uv=corner*.5+.5;}`;
+ const fs=`precision highp float;
+uniform sampler2D frameIn,veilIn,broadIn;
+uniform vec2 shift;
+uniform float stage,weight;
+varying vec2 uv;
+
+vec4 four(vec2 stepSize){
+ vec2 corner=vec2(stepSize.x,-stepSize.y);
+ return .25*(texture2D(frameIn,uv-stepSize)+texture2D(frameIn,uv+stepSize)
+            +texture2D(frameIn,uv-corner)+texture2D(frameIn,uv+corner));
+}
+void main(){
+ if(stage<.5){
+  // Extract light in premultiplied space, including subpixel points.
+  vec4 src=four(shift);vec3 c=src.rgb;
+  float lum=dot(c,vec3(.265,.59,.145));
+  gl_FragColor=vec4(c*(.243+.757*smoothstep(.25,.92,lum)),src.a);
+ }else if(stage<1.5){
+  gl_FragColor=four(shift)*.69+texture2D(frameIn,uv)*.31;
+ }else{
+  vec4 pixel=texture2D(frameIn,uv);
+  // Touch only high-contrast silhouettes, preserving the narrow strokes.
+  vec4 near=four(shift*.69);
+  pixel=mix(pixel,near,.64*smoothstep(.038,.38,abs(pixel.a-near.a)));
+  vec4 veil=texture2D(veilIn,uv);
+  vec3 haze=veil.rgb;
+  // Scatter only the silhouette, with the weak side picking up light
+  // from the bright side. Internal grain is unaffected by the filter.
+  float contour=abs(veil.a-pixel.a);
+  float silk=.19*smoothstep(.076,.404,contour);
+  vec4 diffuse=four(shift*1.49);
+  pixel=mix(pixel,diffuse,silk);
+  vec3 mist=texture2D(broadIn,uv).rgb;
+  vec3 light=haze*.56+mist*.79;
+  vec3 through=(1.-pixel.a)*light*vec3(.69,.885,1.);
+  vec3 inner=max(haze*.57+mist*.23-pixel.rgb*.51,vec3(0.));
+  vec3 bounce=inner*vec3(.43,.44,.57)*pixel.a*(1.-pixel.rgb);
+  gl_FragColor=vec4(pixel.rgb+weight*(through+bounce),pixel.a);
+ }
+}
+`;
+ for(const [kind,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+  const shader=gl.createShader(kind);
+  gl.shaderSource(shader,src);gl.compileShader(shader);gl.attachShader(program,shader);gl.deleteShader(shader)
+ }
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null}
+ const corner=gl.getAttribLocation(program,'corner'),args={};
+ for(const key of ['frameIn','veilIn','broadIn','shift','stage','weight'])args[key]=gl.getUniformLocation(program,key);
+ const targets=[],F=gl.FRAMEBUFFER,T=gl.TEXTURE_2D,R=gl.RENDERBUFFER;
+ const limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE));
+ let blocked=false,timer;
+ function release(){
+  for(const {frame,tex,depth} of targets){
+   if(depth)gl.deleteRenderbuffer(depth);
+   gl.deleteFramebuffer(frame);gl.deleteTexture(tex)
+  }
+  targets.length=0
+ }
+ function attach(w,h,z){
+  const frame=gl.createFramebuffer(),tex=gl.createTexture();
+  const target={frame,tex,w,h};targets.push(target);
+  gl.bindTexture(T,tex);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(T,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(T,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(T,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(F,frame);gl.framebufferTexture2D(F,gl.COLOR_ATTACHMENT0,T,tex,0);
+  if(z){
+   target.depth=gl.createRenderbuffer();gl.bindRenderbuffer(R,target.depth);
+   gl.renderbufferStorage(R,gl.DEPTH_COMPONENT16,w,h);
+   gl.framebufferRenderbuffer(F,gl.DEPTH_ATTACHMENT,R,target.depth);
+   gl.bindRenderbuffer(R,null)
+  }
+  if(gl.checkFramebufferStatus(F)!==gl.FRAMEBUFFER_COMPLETE)throw Error('glow target');
+ }
+ function begin(){
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  if(economy||!w||!h||blocked||Math.max(w,h)>limit)return false;
+  if(!targets.length||targets[0].w!==w||targets[0].h!==h){
+   release();gl.activeTexture(gl.TEXTURE2);
+   try{
+    attach(w,h,true);
+    for(const f of [4,4,12,12])attach(Math.ceil(w/f),Math.ceil(h/f),false)
+   }catch{
+    blocked=true;release();gl.bindFramebuffer(F,null);return false
+   }finally{
+    gl.bindTexture(T,null);gl.activeTexture(gl.TEXTURE0)
+   }
+  }
+  // If a scene cut interrupts the shot, still release the large targets.
+  clearTimeout(timer);timer=setTimeout(release,2400);
+  gl.bindFramebuffer(F,targets[0].frame);gl.clear(gl.COLOR_BUFFER_BIT);
+  return true
+ }
+ function finish(age,passage){
+  const [frame,s,a,b,c]=targets;
+  gl.useProgram(program);gl.disable(gl.BLEND);
+  for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);
+  gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(corner);
+  gl.vertexAttribPointer(corner,2,gl.FLOAT,false,8,0);
+  gl.uniform1i(args.frameIn,2);gl.uniform1i(args.veilIn,3);gl.uniform1i(args.broadIn,4);
+  gl.uniform1f(args.weight,.92-.35*passage+.14*Math.cos(2.13*age));
+  function pass(stage,src,dst,scale){
+   gl.bindFramebuffer(F,dst?dst.frame:null);
+   gl.viewport(0,0,dst?dst.w:frame.w,dst?dst.h:frame.h);
+   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(T,src.tex);
+   gl.uniform1f(args.stage,stage);gl.uniform2f(args.shift,scale/src.w,scale/src.h);
+   gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+  }
+  const k=Math.max(.63,Math.min(1.54,Math.min(frame.w,frame.h)/790));
+  pass(0,frame,s,1.05);pass(1,s,a,.91*k);pass(1,a,s,1.65*k);
+  pass(1,s,b,1.4*k);pass(1,b,c,1.6*k);pass(1,c,b,2.24*k);
+  gl.enable(gl.BLEND);
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(T,s.tex);
+  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(T,b.tex);
+  pass(2,frame,null,1);
+  for(let i=2;i<=4;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(T,null)}
+  gl.activeTexture(gl.TEXTURE0)
+ }
+ return {begin,finish}
+}
+// All parts have a longitudinal attachment coordinate S. Each station
+// follows the same spinal wave, including the insertions of the fins.
+function* buildWhale(gl){
+ let state=27316;
+ const dice=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
+ const {cos,sin,PI,sqrt,pow,abs,max,min,hypot}=Math;
+ const program=gl.createProgram();
+ for(const [kind,source] of [[gl.VERTEX_SHADER,`precision highp float;
+attribute vec4 vertex,axis,plane;
+uniform vec4 camera,course,scene,swim,lens,voyage,disc;
+uniform vec2 breach;
+varying vec2 offsetW;
+uniform float layer;
+uniform vec4 trace[56],spool,backbone[33];
+varying vec3 normalW,localW;
+varying vec4 detailW,phaseW;
+mat2 turn(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
+vec2 orbit(float a){return vec2(cos(a),sin(a));}
+void main(){
+ vec3 p=vertex.xyz,n=axis.xyz;
+ float t=scene.x,s=axis.w,part=abs(plane.x),u=plane.y,id=vertex.w,k=plane.w;
+ offsetW=vec2(0.);detailW=vec4(part,u,plane.z,id);normalW=n;localW=p;phaseW=vec4(0.);
+ if(layer<.5){
+  gl_Position=vec4(vertex.xy,0.,1.);
+  localW.xy=camera.xy*(vertex.xy*vec2(.5,-.5)+.5);return;
+ }
+ bool star=layer>1.5&&layer<2.5;
+ if(layer>2.5){
+  // Follow the *old* stroke in the current lens. A cool filament and
+  // loose starlight diffuse at different speeds at each point in space.
+  bool thread=layer<3.5;
+  float path=spool.x,seed=vertex.w;
+  float a=thread?vertex.x:fract(vertex.x+.371*path+t*(.84+.27*seed)/spool.y);
+  float delay=a*spool.y,sampleTime=26.*delay;
+  int j=int(min(54.,floor(sampleTime)));
+  vec4 A=trace[j],B=trace[j+1],pos=mix(A,B,fract(sampleTime));
+  vec2 dir=normalize(B.xy-A.xy+vec2(.00001));
+  vec2 across=vec2(dir.y,-dir.x);
+  float f=sin(3.14159265*a),scale=pos.w;
+  float spin=2.54*a-2.19*t+path*2.3;
+  float luminous=smoothstep(.64,1.39,t-delay)*(1.-smoothstep(9.81,10.58,t));
+  luminous*=smoothstep(.21,.73,lens.x-pos.z)*spool.z*(1.-lens.y*.61);
+  float fade=1.-smoothstep(.16,1.,a);
+  vec2 xy=pos.xy+across*f*scale*(.035*sin(spin)+.012*cos(2.51*spin));
+  float grain=fract(seed+.629*path);
+  if(thread){
+   float width=(.0081+.027*f)*(1.-a*.64);
+   xy+=across*vertex.y*width*scale;
+   detailW=vec4(vertex.y,a,path,1.);
+   luminous*=fade*(.67+.14*cos(spin*1.37))*smoothstep(.0,.031,a);
+  }else{
+   float size=1.08+1.24*grain;
+   if(grain>.984)size+=5.+16.*smoothstep(.987,1.,grain);
+   float az=6.2832*vertex.y+path+2.21*a;
+   float scatter=sqrt(a)*(.011+.169*pow(vertex.z,2.8));
+   xy+=orbit(az)*scatter*scale;
+   detailW=vec4(6.,a,0.,vertex.x);
+   luminous*=smoothstep(.0,.083,a)*fade*1.21;
+   gl_PointSize=clamp(size*scene.z*clamp(course.z/762.,.73,1.13),1.,54.);
+  }
+  phaseW=vec4(1.,1.,luminous,grain);
+  gl_Position=vec4(xy/camera.xy*vec2(2.,-2.)+vec2(-1.,1.),-.87*clamp(pos.z,-1.,1.),1.);
+  return;
+ }
+ float beatTime=t;
+ float birth=smoothstep(.0,1.08,t),fade=1.-smoothstep(scene.w-.75,scene.w,t);
+ float size=course.z*course.w;
+ float phase=swim.w;
+
+ float join=1.;
+ if(part==1.||part==5.){
+  // Sweep through the shoulders. The trailing lobe follows a fraction
+  // later; the twist travels from the leading spar to the free end.
+  float rear=step(4.5,part);
+  float sideFin=sign(plane.x);
+  float unfurl=smoothstep(4.42,6.52,beatTime)*(1.-smoothstep(7.62,9.39,beatTime));
+  float beat=beatTime*1.35-1.47*u-.5*rear+.33+.28*sideFin;
+  float outstroke=sin(beat-1.06*sideFin);
+  vec3 shoulder=vec3(.142,.017,sideFin*.063);
+  mat2 stroke=turn(-.144+.312*sin(beat)+.173*sideFin+.11*sin(phase+1.58)*u+.092*outstroke*unfurl);
+  p.xy=shoulder.xy+stroke*(p.xy-shoulder.xy);
+  n.xy=stroke*n.xy;
+  mat2 wing=turn(sideFin*(.421*cos(beat-.17)-.148*rear+.119*outstroke*unfurl));
+  p.yz=shoulder.yz+wing*(p.yz-shoulder.yz);n.yz=wing*n.yz;
+  p.y+=u*u*.045*sin(beat*1.41-1.58*u+2.37);
+  p.z+=sideFin*u*u*(.037*sin(phase*.71-u)-.012);
+  float lift=length(vec2(p.y*.978,p.z))-.12+.44*pow(abs(p.x-.15),2.);
+  join=smoothstep(.001,.053,lift);
+  join*=1.-smoothstep(.43,1.,abs(cos(plane.z)))*(1.-smoothstep(.218,.427,u));
+  n=normalize(mix(normalize(vec3(.07,p.y*8.,p.z*8.)),n,join));
+ }
+ if(part==2.){
+  float flex=u*u;
+  p.y+=flex*(.043*sin(phase-1.24*u+.67)+.018*cos(phase*1.21-.5*u));
+  p.z+=sign(plane.x)*flex*.009*cos(phase-.71*u);
+  join=.974+.026*smoothstep(.044,.21,u);
+ }
+ if(part==4.){
+  p.y+=.034*sin(phase-3.21*u)*u;
+  p.z+=.012*plane.x*cos(phase*.64-2.*u)*u;
+  join=smoothstep(.127,.174,length(p.yz));
+ }
+ if(part==3.){p.z+=.011*sin(phase+5.83*s-3.98*u)*u;join=smoothstep(.107,.36,u);}
+ // Both flukes inherit the radial normal of the caudal peduncle at
+ // the join. This removes the specular seam even as the tail rolls.
+ if(part==2.||part==0.){
+  float socket=(1.-smoothstep(.026,.086,abs(vertex.z)))*(1.-smoothstep(.164,.235,vertex.x+.5));
+  if(part==2.)socket*=smoothstep(-.046,.061,vertex.x+.5);
+  vec3 sharedN=normalize(vec3(-.003,vertex.y+.001,vertex.z*.39));
+  n=normalize(mix(n,sharedN,socket));
+ }
+ // Rotate each section into the transported spine frame. The two
+ // flukes share this frame, including the same pitch and bank.
+ float pos=clamp(s*32.,0.,32.);
+ int j=int(min(31.,floor(pos)));
+ float w=pos-float(j);
+ vec4 A=backbone[j],B=backbone[j+1];
+ vec2 forward=normalize(mix(A.zw,B.zw,w));
+ mat2 frame=mat2(forward,vec2(-forward.y,forward.x));
+ vec2 centreline=mix(A.xy,B.xy,w*w*(3.-2.*w))+
+    (A.zw*(1.-w)-B.zw*w)*(w*(1.-w)/32.);
+ p.xy=centreline+frame*vec2(p.x+.5-s,p.y);n.xy=frame*n.xy;
+ mat2 bank=turn(swim.z);
+ p.yz=bank*p.yz;n.yz=bank*n.yz;
+ p.xz=turn(swim.y)*p.xz;n.xz=turn(swim.y)*n.xz;
+ p.xy=turn(swim.x)*p.xy;n.xy=turn(swim.x)*n.xy;
+ normalW=n;
+ float first=t-1.148+.619*(s-.5),last=scene.w-.556-t-.47*(s-.5);
+ float show=min(first,last);
+ float body=join;
+ float depth=clamp(p.z,-.76,.76);
+ // Off-axis pinhole projection, shared with whaleRig and the camera fit.
+ vec2 centre=camera.xy*.5;
+ vec2 xy=centre+(course.xy-centre+size*p.xy)/max(.26,1.-depth*lens.z);
+ offsetW=(xy-camera.zw)/course.z;
+ float point=1.,energy=1.;
+ if(star){
+  float passing=smoothstep(-.594+.26*k,.196+.38*k,show);
+  float dir=t<5.9?1.:-1.;
+  float seed=6.283*id;
+  vec2 position=(xy-course.xy)/size;
+  vec2 ahead=orbit(swim.x),side=vec2(-ahead.y,ahead.x);
+  // Pin the mist to the current course. Birth collects from behind.
+  // Escape narrows in front, the last sparks travelling with the flare.
+  float slip=1.-passing;
+  vec2 swirl=orbit(seed+dir*(2.42*passing+t*.77));
+  float radius=.054+.38*k*k+.071*id*id;
+  float eddy=sin(3.14159*passing);
+  float stretch=dir>0.?1.:.61;
+  float along=-dir*(.226+.894*k*k)*stretch+radius*swirl.x*.56;
+  float spread=radius*swirl.y*(.31+.22*k)+.039*sin(seed+3.7*passing+t);
+  vec2 haze=ahead*along+side*spread*stretch;
+  vec2 beat=mix(haze,position,passing);
+  beat+=eddy*(side*(.107+.064*k)*swirl.x-ahead*(.122+.095*id)*dir);
+  // A few particles leave the bright contour, lag in the water and
+  // fade out. The attached stars and the enamel are left undisturbed.
+  float grazing=pow(1.-clamp(abs(dot(n,normalize(vec3((centre-xy)/course.z,voyage.w)))),0.,1.),2.73);
+  float lift=fract(t*(.41+.19*k)+id*29.+13.31*k);
+  float drifting=step(.716,k)*(1.-step(.984,k))*passing;
+  vec2 drift=normalize((n.xy+swirl*.29)+side*.0001);
+  float spreadOut=(.031+.163*id)*lift;
+  beat+=drifting*spreadOut*(drift*(.61+.31*swirl.x)-ahead*(.53+.82*lift));
+  beat+=orbit(177.*k+1.15*t)*((.001+.072*slip)*id*id+.01*pow(k,6.));
+  energy=(.39+.61*passing)*smoothstep(-.87,-.162,show)*birth*fade;
+  energy*=.246+.36*abs(n.z)+1.16*grazing;
+  energy*=.31+.69*smoothstep(.19,.85,course.w);
+  point=mix(1.,2.54,id)*(.84+.33*max(depth,0.));
+  if(k>.986){point+=5.+13.*smoothstep(.996,1.,k);}
+  depth+=.004+.021*k+.114*drifting*lift;
+  energy*=.11+.89*join;
+  energy*=.42+1.24*slip+.43*grazing;
+  energy*=mix(1.,(1.-smoothstep(.4,1.,lift))*smoothstep(.0,.19,lift)*1.83,drifting);
+  if(part>7.5){
+   // Distinct, world-anchored depths. Near stars sweep past the lens
+   // at the pass. Far ones hold the direction after the shoulder clears.
+   float plane=9.3-10.39*k*k;
+   float ratio=voyage.w/(voyage.z+plane);
+   vec2 shift=-voyage.xy*ratio*course.z/camera.xy;
+   vec2 pin=fract(vertex.xy+shift+vec2(-.003,.002)*t);
+   beat=(camera.xy*pin-course.xy)/size;
+   energy=birth*fade*(.16+.46*id*id)*(.27+.72*k);
+   point=id>.982?7.+10.*u:1.+1.41*u;
+   if(id>.992)point=21.+21.*u;
+   if(k>.963)point+=12.*k;
+   if(u<.37){
+    // Stars expelled from the arm continue on broad, nearly coplanar
+    // orbits. Near dust rises through the aperture and overtakes it.
+    float dt=t-1.65-.37*vertex.z;
+    float a=6.283*vertex.y-.389*dt;
+    float lift=sin(2.81*clamp(dt,.0,1.12));
+    float r=(.11+.79*fract(3.31*id))*(.046+max(dt,0.)*1.19);
+    vec2 q=turn(disc.z)*(vec2(1.,disc.y)*orbit(a)*r);
+    q.y-=lift*(.015+.218*pow(k,5.));
+    q+=orbit(seed)*(.005+.047*id);
+    vec2 site=mix(breach,camera.zw,.39*smoothstep(.09,1.14,dt));
+    beat=(site-course.xy+q*course.z*disc.x)/size;
+    energy=smoothstep(-.12,.14,dt)*(1.-smoothstep(.22,1.55,dt))*(.29+.89*k)*(.47+.71*id);
+    point=(1.1+1.4*k+(id>.968?10.*k+4.:0.));
+   }
+   depth=.6*k;
+  }
+  xy=course.xy+beat*size;
+ }
+ phaseW=vec4(show,body,energy,star?k:depth);
+ gl_PointSize=clamp(point*scene.z*clamp(course.z/762.,.72,1.14)*(1.+lens.y*.49),1.,64.);
+ gl_Position=vec4(xy/camera.xy*vec2(2.,-2.)+vec2(-1.,1.),-depth*.87,1.);
+}
+`],[gl.FRAGMENT_SHADER,`precision highp float;
+uniform vec4 camera,course,scene,swim,lens,voyage,disc;
+uniform vec2 breach;
+varying vec2 offsetW;
+uniform float layer;
+uniform sampler2D mist;
+varying vec3 normalW,localW;
+varying vec4 detailW,phaseW;
+float sat(float x){return clamp(x,0.,1.);}
+float sq(float x){return x*x;}
+float soft(float x){return exp2(-1.443*x*x);}
+vec3 cloud(vec2 x){
+ vec2 r=fract(x);
+ return texture2D(mist,(floor(x)+r*r*(3.-2.*r)+.5)*.0078125).rgb-.5;
+}
+// The starlit surface combines a translucent rim and an opaque core. The glint travels with the pose,
+// the enamel and the inlay remain fixed to the skin.
+uniform sampler2D pattern;
+vec3 gilding(float light,float grain){
+ float d=sat(light+.17*grain);
+ return mix(mix(vec3(.631,.22,.12),vec3(1.02,.561,.16),smoothstep(.12,.67,d)),
+            vec3(1.34,1.11,.625),smoothstep(.57,.99,d));
+}
+vec4 glassWhale(){
+ float t=scene.x,part=detailW.x,u=detailW.y,v=detailW.z;
+ vec3 n=normalize(normalW);
+ float x=localW.x+.5,y=localW.y,z=localW.z;
+ // Perspective makes the view vector noticeably oblique at the close pass.
+ vec3 ray=normalize(vec3((camera.xy*.5-camera.zw)/course.z-offsetW,voyage.w));
+ float facing=sat(abs(dot(n,ray))),edge=1.-facing,rim=pow(edge,2.22);
+ float phi=asin(clamp(sin(v),-.99999,.99999));
+ float sky=sat(dot(n,normalize(vec3(-.36,-.78,.44))));
+ float down=sat(dot(n,normalize(vec3(.25,.91,.26))));
+ float front=sat(dot(n,normalize(vec3(.71,-.32,.72))));
+ vec2 p=vec2(x+.15*z,y-.25*abs(z));
+ vec3 f=cloud(p*vec2(4.1,13.)+vec2(.074*t,1.9));
+ vec3 g=cloud(p*vec2(13.,44.)+f.rg*.89+vec2(.23*t,5.1));
+ vec3 h=cloud(p*vec2(34.,81.)+g.gb);
+ vec3 flake=cloud(p*vec2(450.,541.)+.029*t);
+ vec3 nimbus=.68*f+.34*g+.19*h+.086*flake;
+ float skyglow=.54+.29*sin(15.*p.x+29.*p.y+.71*t+1.52*g.r)+.43*nimbus.b;
+ float glow=sat(skyglow);
+ float streaks=soft((p.y-.71*nimbus.b-.203*sin(10.*x))*6.);
+ float nacre=sat(.45+.42*g.g+.54*f.z+.25*h.y);
+ float sweep=soft((x-.797+.398*(t-3.37)+.29*p.y-.043*g.b)*7.1);
+ float shine=.5+.5*cos(14.1*x+1.88*t+18.*p.y+3.*f.r);
+ float dissolve=phaseW.x-.283*nimbus.r-.151*flake.g;
+ if(dissolve<-.1)discard;
+ float alpha=smoothstep(-.089,.3,dissolve);
+ // Layered mineral colour and wisps in the skin follow the curve of the
+ // body. The tiny glints stay on the skin while the diffuse light rolls.
+ vec2 st=vec2(2.86*x,.97*phi+.34*sin(7.1*x-.72));
+ vec3 cirrus=cloud(st+vec2(-.069*t,6.1)+.55*nimbus.rg);
+ vec3 fleck=cloud(st*vec2(3.9,8.3)+.87*cirrus.rb+nimbus.rg);
+ float lace=.34*cirrus.g+.22*fleck.r+.12*g.b+.056*h.r;
+ float foldLight=phi+.39+.319*sin(7.77*x-1.29+.105*t)+lace;
+ float frost=soft(4.6*foldLight);
+ float ribbon=frost*sat(.47+1.24*cirrus.r+.54*fleck.b+.32*h.g);
+ float reveal=soft((dissolve-.086)*8.3);
+ vec3 gilt=gilding(.19+.49*shine+.14*front+.61*sweep+.29*reveal,h.x);
+ // Light reflected from the disk below. Warmth falls off sharply
+ // when the cheek turns under, leaving a cool core to each shadow.
+ float pearlLight=sat(.032+.707*down+.149*front+.148*nimbus.z);
+ vec3 pearl=mix(vec3(.103,.12,.391),vec3(.627,.729,.899),pearlLight);
+ pearl=mix(pearl,vec3(.98,.726,.614),sat(down*down*(.29+.43*glow)));
+ pearl+=vec3(.31,.49,.77)*(.17+.41*sweep)*sky;
+ vec3 night=mix(vec3(.011,.028,.135),vec3(.149,.061,.334),sat(.52+.98*nimbus.r));
+ vec3 ocean=mix(vec3(.041,.142,.53),vec3(.029,.491,.793),sat(.04+.46*sky+.57*nimbus.g+.22*glow));
+ float key=sat(.984*sky+.52*nimbus.z+.127*streaks-.236-.119*lens.y);
+ vec3 col=mix(night,ocean,key);
+ col+=vec3(.063,.137,.288)*sat(.21+nimbus.z+f.z)*(.46+sky*.54);
+ col+=vec3(.138,.024,.216)*pow(glow,3.)*(1.-sky);
+ col+=vec3(.095,.163,.332)*nimbus.g;
+ col+=vec3(.147,.116,.237)*(.38+sky)*cirrus.r;
+ float crest=soft((n.y+.684+.072*sin(18.*x+3.17*nimbus.b)+.133*f.y)*10.41);
+ vec3 sheen=mix(vec3(.179,.793,1.),vec3(.831,.605,1.),glow*.8);
+ col+=sheen*(sky*sky*.109+crest*.571*sky)*(.21+.79*nacre);
+ col+=vec3(.147,.417,.583)*sweep*(.05+.26*sky);
+ float contact=phaseW.y;
+ // The far flank falls into violet shadow as the shoulder rolls away.
+ float depth=phaseW.w;
+ float grazing=soft((facing-.274)*6.8);
+ float corona=soft((facing-.168)*15.);
+ vec3 lightColour=mix(vec3(.141,.709,.998),vec3(1.,.591,.212),down);
+ float refrain=soft((x-.637+.32*(t-6.86)+.23*y)*8.9);
+ vec3 crown=mix(vec3(.957,.672,.604),vec3(.723,.977,1.),sky);
+ if(part<.5){
+  vec3 ornament=texture2D(pattern,vec2(x,.5+phi*.318309886)).rgb;
+  float mouth=.261-.373*smoothstep(.817,1.024,x);
+  float lip=phi-mouth;
+  float throat=lip-.755*(1.-smoothstep(.22,.81,x))+.109*sin(11.8*x+.97)*(1.-smoothstep(.72,.89,x));
+  float cream=smoothstep(-.059,.044,throat)*smoothstep(.071,.35,x);
+  float band=soft((throat+.197)*5.4);
+  col+=mix(vec3(.027,.33,.546),vec3(.394,.183,.51),glow)*band;
+  col=mix(col,pearl,cream);
+  // A few curved ribbons of refracted light under the throat.
+  float reflection=throat-.646+.152*sin(10.*x+1.81)+.044*g.y;
+  float sun=soft((x-.727-.051*sin(t*1.62))*4.7)*cream;
+  col*=1.-.164*cream*soft((throat-.269)*3.4);
+  col+=sun*vec3(.172,.074,.062)*(soft(reflection*7.6)+soft((reflection-.369)*11.6));
+  col+=sun*vec3(.268,.205,.167)*soft((reflection-.311-.091*sin(18.*x))*30.)*sat(.21+.62*nimbus.r+.47*shine);
+  float fold=throat-.397+.25*sin(6.27*x-1.94);
+  float shell=soft(fold*4.1)*smoothstep(.37,.77,x);
+  col+=vec3(.30,.189,.236)*shell*(.41+.59*nacre);
+  col+=vec3(.239,.206,.179)*soft((fold-.238)*14.)*shell;
+  col+=gilt*soft((throat-.016)*49.)*smoothstep(.21,.56,x)*.48;
+  col+=vec3(.33,.813,.983)*band*soft((throat+.087)*25.)*.56;
+  float crease=soft(lip*49.)*smoothstep(.815,.923,x);
+  col=mix(col,vec3(.052,.026,.181),crease*.56);
+  col+=vec3(.137,.239,.342)*soft((lip-.052)*34.)*smoothstep(.812,.929,x);
+  // The throat has soft, fluted bands that converge toward the nose.
+  // Keep the underside pearly instead of filling it with hard stripes.
+  float recess=smoothstep(.14,.41,throat)*smoothstep(.41,.79,x)*(1.-smoothstep(.91,1.,x));
+  float filaments=throat+.17*sin(7.1*x-2.18)+.103*pow(1.-x,2.);
+  float channels=filaments*(23.+11.3*smoothstep(.78,.975,x))+.49*cirrus.g;
+  float pleat=pow(.5+.5*sin(channels),4.);
+  float caustic=soft((filaments-.818+.173*cos(6.43*x+.71*t)+.067*nimbus.g)*10.);
+  col*=1.-recess*(.131*pleat+.036*(1.-shine));
+  col+=recess*vec3(.234,.224,.271)*(.327*pow(.5+.5*sin(channels-1.69),6.)+caustic*.53);
+  col+=vec3(.272,.188,.146)*soft((filaments-.55+.023*sin(t-17.*x))*56.)*recess;
+  // The light only skims the top ridges as the far flank rolls away.
+  float cloudRim=soft((facing-.29-.171*f.g-.072*g.x)*8.42);
+  col+=sheen*sky*cloudRim*sat(.249+.713*fleck.r+.587*cirrus.b)*(.24+.19*shine);
+  // Shade the shoulder and the shadow beneath the long crest.
+  col*=1.-.40*soft(length(vec2(13.*(x-.617),2.8*(phi-.759))));
+  col*=1.-.32*soft(length(vec2(15.*(x-.68),5.46*(phi+.491))));
+  vec3 milk=mix(vec3(.132,.605,.963),vec3(.89,.863,1.),sat(.09+sky*.64+.23*shine));
+  float fire=soft((x-.93+.113*t+.13*phi)*5.43);
+  vec3 polar=mix(vec3(.067,.87,1.),vec3(1.,.395,.994),sat(.27+.41*glow+.54*cirrus.r));
+  col+=polar*(.148*frost+.392*ribbon)*(.81+.26*shine)*(1.-.65*cream);
+  col+=vec3(.224,.502,.967)*soft(foldLight*16.)*ribbon*(.31+.66*fire);
+  col+=vec3(.057,.171,.346)*soft((foldLight-.52-.35*fleck.g)*5.1)*sat(.36+cirrus.r);
+  col*=1.+.12*cirrus.r+.082*fleck.b;
+  milk=mix(milk,polar,.29);
+  col=mix(col,milk,sat(ornament.r*(.31+.26*glow+.15*fleck.r)));
+  col+=sheen*ornament.r*(.069+.136*sweep+.272*refrain);
+  col=mix(col,gilt,sat(ornament.g*(.71+.16*sweep+.13*shine)));
+  col+=vec3(1.,.71,.32)*ornament.g*(.13+.58*sweep+.61*refrain)*shine;
+  col+=vec3(1.,.79,.62)*sweep*(.235*ornament.r+.236*ornament.g+.364*ornament.b);
+  col+=mix(vec3(.25,.63,.89),vec3(1.,.99,.82),shine)*ornament.b;
+  col+=vec3(.12,.261,.36)*soft((n.y+.471+.18*f.z+.075*g.b)*9.5)*sky*sky*(.38+.81*shine);
+
+ }else{
+  float chord=.5+.5*cos(v),root=smoothstep(.05,.49,u);
+  float taper=smoothstep(.51,1.,u);
+  float rib=abs(cos(v));
+  float blade=sin(5.63*u+1.7*chord+.72*t);
+  float rays=chord-.139*blade*u;
+  float thread=pow(sat(.5+.5*cos(38.*rays+1.23*blade)),12.);
+  float rimLine=soft((chord-.904+.08*u)*81.);
+  vec3 pale=mix(vec3(.071,.067,.326),vec3(.152,.699,.963),sat(.26+.41*sky+.284*glow+.27*blade+.41*nimbus.g));
+  vec3 veil=mix(pale,vec3(.842,.611,.988),sat(.74*taper+.68*sq(chord)+.173*nacre));
+  veil+=vec3(.298,.237,.256)*thread*(.41+.58*u);
+  veil+=sheen*(pow(rib,8.)*.59+.147*shine);
+  veil=mix(veil,gilt,.73*rimLine);
+  veil=mix(veil,vec3(1.052,.813,.644),taper*sat(.21+rib*.66));
+  // Thin sheets catch slightly different colours on either side of
+  // each flute. The bright hairlines move over the crests of the fins.
+  float edgeLine=1.-smoothstep(.0,.118,min(chord,1.-chord));
+  float broad=1.-smoothstep(.19,.92,rib);
+  float film=rays+.057*sin(4.11*u-.76*t+3.*chord)+.036*cirrus.b;
+  float wingPhase=film*32.4+2.45*u+.74*blade;
+  float iridescence=.5+.5*sin(wingPhase*.31+.56*t+1.8*fleck.g);
+  float glintLine=pow(sat(.5+.5*cos(wingPhase)),32.);
+  vec3 frostLight=mix(vec3(.177,.412,.907),vec3(.376,.951,1.),iridescence);
+  veil*=1.-.286*broad*(.68+.32*sin(wingPhase+1.49))*(.57+.43*u);
+  veil+=vec3(.167,.026,.246)*broad*(1.-iridescence);
+  veil+=frostLight*broad*(.089+.191*glintLine+.093*sin(wingPhase));
+  float ripple=soft((film-.37-.136*sin(5.1*u+.32*t))*19.);
+  veil+=mix(vec3(.341,.392,.976),vec3(.947,.617,.548),shine)*ripple*(.16+.27*cirrus.g);
+  veil+=sheen*(.21*cirrus.g+.23*nimbus.x+.102*h.y)*broad*(.69+.39*shine);
+  veil+=vec3(.97,.717,.56)*edgeLine*(.064+.33*sweep+.13*refrain);
+  vec3 base=mix(vec3(.086,.061,.296),vec3(.089,.37,.611),sat(.87*sky+.24*nimbus.b));
+  col=mix(mix(col,base,.7),veil,root*(abs(part-3.)<.5?.66:.93));
+  col+=gilt*soft((chord-.068)*55.)*root*.91;
+  // Cross the grain with two finer, tapered strands of inlay. A single
+  // four-point gleam picks up the line where it turns into the leading edge.
+  if(part<2.5){
+   float fork=step(1.5,part);
+   float swash=.27+.13*sin(u*7.31+.57)+.389*u*u+.128*fork;
+   float trim=chord-swash;
+   float roundTip=smoothstep(.074,.38,u)*(1.-smoothstep(.62,.88,u));
+   float pen=soft(trim*64.)*roundTip;
+   float threadlet=soft((trim-.073+.109*sin(4.27*u))*88.)*roundTip;
+   vec2 a=vec2(u-.587-.072*fork,trim*.37);
+   float glint=soft(a.x*274.)*soft(a.y*19.)+soft(a.y*272.)*soft(a.x*21.);
+   float arabesque=soft((trim-.16)*12.)*soft((u-.492)*7.);
+   float accent=soft((chord-.825+.18*sin(4.77*u))*44.)*smoothstep(.18,.68,u);
+   col+=vec3(.191,.51,.87)*arabesque*.41;
+   col=mix(col,gilt,sat(pen*.92+threadlet*.68+accent*.93));
+   col+=crown*glint*(.63+.81*shine);
+  }
+  alpha*=1.-.29*root*(1.-.78*pow(rib,3.))*(.41+.80*u);
+  if(part>3.5)alpha*=.79;
+  col*=.717+.252*smoothstep(-.106,.16,depth);
+  if(abs(part-2.)<.4){
+   float filigree=soft((chord-.35-.216*sin(u*7.41-.92))*9.13);
+   vec3 indigo=mix(vec3(.031,.096,.295),vec3(.024,.384,.651),sky*.53+.29*shine);
+   col=mix(col,indigo,.47*(1.-taper*.53)*(1.-rib*.71));
+   col+=vec3(.253,.136,.237)*filigree*(.39+.58*nacre)*root;
+   col+=vec3(.051,.22,.313)*soft((chord-.69+.11*blade)*27.)*root;
+  }
+ }
+ float veilLight=sat(.39+.73*sky-.21*down+.37*nimbus.r+.12*fleck.g);
+ float grazingStrength=mix(.39,.93,veilLight);
+ col+=sheen*(.098*edge+.45*rim)*grazingStrength;
+ col+=lightColour*grazing*(.136+.31*nacre+.21*refrain)*grazingStrength;
+ col+=crown*corona*(.112+.164*shine)*grazingStrength;
+ col+=vec3(.974,.504,.229)*refrain*rim*.69;
+ col+=vec3(.88,.474,.332)*rim*down*.54;
+ col+=vec3(.42,.75,.987)*pow(sat(.54+flake.x*.77+h.y*.42),7.)*(.096+.18*sky);
+ // The light on the nearest arm rolls from the crown toward the flukes.
+ float glancing=soft((t-3.36+(x-.82)*1.94+.37*y)*5.63);
+ col+=glancing*vec3(1.,.678,.295)*(.34*down+.276*rim+.081*nacre);
+ col+=vec3(.77,.56,.12)*pow(sat(.16+.9*flake.g+.53*g.r+.62*flake.b),11.)*(.37+.82*sweep);
+ if(t<2.47){
+  // Only the stars on the near side veil the body. At the crossing,
+  // the arm lights the leading edge before the back breaks through.
+  float sn=sin(disc.z),cs=cos(disc.z);
+  vec2 q=mat2(cs,-sn,sn,cs)*offsetW;
+  float radial=length(q*vec2(1.,1./disc.y))*2./disc.x;
+  float front=q.y*voyage.z/(disc.y*voyage.w);
+  float depthToArm=voyage.z-lens.x+depth-front-.163*nimbus.x;
+  float bank=(1.-smoothstep(.66,1.041,radial))*(.7+.32*nimbus.r);
+  float veil=bank*(1.-smoothstep(-.197,.394,depthToArm));
+  alpha*=1.-.724*veil;
+  col+=vec3(.152,.496,.821)*veil;
+  col+=vec3(.99,.637,.318)*soft((depthToArm-.072)*5.97)*(.44+rim)*bank;
+ }
+ // Paint both sides of the junction with a single continuous field.
+ // It depends on the unbent surface position, not which mesh is visible.
+ float saddle=0.;
+ if(part<.5||abs(part-2.)<.4){
+  float span=abs(z);
+  saddle=(1.-smoothstep(.137,.286,x))*(1.-smoothstep(.046,.127,span));
+  float vert=(y-.004)/(.015+.098*max(.0,x-.067));
+  float shade=smoothstep(-.76,.93,vert);
+  float line=y+.004-.004*sin(x*28.+t*.77)-.042*span;
+  float silk=soft((line+.008)*91.);
+  vec3 rootHue=mix(vec3(.046,.339,.754),vec3(.121,.089,.41),shade);
+  rootHue+=vec3(.071,.183,.226)*silk+vec3(.22,.171,.34)*nimbus.r;
+  rootHue+=vec3(.072,.121,.17)*nacre+vec3(.086,.073,.229)*fleck.g;
+  rootHue+=vec3(.177,.522,.74)*soft((line+.008+.149*span)*364.)*(.23+.35*shine);
+  rootHue+=vec3(.117,.237,.4)*soft((line-.004-.002*g.y)*990.)*(.31+.69*shine);
+  // The pale band opens out into two fine, branching gold veins.
+  float vein=x-.196+1.33*span-3.84*z*z;
+  vec3 split=mix(vec3(.382,.776,1.),vec3(1.,.681,.264),.31+.69*shine);
+  rootHue+=split*soft(vein*449.)*smoothstep(.017,.079,span)*.66;
+  rootHue+=sheen*soft((vein+.017)*336.)*smoothstep(.006,.084,span)*.28;
+  col=mix(col,rootHue,saddle);
+  alpha=mix(alpha,smoothstep(-.089,.3,dissolve),saddle);
+ }
+ // Compress the brightest colours gently so gilt keeps its warm hue.
+ vec3 peak=max(col-.681,vec3(0.));
+ col=min(col,vec3(.681))+peak/(1.+1.94*peak);
+ col+=mix(vec3(.46,.996,1.),vec3(1.,.736,.35),.51+.44*sin(14.*dissolve+.61*x))*reveal;
+ // Distance cools the silhouette. A luminous rim remains a moment longer.
+ float distant=smoothstep(2.2,7.1,lens.x);
+ col=mix(col,col*.63+vec3(.08,.294,.637)*(.48+rim),distant);
+ // Fade the last grazing rays into the surrounding dust, without
+ // softening the gold inlay or the cast shadow on the shoulder.
+ float mistWidth=.381+.091*lens.y+.147*nimbus.r+.088*fleck.g;
+ float boundary=smoothstep(.006,mistWidth,facing);
+ float tenuous=part<.5?1.:.614;
+ float skin=.21+.79*boundary;
+ float airy=mix(1.,skin,tenuous*(1.-.919*saddle));
+ float fringe=(1.-boundary)*grazingStrength*(1.-saddle);
+ col=mix(col,vec3(.27,.73,.998),fringe*.211);
+ float opacity=scene.y*alpha*contact*(1.-.228*distant)*airy;
+ return vec4(col*opacity,opacity);
+}
+
+// Shafts, disturbed dust and two receding fronts. The closest mist moves
+// with the shoulder. The more distant filaments turn much more slowly.
+vec4 whaleSky(){
+ float t=scene.x,birth=smoothstep(0.,.63,t),fall=1.-smoothstep(scene.w-.82,scene.w,t);
+ float fog=scene.y*birth*fall;
+ vec2 point=localW.xy,uv=point/camera.xy;
+ vec2 p=(point-course.xy)/course.z;
+ vec2 heart=(point-camera.zw)/course.z;
+ vec2 frame=(point-camera.xy*.5)/course.z;
+ float roll=swim.x,c=cos(roll),s=sin(roll);
+ vec2 k=mat2(c,-s,s,c)*p;
+ float pool=soft(length(k*vec2(1.43,3.24))/clamp(course.w,.27,1.58));
+ float halo=soft(4.17*length(k-vec2(.23,-.02)*min(course.w,1.))/clamp(course.w,.24,1.27));
+ float wake=soft(k.y*4.17)*soft(1.72*(k.x+.44));
+ float on=smoothstep(4.46,6.64,t)*(1.-smoothstep(8.36,9.84,t));
+ float climb=soft((t-1.67)*1.29);
+ float az=(uv.x-.747+.013*t+.38*voyage.x/(voyage.z+6.))/(uv.y+.51);
+ vec2 far=frame+voyage.xy*voyage.w/(voyage.z+3.42);
+ vec2 w=vec2(far.x,far.y+.124*far.x)*vec2(3.2,7.71)+vec2(0.,-.092*t);
+ vec3 grain=cloud(w);
+ grain+=cloud(2.17*w+grain.xy*.67)*.47;
+ grain+=cloud(4.35*w+grain.yz)*.31;
+ grain+=cloud(9.95*w)*.18;
+ float bands=.27+cloud(vec2(az*42.,1.+t*.094)).x*.34+cloud(vec2(az*114.+t*.35,1.63)).y*.17;
+ float shaft=soft((az+.21)*1.5)*bands*bands*max(.0,1.-uv.y*1.4{% endraw %}

@@ -1,0 +1,29 @@
+{% raw %}way+=(target-sway)*(1-Math.exp(-Math.min(.08,dt)*4.6));
+  breath(t,dt);receive(t);
+  const take=journey?.thaw>=0&&journey.ember;
+  const pair=journey?.kind===2&&journey.seaPhase>=0&&journey.seaPhase<.986;
+  const lens=journey?.iris;
+  const guest=!reduced&&journey?.cameo;
+  const moon=moonSong.active(t),token=locketEcho.active(t);
+  const ctx=foreground(take||pair||lens&&!lens.open||guest&&guest.phase<1.78||drop||littleWhale.active||moon||token);
+  if(!ctx)return;
+  if(take)descend(ctx,journey,t);
+  if(pair)escortWhales(ctx,journey,t);
+  if(lens)throughLocket(ctx,lens,t);
+  if(guest)seaGuest.draw(ctx,guest,lens,t);
+  if(drop)carry(ctx,t);
+  if(moon)moonSong.draw(ctx,t);
+  if(token)locketEcho.draw(ctx,t);
+  if(littleWhale.active)littleWhale.draw(ctx,t,dt)
+ }
+ return {tick,get sway(){return sway}}
+})();
+motionMode(reduced,false);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){album.cancel();endTour();stopSummon();releasePointer();stopDisc();if(music)mute();previous=0}});
+</script><!-- 素材溯源：标记取自项目提供的大肥鱼参考图围裙鲸鱼纹样。原作者、权利人及对外传播或商用授权待确认。冬夜村落、雪山星空和远鲸由内置 OpenAI 图像生成工具创作，已嵌入本页。薄雾、光尘、晶体、鲸群和粒子运动由本页程序绘制。音乐采用 J. Pierpont 的 Jingle Bells 旋律，Web Audio 自编配合成，未使用第三方录音。 -->
+<!-- 远景由内置 OpenAI ImageGen 创作，雪山、云层与星空烘焙为单张 WebP，倒影及环境光由 WebGL 合成。 -->
+<!-- 远鲸材质生成提示词
+A single beautiful ethereal humpback whale swimming slowly through a black cosmic ocean, isolated VFX emission plate on pure pitch-black background, panoramic landscape 3:2 image. Wide side-on three-quarter view, its softly smiling blunt head on the RIGHT, long narrow peduncle and forked tail lifted on the LEFT, one elegant long pectoral fin curling downward and forward. Entire whale visible with generous black margin, silhouette reads immediately. Whale made of a midnight translucent blue nebula, anatomically graceful and believable, with an exquisite blue-white luminous contour from rim light, a few tiny warm gold stars inside the body and sparkling stardust peeling off the left tail. Delicate sweeping ivory ventral pleats, fine constellation-like strands rather than dense glitter. Interior of body has very soft smoky ultramarine luminosity and auroral current, it is a ghost of light seen through deep dark water. Sophisticated cinematic dream realism, contemporary planetarium art. Head and back are legible in medium brightness; the brightest feature is the silvery cyan rim along the forehead, dorsal ridge and ventral flipper. No sea surface, waterline, moon, planets, galaxies in background, no other figures, no text, no labels, no typography. The empty BACKGROUND must be plain solid black everywhere to composite with additive light. Composition is horizontal, tail at x 12% y 31%, head at x 83% y 47%, pectoral fin reaches y 75%.
+-->
+</html>
+{% endraw %}

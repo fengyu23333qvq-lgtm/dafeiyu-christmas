@@ -1,0 +1,923 @@
+{% raw %} -1 C-44 -6 -10 -21 -1 -111 M-62 -2 Q-23 -9 -5 -55 M-50 -1 H-11 Q0 -1 0 -13 V-45');
+   c.strokeStyle='#080d21ad';c.lineWidth=4.5;c.stroke(mount);
+   c.strokeStyle=brass;c.lineWidth=2.2;c.stroke(mount);
+   star(c,-22,-22,17,'#4b3024');star(c,-22,-23,16,'#fff2c1');star(c,-22,-23,8,'#c99052');
+   for(const x of [-74,-91]){c.fillStyle='#ffeab8';c.beginPath();c.arc(x,-9,2.1,0,TAU);c.fill();c.beginPath();c.arc(-9,x,2.1,0,TAU);c.fill()}
+   c.restore()
+  }
+ }
+ function compose(k){
+  if(!k.img.naturalWidth||k.ready)return;
+  const b=k.face;expose(k,b);
+  const w=k.sampleW=economy?48:96,h=w*1.5;
+  const thumb=make(w,h),a=thumb.getContext('2d',{willReadFrequently:true});
+  a.drawImage(b,0,0,w,h);
+  // One small, correctly proportioned colour image for the transition.
+  // Preserve the original downsample for ambient reflected light.
+  k.pixel=a.getImageData(0,0,w,h).data;
+  a.drawImage(b,0,0,32,32);
+  const bytes=a.getImageData(0,0,32,32).data;
+  // Capture the colour of light reflected into the water near each end.
+  // A tiny, fixed sample is enough and keeps rendering independent of files.
+  k.bounce=[.25,.75].map(y=>{
+   const sum=[0,0,0];
+   for(let v=-5;v<6;v++)for(let u=3;u<29;u++){
+    const off=(u+(32*y+v)*32)*4;
+    for(let j=0;j<3;j++)sum[j]+=bytes[off+j]**2
+   }
+   const rgb=sum.map(v=>Math.sqrt(v/286)/255);
+   const mean=(rgb[0]+rgb[1]+rgb[2])/3;
+   return rgb.map((v,j)=>Math.max(.019,(1.97*v-.97*mean)*[.92,1.07,1.12][j]))
+  });
+  const thumbFace=thumbnail(b),thumbBack=new Image();
+  thumbBack.alt='';thumbBack.src=smallBack;
+  thumbFace.className=thumbBack.className='smallPrint';k.node.insertBefore(thumbFace,k.foil);k.node.insertBefore(thumbBack,k.foil);k.ready=true
+ }
+ // Only two close-ups can be in flight. Keep a small texture for each
+ // distant print and reserve full-resolution varnish for those two.
+ const enlarged=new Map();
+ function closeUp(o,pic){
+  if((o.i!==view&&o.i!==travel?.fromIndex)||!pic.ready)return pic.face;
+  const size=limit(Math.ceil(inspectH*ratio*scale*.026)*48,480,economy?720:960);
+  if(pic.face.width>=size)return pic.face;
+  const existing=enlarged.get(pic);
+  if(existing&&existing.width>=size)return existing;
+  for(const [k,b] of enlarged){
+   if(k!==pic&&(k===images[view]||k===images[travel?.fromIndex]))continue;
+   volume?.evict(b);enlarged.delete(k);b.width=b.height=1
+  }
+  const next=make(size,size*1.5);expose(pic,next);enlarged.set(pic,next);
+  next.addEventListener('contextrestored',()=>{
+   if(enlarged.get(pic)===next){volume?.evict(next);enlarged.delete(pic)}
+  },{once:true});
+  return next
+ }
+ function imageSet(data){
+  for(const b of enlarged.values()){volume?.evict(b);b.width=b.height=1}
+  enlarged.clear();
+  for(const k of images){volume?.evict(k.face);k.node.remove();k.img.onload=null}
+  list=data;
+  images=data.map((p,i)=>{
+   const img=new Image(),node=document.createElement('div'),foil=document.createElement('span'),back=new Image();
+   const n=list.length>24?336:list.length>18?384:list.length>5?480:600,face=make(n,n*1.5);
+   node.className='memory';node.hidden=true;back.src=backURL;back.alt='';foil.className='foil';
+   node.append(face,back,foil);planes.append(node);
+   const k={img,node,face,foil,ready:false,w:p.w,h:p.h,title:p.title,full:!!p.full,fx:p.fx,fy:p.fy,
+    turn:0,want:0,spin:null,sx:0,sy:0,vx:0,vy:0,hover:0,rock:0,speed:0,showBack:false};
+   face.addEventListener('contextrestored',()=>{
+    if(images[i]!==k||!k.ready)return;
+    expose(k,face);volume?.evict(face)
+   });
+   img.decoding='async';img.src=p.src;
+   img.onload=()=>{if(images[i]!==k)return;compose(k)};
+   return k
+  });
+  prevLayout='';pendingLayout=null
+ }
+
+
+ function star(c,x,y,r,color){
+  c.fillStyle=color;c.beginPath();c.moveTo(x,y-r);
+  c.quadraticCurveTo(x+r*.066,y-r*.075,x+r*.8,y);c.quadraticCurveTo(x+r*.066,y+r*.075,x,y+r);
+  c.quadraticCurveTo(x-r*.066,y+r*.075,x-r*.8,y);c.quadraticCurveTo(x-r*.066,y-r*.075,x,y-r);c.fill()
+ }
+ function radial(c,x,y,r,stops){
+  const a=c.createRadialGradient(x,y,0,x,y,r);for(const [n,col] of stops)a.addColorStop(n,col);
+  c.fillStyle=a;c.fillRect(x-r,y-r,r*2,r*2)
+ }
+ const halos=tones.map(col=>{let c=make(96,96);radial(c.getContext('2d'),48,48,48,[[0,col],[.07,col+'ca'],[.28,col+'53'],[.60,col+'17'],[1,col+'00']]);return c});
+ function shine(x,y,r,col=0,alpha=1){
+  if(alpha<=.001||r<.08)return;
+  let old=ctx.globalAlpha;ctx.globalAlpha=old*clamp(alpha);ctx.drawImage(halos[col],x-r,y-r,2*r,2*r);ctx.globalAlpha=old
+ }
+ function flash(x,y,r,a=1,col=0){if(a<=.001)return;shine(x,y,4*r,col,.58*a);ctx.save();ctx.globalAlpha*=clamp(a);star(ctx,x,y,r,'#fff8e8');ctx.restore()}
+ function pathBox(c,x,y,w,h,r=0){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
+ function gild(c,w,h){
+  let a=c.createLinearGradient(-w/2,-h/2,w*.55,h*.46);
+  ['#a46e37','#f9de98','#fff5d4','#c39757','#8c5d34','#f3ce83','#fff5d7','#ddaf70','#97643e','#f3c67b','#ffefc4'].forEach((v,i)=>a.addColorStop(i/10,v));return a
+ }
+ // Y points down, +Z points into the water. Unit length is one print height.
+ // A position is chosen once, never recomputed to fit a camera move.
+ const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+ const along=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k,p[2]+v[2]*k];
+ const turn3=(a,b,x,y)=>[a[0]*x+b[0]*y,a[1]*x+b[1]*y,a[2]*x+b[2]*y];
+ function axes(yaw,pitch,roll){
+  const c=cos(yaw),s=sin(yaw),u=cos(pitch),v=sin(pitch),r=cos(roll),q=sin(roll);
+  const X=[c,0,s],Y=[-s*v,u,c*v];
+  return [turn3(X,Y,r,q),turn3(Y,X,r,-q),[-s*u,-v,c*u]]
+ }
+ const wrap=a=>Math.atan2(sin(a),cos(a));
+ let orbit,retreat,approach,horizon,tilt,inspectH,inspectY,baseF,readingF;
+ const longLens=4.2;
+ // Pick once for the entire visit, including edits, rotations and returns.
+ // Each candidate has been checked for open water between the near prints.
+ const grouping=[123602,70141,150622][Math.floor(Math.random()*3)];
+ const tideStart=113*Math.random();
+ let pendingLayout;
+ function layout(budget=Infinity){
+  const lines=+!!note.wish + +!!note.sender;
+  scale=Math.min(devicePixelRatio||1,economy?1.22:2,Math.sqrt((economy?1260000:3230000)/(W*H)));
+  const key=[W,H,list.length,lines].join('/');
+  if(key===prevLayout&&!pendingLayout)return true;
+  if(key!==pendingLayout?.key)pendingLayout={key,stream:arrange(lines)};
+  const start=performance.now();
+  do{
+   if(pendingLayout.stream.next().done){
+    pendingLayout=null;prevLayout=key;
+    return true
+   }
+  }while(performance.now()-start<budget);
+  return false
+ }
+ function* arrange(lines){
+  landscape=W>H*1.04;small=H<571&&W>H;
+  const top=small?54:W>1000?Math.max(102,H*.143):H<=720&&W<H?111:Math.max(154,H*.149);
+  const lower=(small?(H<411?109:135):W<=760&&W<H?(H<=720?148:158):181)+(lines>1?(small?26:23):0);
+  ax=W*.5;area=Math.max(H*.367,H-top-lower);ay=top+area*.5;
+  const fullTop=small?19:Math.min(top,Math.max(56,H*.071));
+  const fullBase=small?(H<411?119:148):H<730?(W>760?191:153):W>760?192:161;
+  inspectY=(H+fullTop-fullBase)*.5;
+  inspectH=Math.min(W*1.215,Math.max(H*.49,H-fullTop-fullBase)*.96);
+  const n=list.length;
+  frame=Math.min(area,W*.95);
+  focal=baseF=Math.max(W*.606,Math.min(W*.853,H*.351));
+  readingF=Math.max(focal,H*.691);
+  // The lens circles an anchor inside the group. Long screens can stand
+  // a little farther away without changing the order or azimuths.
+  const lead=Math.min(W*(n===1?.752:n===2?.484:.421),area*(n===1?.79:n===2?.58:.548));
+  const first=n===1?1.39:n===2?2.26:1.54;
+  orbit=limit(focal/lead-first,.19,2.18);
+  approach=Math.max(.085,first+orbit-focal/inspectH-.355);
+  horizon=limit(area/focal,.482,1.43);
+  tilt=limit(.5*horizon,.265,.55);
+  let state=(n===18?grouping:19189)+34711*n;
+  const dice=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296;
+  // Sort by sector, not by screen position. Test points in the entire
+  // volume, leaving space both along the sight line and between neighbours.
+  // A tall screen gets a little more vertical space between neighbours.
+  const placed=[],step=TAU/n,extra=1+.49*smooth((n-19)/17);
+  for(let i=0;i<n;i++){
+   const j=i>n*.5?i-n:i;
+   const slots=Math.abs(j);
+   let best=-Infinity,chosen=null;
+   const start=n<=3||i===0;
+   const phase=dice()*TAU,rate=.287+.231*dice();
+   const turn=i===0?-.13:(dice()>.5?1:-1)*(.103+dice()*.433);
+   const bank=i===0?-.016:(dice()-.5)*.484;
+   const pitch=i===0?-.026:(dice()-.5)*.464;
+   const size=i===0||n<=2?1:.827+.25*dice();
+   for(let trial=0;trial<(start?1:132);trial++){
+    let angle=step*(j+(dice()-.5)*.74);
+    let radius=extra*(1.61+2.64*dice()),v=(dice()-.5)*.581;
+    if(n<=3||i===0){
+     angle=n===2?i?.291:-.291:i===0?0:j*.427;
+     radius=n<=2?first:i===0?first:2.93;
+     v=n===2?(i?.103:-.114):i===0?-.008:-.214*j
+    }else if(n<8){
+     angle=(j>0?1:-1)*(.337+.397*(slots-1)+.12*dice());radius=2.52+1.9*dice()
+    }else if(slots===1){
+     const adj=Math.sign(j);
+     angle=adj*(.38+(adj>0?.026:0)+.051*dice())*Math.min(1,21/n);
+     v=-adj*(adj>0?.139+.108*dice():.159+.083*dice());
+     radius=extra*(2.59+.53*dice())
+    }else if(slots===2){
+     const adj=Math.sign(j);
+     angle=adj*(.395+(adj>0?.054:0)+.082*dice())*Math.min(1,22/n);
+     v=adj*(adj>0?.204+.092*dice():.227+.059*dice());
+     radius=extra*(4.287+.33*dice())
+    }
+    const x=sin(angle)*radius,d=cos(angle)*radius;
+    let loss=0,smallest=4;
+    for(const b of placed){
+     const sep=Math.hypot(x-b.x,d-b.d);
+     const da=Math.abs(wrap(angle-b.angle)),gap=Math.max(da/.89,Math.abs(v-b.v)/1.23);
+     const angular=.5*(size/radius+b.hand/b.radius);
+     const physical=.5*(size+b.hand);
+     // Keep enough space for the thickness, tilt and slow tides. Leave
+     // some gaps in azimuth; cards sharing a bearing differ in height.
+     loss+=4.8*Math.max(0,1.22*physical+.137-sep)+1.28*Math.max(0,1.011-gap/angular);
+     loss+=.081*Math.max(0,.57-da/step)**2;
+     if(slots>=3&&slots<=6&&Math.abs(angle)<1.59&&Math.abs(b.angle)<1.59){
+      // Check for a very close card eclipsing the next one near the
+      // edges of the wide opening view. Real occlusion on turns is OK.
+      for(const eye of [1.64,2.15]){
+       const a0=d+eye,a1=b.d+eye;
+       const gap=Math.max(Math.abs(x/a0-b.x/a1),Math.abs(v*radius/a0-b.v*b.radius/a1)*.83);
+       loss+=.49*Math.max(0,.79-gap/(.5*(size/a0+b.hand/a1)))
+      }
+     }
+     smallest=Math.min(smallest,sep/physical)
+    }
+    const prev=placed[i-1];
+    if(prev){
+     const run=angle<0?angle+TAU:angle,last=prev.angle<0?prev.angle+TAU:prev.angle;
+     loss+=.46*Math.max(0,run-last-step*1.396)+.099*Math.max(0,Math.abs(radius-prev.radius)-1.53*extra);
+     loss+=.013*Math.max(0,.57-Math.abs(radius-prev.radius));
+     loss+=.023*Math.max(0,.095-Math.abs(v-prev.v))/.095
+    }
+    const score=.069*dice()+.048*Math.min(1.51,smallest)-loss;
+    if(score>best){best=score;chosen={i,x,d,radius,angle,v,hand:size,phase,rate,pic:images[i]}}
+   }
+   const b=chosen;
+   b.y=b.v*b.radius*limit(1.427*horizon,.698,1.87);
+   if(n===18){
+    // On a narrow viewport reveal more of the space above and below
+    // the near print. Retain depth when the phone rotates.
+    const tall=smooth((horizon-.65)/.61),side=grouping===70141?-1:1;
+    if(grouping===123602&&j===2||grouping===150622&&j===-2){
+     b.angle*=1-.44*tall;
+     b.y*=1+.132*tall
+    }
+    if(grouping===70141&&j===-2)b.angle*=1-.376*tall;
+    if(slots===1&&j===1&&grouping!==70141)b.y*=1-.52*tall;
+    b.x=b.radius*sin(b.angle);b.d=b.radius*cos(b.angle);
+    b.y*=side
+   }
+   b.a=-b.angle+turn;b.p=pitch-.49*Math.atan2(b.y,b.radius);b.r=bank;
+   placed.push(b);
+   if(i%4===3)yield
+  }
+  cache=placed;
+  // At the very end of a manual pull-back one can see the group from
+  // above. Distance is derived from the same world coordinates, no grid.
+  retreat=0;
+  const angle=Math.min(W*.481,area*.485)/(baseF*longLens);
+  for(const k of cache)retreat=Math.max(retreat,(k.radius+.656*k.hand+.158)/angle-k.y+.16);
+ }
+
+ // Water is a continuous xyz volume. +Y points down, +Z into the opening
+ // shot. All headings are in radians, unwrapped while dragging the lens.
+ const mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+ let eye,world,entry=1,guideLight=0,bearing=0,starPass=false;
+ // Keep the heading chosen at the top of the dive. If the selected
+ // card is behind us in the overhead view, descend on this side of it
+ // rather than taking a half-turn around the vertical axis.
+ function approachAngle(k){
+  const turn=wrap(k.angle-cam.x),over=smooth((-cam.z-.272)/.488);
+  return lerp(turn-limit(turn,-.73,.73),turn,smooth(over/.58))
+ }
+ function sampleWorld(k,t){
+  const s=k.phase,f=(t+tideStart)*k.rate+s,m=reduced?0:1,p=k.pic;
+  const wave=sin(f*.77+s),eddy=cos(f*1.28+.7);
+  const side=.071*wave+.036*cos(f*.789-k.y*.59)+p.sx*k.radius/focal*.67;
+  const out=.097*eddy+.067*sin(s-f*.676)-.084*p.hover;
+  const x=k.x+m*(cos(k.angle)*side+sin(k.angle)*out);
+  const z=k.d+m*(-sin(k.angle)*side+cos(k.angle)*out);
+  const y=k.y+m*(.101*sin(f)+.048*cos(f*.713+k.x*.45)-.034*p.hover+p.sy*k.radius/focal*.66);
+  return {i:k.i,P:[x,y,z],a:k.a+m*(.154*wave+.057*eddy+.069*breezeX+1.13*p.sx/frame),
+   p:k.p+m*(.122*cos(f*.899)-.048*wave-.085*breezeY-p.sy/frame),
+   r:k.r+m*(.092*sin(f*.795+s)-.037*cos(f*.54)+.032*breezeX+.94*p.sx/frame),
+   size:k.hand,hover:p.hover,turn:p.turn,rock:p.rock,spin:p.spin}
+ }
+ function basis(pose){
+  [pose.L,pose.V,pose.Z]=axes(pose.a,pose.p,pose.r);
+  return pose
+ }
+ function cameraAt(id){
+  if(id<0){
+   const far=smooth((-cam.z-.272)/.488),away=clamp(-cam.z/.52);
+   const m=reduced?0:1-far;
+   const a=-cam.x-.013*dx*m,p=lerp(-cam.y-.017*dy*m,-pi*.5,far);
+   const pose=basis({a,p,r:0,axis:ay,focus:0,far});
+   const r=lerp(orbit-approach*clamp(cam.z/.46)+1.48*away,retreat/longLens,far)*(1+(longLens-1)*far);
+   const offset=along([0,0,0],pose.L,m*(.102*dx+.032*sin(now*.201)));
+   pose.P=along(along(offset,pose.V,m*(.072*dy+.026*sin(now*.31))),pose.Z,-r);
+   return pose
+  }
+  const b=world[id],k=cache[id],m=reduced?0:1;
+  // The reading lens is level. Do not inherit the card's own roll
+  // or the angular velocity of the current while the viewer is reading.
+  const a=-k.angle+bearing,p=-.14*Math.atan2(k.y,k.radius);
+  const pose=basis({a,p,r:0,axis:inspectY,focus:1,far:0});
+  pose.dist=(readingF/inspectH+.0081)*b.size;
+  const grip=travel?.kind==='page'?(travel.fromIndex===id?(travel.grip||0):0):swipe;
+  pose.P=along(along(b.P,pose.Z,-pose.dist),pose.L,-grip*.72*m);
+  return pose
+ }
+ function locate(){
+  const dest=cameraAt(view);
+  let pose=dest;
+  if(travel){
+   const s=travel,old=cameraAt(s.fromIndex),page=s.kind==='page',u=s.u;
+   const q=page?smooth(u):ease(u);
+   const angle=wrap(dest.a-old.a);
+   pose=basis({axis:lerp(old.axis,dest.axis,q),a:old.a+angle*q,p:lerp(old.p,dest.p,q),r:0,
+    focus:lerp(old.focus,dest.focus,q),far:lerp(old.far,dest.far,q)});
+   if(reduced||s.skip){
+    // Rapid input can skip across half the sea. Cut in dim water
+    // instead of turning through a large angle in a fraction of a second.
+    pose={...(u<.5?old:dest),shade:1-sin(pi*u)**2}
+   }else if(page){
+    // Travel the chord between actual reading positions. There is no
+    // extra dolly, change of focal length, camera lift or bank.
+    pose.P=mix3(old.P,dest.P,q);
+    pose.run={old,dest,q}
+   }else{
+    const open=s.kind==='open',from=open?old:dest,to=open?dest:old,v=open?q:1-q;
+    const at=world[open?view:s.fromIndex].P,D=sub3(at,from.P);
+    pose.sight=from.far;
+    const z0=dot3(D,from.Z);
+    if(z0>.34){
+     // Interpolate a ray to keep an off-axis subject in view. A log
+     // interpolation of distance has a constant proportional approach.
+     const f0=baseF*(1+(longLens-1)*from.far);
+     const f=lerp(baseF,readingF,v)*(1+(longLens-1)*pose.far);
+     const z=z0*f/f0*Math.pow((to.dist/readingF)/(z0/f0),v);
+     const u=lerp(dot3(D,from.L)/z0,dot3(sub3(at,to.P),to.L)/to.dist,v);
+     const h=dot3(D,from.V)/z0*(1-v);
+     pose.P=along(along(along(at,pose.Z,-z),pose.L,-u*z),pose.V,-h*z)
+    }else pose.P=mix3(old.P,dest.P,q)
+   }
+  }
+  if((view>=0||travel)&&!reduced&&entry<1){
+   // Pull away along the current optical axis, including a tilted print.
+   pose.P=along(pose.P,pose.Z,-(1-entry)*1.92)
+  }else if(view<0&&!travel&&!reduced&&entry<1){
+   const a=1-entry;
+   pose.P[2]-=a*(1.34+a*.44);
+   pose.P[1]-=a*.84;pose.P[0]+=a*.21;pose.p-=a*.089;pose.r+=a*.013;
+   basis(pose)
+  }
+  focal=lerp(baseF,readingF,pose.focus)*(1+(longLens-1)*pose.far);
+  eye=pose
+ }
+ function eyeVector(d){return [dot3(d,eye.L),dot3(d,eye.V),dot3(d,eye.Z)]}
+ function toEye(P){return eyeVector(sub3(P,eye.P))}
+ function fromEye(C){return along(along(along(eye.P,eye.Z,C[2]),eye.L,C[0]),eye.V,C[1])}
+ function screenPoint(P){
+  const inv=focal/Math.max(.025,P[2]);return [ax+P[0]*inv,eye.axis+P[1]*inv,P[2]]
+ }
+ function pointOn(o,u,v){
+  return screenPoint(along(along(o.C,o.U,(u-.5)*o.size*ratio),o.V,(v-.5)*o.size))
+ }
+ function focusWeight(i){
+  if(!travel)return +(view===i);
+  const t=travel.u;
+  if(reduced||travel.skip)return +(i===(t<.5?travel.fromIndex:view));
+  if(travel.kind==='page')return i===view?smooth((t-.083)/.36):
+    i===travel.fromIndex?1-smooth((t-.557)/.36):0;
+  return view===i?smooth((t-.09)/.793):travel.fromIndex===i?1-smooth((t-.117)/.793):0
+ }
+ // A free print entering the near field drifts along with the local
+ // current. Keep the pair on opposite sides of the moving focal plane
+ // until they separate. The camera and all other objects stay in XYZ.
+ function carry(b,C){
+  const s=eye.run;
+  if(!s||b.i!==view&&b.i!==travel.fromIndex)return;
+  const incoming=b.i===view,dist=incoming?s.dest.dist:s.old.dist;
+  const q=incoming?1-s.q:s.q,side=travel.side*(incoming?1:-1);
+  const size=b.size;
+  const {old,dest}=s,gap=sub3(world[view].P,world[travel.fromIndex].P);
+  const mid=axes(old.a+wrap(dest.a-old.a)*.5,0,0);
+  const right=Math.abs(dot3(gap,mid[0])),rise=gap[1],depth=dot3(gap,mid[2]);
+  const field=smooth((W/inspectH-.85)/1.8);
+  const drift=.806+.262*field+(.056+.19*field)*Math.tanh(right-.87);
+  const lift=(.141-.042*field)*Math.tanh(rise*.79);
+  const reach=dist*(1+(incoming?1:-1)*.054*q*Math.tanh(depth*.9));
+  // At the periphery a photograph leaves this current and returns
+  // to its original arc. Both ends of the path have zero velocity.
+  const weight=1-smooth((q-.856)/.111);
+  const pace=q*(1+(.153+.578*field)*smooth((q-.4)/.6));
+  C[0]=lerp(C[0],size*side*pace*drift+(travel.grip||0)*.72*(1-q),weight);
+  C[1]=lerp(C[1],size*(incoming?1:-1)*q*lift,weight);
+  C[2]=lerp(C[2],reach,weight)
+ }
+ function project(b){
+  const {i,P,size}=b,C=toEye(P),m=reduced?0:1,lock=focusWeight(i);
+  carry(b,C);
+  const spin=b.spin?sin(b.spin.p*pi)**2*m:0;
+  const far=smooth(eye.far*1.63),diff=wrap(b.a-eye.a);
+  const protagonist=i===view||i===travel?.fromIndex;
+  const face=protagonist&&eye.sight?smooth(eye.sight*1.63):far;
+  // A card coming out of an overhead dive may be turned by almost
+  // half a revolution relative to its original radial heading. Match
+  // the reading side while it is still out of focus at the periphery.
+  const phase=eye.run&&protagonist?(i===view?travel.u:1-travel.u):0;
+  const align=lerp(diff,wrap(diff+bearing),smooth((phase-.067)/.138));
+  const local=lerp(align,.116*sin(diff),face);
+  const yaw=eye.a+lerp(local,(.017*sin(.82*now)+dx*.241+swipe*.74)*m,lock)+b.rock*.85;
+  const pitch=lerp(lerp(b.p,eye.p,face),eye.p+(.018*cos(.49*now)-dy*.221)*m,lock)+spin*.046;
+  const roll=lerp(b.r*(1-.64*face),(-.008+.009*sin(now*.57)+dx*.017+swipe*.13)*m,lock)+b.rock*.26+spin*.034;
+  const [A,B,N]=axes(yaw,pitch,roll),co=cos(pi*b.turn),si=sin(pi*b.turn);
+  const worldU=turn3(A,N,co,si),worldV=B;
+  const worldN=turn3(N,A,co,-si);
+  const U=eyeVector(worldU),V=eyeVector(worldV),normal=eyeVector(worldN);
+  // Only the flipping card eases back a few millimetres to clear
+  // the near corner. Changing photos never uses this allowance.
+  const height=.5*size*Math.abs(V[2]),edge=.5*size*ratio*Math.abs(U[2]);
+  const safety=Math.max(0,Math.sqrt(edge*edge+.0004)-.02+.89*height-.039*size);
+  const clearance=safety*(eye.run&&!b.spin ? .21 : 1);
+  C[1]-=.008*spin;C[2]+=lock*(clearance+.052*spin*size);
+  const d=C[2];
+  const [x,y]=screenPoint(C),z=focal/Math.max(.12,d),h=z*size;
+  const side=dot3(normal,C)<0,angle=yaw-eye.a+pi*b.turn;
+  const inv=Math.max(.13,d);
+  const dxU=U[0]-C[0]*U[2]/inv,dyU=U[1]-C[1]*U[2]/inv;
+  const dxV=V[0]-C[0]*V[2]/inv,dyV=V[1]-C[1]*V[2]/inv;
+  const extX=.5*h*(ratio*Math.abs(dxU)+Math.abs(dxV)),extY=.5*h*(ratio*Math.abs(dyU)+Math.abs(dyV));
+  const dist=Math.hypot(...C);
+  // The long lens rises above the group for the overview. Cancelling
+  // that change of scale keeps fog tied to the distance within the group.
+  const lift=Math.max(0,-dot3(eye.P,eye.Z)-orbit-1.11)*smooth(eye.far/.119);
+  const fog=(1-far*.94)*(1-lock)*.749*smooth((dist-lift-orbit-1.97)/4.63);
+  const near=smooth((d-.37*size)/(.54*size));
+  let a=(lock+(1-lock)*near)*(eye.shade??1);
+  const background=!protagonist?1:eye.shade!=null?1-lock:!eye.run?0:
+    i===view?1-smooth((travel.u-.04)/.38):smooth((travel.u-.58)/.38);
+  const farFromFocus=background*eye.focus*(1-lock);
+  const between=1-smooth((Math.max(Math.abs(x-ax)-extX,Math.abs(y-eye.axis)-extY)-frame*.12)/(frame*.41));
+  const block=farFromFocus*(.67+.33*between);
+  let defocus=Math.max(farFromFocus*.81,fog*.105);
+  a*=1-.88*block;
+  if(eye.run&&protagonist){
+   a*=1-.989*smooth(phase/.064)*(1-smooth((phase-.248)/.17))
+  }
+  if((!protagonist||background>0)&&eye.focus>0){
+   const close=smooth((h/inspectH-.44)/.73)*smooth(eye.focus*2.7)*background;
+   a*=1-.91*close;
+   defocus=Math.max(defocus,close)
+  }
+  // At the widest aspect ratios the lens may lie just outside the
+  // first cluster. Cull the backs between the observer and the pivot.
+  if(!protagonist&&far<1){
+   const front=cos(cache[i].angle+eye.a);
+   a*=lerp(smooth((front+.167)/.47),1,smooth((far-.67)/.33))
+  }
+  if(!lock&&guideLight>0){
+   const r=Math.max(0,Math.abs(x-ax)-extX*.8);
+   const title=(1-smooth((r-88)/98))*smooth((ay-.5*area-y+extY*.85)/Math.max(24,h*.35));
+   const controls=(1-smooth((r-157)/96))*smooth((y+extY*.86-ay-area*.5)/Math.max(27,h*.31));
+   a*=1-.8*guideLight*Math.max(title,controls)
+  }
+  if(entry<1&&!reduced){
+   const threshold=starPass ? .134 : .07;
+   a*=smooth((entry-threshold-.11*fog)/.42)
+  }
+  const inFrame=d>.18&&x+extX*1.5>-24&&x-extX*1.5<W+24&&y+extY*1.5>-24&&y-extY*1.5<H+24;
+  return {i,C,U,V,normal,side,angle,x,y,h,w:h*ratio,r:roll,pitch,yaw,z:1/inv,a:clamp(a),d,size,
+    lock,fog,defocus,inFrame,spin,extent:[extX,extY],centre:fromEye(C),worldU,worldV,worldN}
+ }
+ function under(x,y){
+  // Ray / plane test with soft padding around distant prints on touch screens.
+  const dir=[(x-ax)/focal,(y-eye.axis)/focal,1];
+  let hit=-1,near=-1,best=1e6;
+  for(const o of shown){
+   if(o.a<.14||!o.inFrame||!images[o.i].ready||view>=0&&o.i!==view)continue;
+   const v=dot3(o.normal,dir),d=dot3(o.normal,o.C)/v;
+   if(d>0&&Math.abs(v)>.003){
+    const R=along(o.C,dir,-d);
+    const a=Math.abs(dot3(R,o.U)/o.size),b=Math.abs(dot3(R,o.V)/o.size);
+    if(a<ratio*.5+.019&&b<.514){hit=o.i;continue}
+   }
+   const pad=Math.max(15,Math.min(28,o.w*.33)),q=Math.hypot(x-o.x,y-o.y);
+   if(q<pad&&q<best){best=q;near=o.i}
+  }
+  return hit>=0?hit:near
+ }
+
+ // One 3-D source per stroke or turn. The disturbance travels outwards
+ // and then decays, even after the camera has passed the point of origin.
+ const waveCount=6,fronts=new Float32Array(waveCount*4),jets=new Float32Array(waveCount*4);
+ const causticRings=new Float32Array(waveCount*4);
+ let activeWaves=0;
+ function swell(P,direction,strength,kind,id=-1,screenX=-1,screenY=-1){
+  const pool=water.ripples;
+  if(pool.length===waveCount)pool.shift();
+  pool.push({P,dir:direction,strength,t:now,kind,id,x:screenX,y:screenY});
+ }
+ function strokeDepth(x,y){
+  if(eye.far>.41)return Math.max(.8,dot3(eye.P,eye.Z)*-1);
+  let d=2.84,weight=0;
+  for(const o of shown){
+   if(!o.inFrame||o.a<.27)continue;
+   const px=(o.x-x)/(o.h*.84),py=(o.y-y)/o.h;
+   const w=o.a/(.56+px*px+py*py);
+   if(w>weight){weight=w;d=o.d}
+  }
+  return limit(d,1.,6.8)
+ }
+ function sendRipple(x,y,trail,vx=0,vy=0){
+  const pool=water.ripples,last=pool[pool.length-1];
+  if(last&&now-last.t<.42&&Math.hypot(last.x-x,last.y-y)<28)return;
+  if(trail&&last&&now-last.t<.148)return;
+  const d=strokeDepth(x,y);
+  const P=fromEye([(x-ax)*d/focal,(y-eye.axis)*d/focal,d]);
+  const v=Math.hypot(vx,vy),inv=1/Math.max(1,v);
+  const dir=turn3(eye.L,eye.V,vx*inv,vy*inv);
+  swell(P,dir,trail?limit(.25+v*.012,.28,.62):1,trail?'stroke':'tap',-1,x,y)
+ }
+ function fromEdge(o){
+  if(eye.far>.35)return;
+  const k=images[o.i],s=k.spin;
+  const direction=s?turn3(o.worldN,o.worldV,(s.b-s.a)*.96,-.24):turn3(eye.Z,o.worldV,-.24,-.36);
+  const P=along(o.centre,eye.Z,-.035);
+  if(!s||s.p<.1)swell(P,direction,s?.66:.48,'card',o.i);
+  else{
+   // Opposite ends of the print sweep water in opposite directions.
+   for(const side of [-1,1]){
+    const edge=along(P,o.worldU,o.size*.293*side);
+    swell(edge,turn3(direction,o.worldU,side,side*.24),.83,'edge',o.i)
+   }
+  }
+ }
+ function advect(b){
+  if(reduced)return b;
+  const p=b.P;
+  // A broad flow passes through the whole volume. Shorter waves ride
+  // on it. A light body follows it and slowly recovers its buoyancy.
+  const phase=now*.487-.891*p[0]+.37*p[2]-.53*p[1];
+  const flow=.071*sin(phase)+.036*cos(.57*phase+.29*now+.37*p[2]);
+  p[0]+=.88*flow;p[1]+=.051*cos(phase*.91)+.036*flow;p[2]+=.43*flow;
+  b.a+=.35*flow;b.r-=.14*flow;
+  let x=0,y=0,z=0,torque=0;
+  for(const q of water.ripples){
+   if(b.i===q.id)continue;
+   const X=p[0]-q.P[0],Y=p[1]-q.P[1],Z=p[2]-q.P[2],d=Math.sqrt(.027+X*X+Y*Y+Z*Z);
+   const age=now-q.t-d*.224;
+   if(age<=0||age>1.74||d>=4.35)continue;
+   const k=(1-focusWeight(b.i))*q.strength*sin(age*5.13)*Math.exp(-2.97*age-.49*d)*(1-smooth((d-2.41)/1.94));
+   const s=q.kind==='stroke'?.37:.89;
+   x+=k*(s*X/d+q.dir[0]);y+=k*(s*Y/d+q.dir[1]-.18);z+=k*(s*Z/d+q.dir[2]);
+   torque+=k*(X*cos(b.a)+Z*sin(b.a))/(.32+d)
+  }
+  p[0]+=.216*x;p[1]+=.224*y;p[2]+=.245*z;
+  b.a+=.312*torque-.19*x;b.p+=.213*y;b.r+=.157*torque+.127*x;
+  return b
+ }
+ function waterState(t){
+  const pool=water.ripples;
+  if(reduced)releaseWater();
+  while(pool.length&&t-pool[0].t>2.28)pool.shift();
+  activeWaves=pool.length;
+  causticRings.fill(0);
+  for(let i=0;i<activeWaves;i++){
+   const q=pool[i],j=i*4;
+   const age=Math.max(0,t-q.t);
+   fronts.set(q.P,j);fronts[j+3]=age;
+   jets.set(q.dir,j);jets[j+3]=q.strength;
+   const [x,y,z]=screenPoint(toEye(q.P));
+   const speed=q.kind==='stroke'?.61:1;
+   if(z<.53||age>1.43||q.kind==='dive')continue;
+   const r=(.032+speed*(.19+.57*(1-Math.exp(-age*2.39)))*age)*focal/z;
+   const a=q.strength*smooth(age/.13)*(1-smooth((age-.087)/1.343))*smooth((z-.53)/.61);
+   causticRings[j]=x/W;causticRings[j+1]=y/H;
+   causticRings[j+2]=r/H;causticRings[j+3]=a*(q.kind==='tap'?1:.55)
+  }
+ }
+ function uploadWaves(gl,p){
+  gl.uniform1i(p.activeWaves,activeWaves);
+  if(!activeWaves)return;
+  gl.uniform4fv(p['fronts[0]'],fronts);gl.uniform4fv(p['jets[0]'],jets)
+ }
+
+ // Detaching bubbles keep the momentum of the moving edge. Integrate
+ // buoyancy and drag from age, then resolve contact in the card's basis.
+ const seaBlue=[.319,.657,.96],amber=[.976,.69,.311];
+ function driftAir(o,age,k){
+  const wind=o.drift*(1-Math.exp(-age*2.6))+.032*k*sin(8*age+o.id);
+  const P=along(along(o.P,o.L,wind),o.Z,-age*.047);
+  P[1]-=o.speed*age*(1.019+.33*k);
+  const dt=limit(age-o.age,0,.087);
+  o.age=age;
+  let tint=o.tint||seaBlue;
+  for(let j=0;j<3;j++)P[j]+=o.push[j];
+  for(const b of shown){
+   if(!b.inFrame||b.a<.37||b.defocus>.62)continue;
+   const X=P[0]-b.centre[0],Y=P[1]-b.centre[1],Z=P[2]-b.centre[2];
+   if(X*X+Y*Y+Z*Z>.63*b.size*b.size)continue;
+   const {worldU:U,worldV:V,worldN:N}=b;
+   const u=X*U[0]+Y*U[1]+Z*U[2],v=X*V[0]+Y*V[1]+Z*V[2];
+   const h=.5*b.size,w=h*ratio;
+   const r=o.r*(.94+.39*k);
+   if(Math.abs(u)>w+r||Math.abs(v)>h+r)continue;
+   const d=X*N[0]+Y*N[1]+Z*N[2],gap=.0081*b.size+r;
+   if(Math.abs(d)>gap)continue;
+   const sign=d<0?-1:1,slide=(u<0?-1:1)*dt*(.119+.235*b.spin);
+   const lift=(sign*gap-d);
+   for(let j=0;j<3;j++){
+    const extra=N[j]*lift+U[j]*slide;
+    P[j]+=extra;o.push[j]+=extra
+   }
+   tint=b.side?amber:images[b.i].bounce[v>0?1:0]
+  }
+  o.tint=tint;
+  return P
+ }
+ function bubblesInWater(t,focus,dive,draw){
+  if(dive<=.35)return;
+  const mask=smooth((dive-.35)/.32)*(eye.shade??1);
+  const fill=economy?165:leanWater?231:335;
+  if(eye.far<.68)for(let j=0;j<fill;j++){
+   const [u,v,s,r,p]=grains[j+12];
+   const range=.86+s*5.91;
+   const angle=u*TAU+.024*sin(p+.481*t);
+   const x=sin(angle)*range,z=cos(angle)*range;
+   const y=(fract(v-t*.029*(.45+.57*r))*1.56-.78)*H/focal*range;
+   const X=x-eye.P[0],Y=y-eye.P[1],Z=z-eye.P[2],d=X*eye.Z[0]+Y*eye.Z[1]+Z*eye.Z[2];
+   if(d<.64||d>11)continue;
+   const a=ax+(X*eye.L[0]+Y*eye.L[1]+Z*eye.L[2])*focal/d;
+   if(a<-.15*W||a>W*1.15)continue;
+   const b=eye.axis+(X*eye.V[0]+Y*eye.V[1]+Z*eye.V[2])*focal/d;
+   if(b<-.15*H||b>1.15*H)continue;
+   const w=limit((.0026+.007*r**3)*focal/d,.77,9.3)*d/focal;
+   const quiet=1-.82*(1-smooth(Math.abs((a-ax)/W)*3));
+   const shade=mask*(.237+.213*sin(j+t*.64)**2)*smooth((d-.64)/.66)*(1-focus*.58)*quiet;
+   const P=[x,y,z];
+   draw(P,w,shade,j,0,seaBlue);
+   if(j%4===1)draw(along(along(P,eye.L,w*1.61),eye.V,2.49*w),w*.49,shade*.69,j+1,0,seaBlue)
+  }
+  for(let j=water.debris.length-1;j>=0;j--){
+   const o=water.debris[j],age=t-o.t,k=age/o.life;
+   if(k>=1){water.debris.splice(j,1);continue}
+   if(k<=0)continue;
+   const P=driftAir(o,age,k),d=dot3(sub3(P,eye.P),eye.Z);
+   if(d<.12)continue;
+   const alpha=mask*.94*smooth(k/.071)*(1-smooth((k-.46)/.54))*smooth((d-.16)/.31);
+   const radius=limit(o.r*(.94+.39*k)*focal/d,.92,22)*d/focal;
+   draw(P,radius,alpha,o.id,1,o.tint||seaBlue)
+  }
+  for(const o of shown){
+   if(!o.inFrame||o.a<.35||o.h<53||o.defocus>.49)continue;
+   const phase=t*.76+o.i*4.27;
+   const star=smooth((cos(phase)-.78)/.22);
+   const side=cos(o.angle)>0?1:-1;
+   const edge=smooth((.34-Math.abs(dot3(o.normal,o.C)/Math.hypot(...o.C)))/.34);
+   const u=o.spin>.1?side>0?.976:.024:o.i%2?.049:.951;
+   const v=o.spin>.1?.11+.78*images[o.i].spin.p:.048;
+   const strength=(.63*star+.36*o.spin+.45*edge+images[o.i].hover*.42)*o.a;
+   if(strength<.029)continue;
+   const P=along(along(along(o.centre,o.worldU,(u-.5)*o.size*ratio),o.worldV,(v-.5)*o.size),eye.Z,-.021);
+   const radius=limit(o.h*.036,1.8,9.4)*(.7+.47*strength)*o.d/focal;
+   draw(P,radius,Math.min(.94,strength),o.i,2,o.i%2?[.57,.81,.99]:amber)
+  }
+ }
+
+ // Longitudes, starting elevations, depths and bell radii. The shoals
+ // swim on arcs around the same origin as the floating photographs.
+ const bells=[
+  [-.566,.278,6.73,.109,.461,.68,1.31,-.41],[.457,-.119,7.56,.074,.537,.19,.13,.39],
+  [-.136,.258,18.2,.03,.36,.28,.81,.42],[.772,.438,6.17,.122,.434,.77,2.23,.33],
+  [1.349,-.083,5.91,.114,.52,.82,3.11,-.36],[1.952,.38,14.5,.056,.44,.05,4.7,.27],
+  [2.334,.179,5.28,.143,.53,.44,1.18,.32],[2.963,.642,16.4,.043,.37,.84,2.8,.14],
+  [-2.979,.269,6.47,.124,.52,.11,5.17,-.29],[-2.331,-.184,11.9,.061,.44,.83,.63,.33],
+  [-1.851,.422,5.36,.134,.57,.71,1.82,-.32],[-1.51,.031,15.8,.047,.41,.23,2.43,.46],
+  [-.945,.47,7.01,.079,.48,.34,3.1,-.42],[-1.039,-.171,16.71,.037,.37,.32,2.3,-.29],
+  [-.28,.412,3.94,.151,.549,.53,4.36,-.28],[.189,-.411,7.27,.064,.47,.84,2.89,.3],
+  [1.721,.174,4.74,.141,.633,.73,3.31,-.19],[2.937,-.087,6.74,.084,.53,.51,2.31,.54],
+  [-2.61,.014,5.634,.101,.491,.23,4.32,.38],[-1.261,.197,4.678,.126,.574,.55,1.03,-.49]
+ ];
+ function seaLife(t,focus,dive,draw){
+  const m=smooth((dive-.35)/.44)*(1-.675*focus)*(1-eye.far)*(eye.shade??1);
+  if(m<.002)return;
+  const base=Math.min(H,W*.97)/focal,ySpan=H/focal,clock=t*.77;
+  for(let j=0;j<bells.length;j++){
+   const [angle,level,dist,size,a,hue,seed,tilt]=bells[j];
+   const f=seed+clock*.369,p=seed*4.27+clock*1.51;
+   const rise=fract((.716-level)*.665+clock*(.0064+.00091*(j%5)));
+   const x0=angle+.044*sin(f)+.013*cos(2.4*f);
+   const y0=.716-rise*1.5+.019*sin(p)+.007*sin(2*p+.34);
+   const alive=smooth(rise/.105)*(1-smooth((rise-.853)/.147));
+   for(let k=0;k<(economy||j%3===2?1:3);k++){
+    const d=dist+1.26*k+.72*cos(f);
+    const sx=x0+(k?Math.sign(tilt)*.103*cos(f*.54+k*1.72):0);
+    const sy=y0+(k?.121*cos(f*.315+2.52*k+.41):0);
+    const pos=toEye([sin(sx)*d,sy*d*ySpan,d*cos(sx)]);
+    if(pos[2]<1.7)continue;
+    const w=size*base*dist*(k?.497-.094*k:1);
+    const [px,py]=screenPoint(pos),width=w*focal/pos[2];
+    if(px<-2*width||px>W+width*2||py<-width*3||py>H+width||width<4)continue;
+    const near=width/frame;
+    const alpha=a*m*alive*(k?.69:1)*(.93+.09*sin(p+k))*(1-smooth((near-.237)/.21));
+    if(alpha<.008)continue;
+    draw(0,pos,w,clock+.67*k,seed+.773*k,hue,tilt,alpha,sx)
+   }
+  }
+  for(let j=0;j<(economy?7:11);j++){
+   const dir=j%2?-1:1,d=8.45+3.93*cos(1.884*j)+.61*cos(clock*.31+j);
+   const angle=2.398*j+clock*dir*(.018+.0047*(j%4));
+   const y=-.189*cos(j*2.17)+.073*cos(2.63*angle+j);
+   const pos=toEye([sin(angle)*d,y*ySpan*d,d*cos(angle)]);
+   const w=d*base*(j%2?.329:.297);
+   if(pos[2]<1.33||Math.abs(pos[0])>pos[2]*ax/focal+w*1.31)continue;
+   const a=m*(j%3===2?.482:.402)*(1-smooth((w/pos[2]-.406)/.396));
+   if(a>.009)draw(1,pos,w,t,3.17*j+.27,j%2?.92:.16,-dir,a,angle)
+  }
+ }
+ // Index the animated patch so each sample of the rim or filament
+ // runs through the current and shadow computations only once.
+ function swimMesh(groups){
+  const verts=[],indices=[];
+  for(const [kind,cols,rows,n] of groups){
+   for(let i=0;i<n;i++){
+    const start=verts.length/4;
+    for(let y=0;y<=rows;y++)for(let x=0;x<=cols;x++){
+     verts.push(x/cols,y/rows,i,kind);
+     if(!x||!y)continue;
+     const a=start+y*(cols+1)+x;
+     indices.push(a-cols-2,a-cols-1,a-1,a-1,a-cols-1,a)
+    }
+   }
+  }
+  return [new Float32Array(verts),new Uint16Array(indices)]
+ }
+
+ // Three broken crests around the hollow holding the prints. Distances,
+ // silhouette heights and normals are in the same units as the cards.
+ // Nothing is attached to a screen edge. Keep this mesh across resizes.
+ const profiles=[];
+ // The relief is independent of the camera. On a slow CPU let a
+ // short-lived worker make the mesh while the page compiles its shaders.
+ // No URL outside the page, imported photograph or WebGL handle is used.
+ let terrainJob=null,preparedBed=null;
+ function* waterData(){
+  const clamp=v=>Math.min(1,Math.max(0,v)),smooth=v=>(v=clamp(v),v*v*(3-2*v));
+  let state=91735531;
+  const random=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296;
+  function fieldOf(count){
+   const arr=new Float32Array(count);
+   for(let i=0;i<count;i++)arr[i]=random();
+   return arr
+  }
+  const particles=fieldOf(13740*8);
+  yield;
+  const cloudMap=new Uint8Array(256*256*2);
+  // Periodic low-frequency noise, interpolated once during preparation.
+  for(let c=0;c<2;c++){
+   const field=new Float32Array(256*256);
+   for(let n=8;n<=128;n*=2){
+    const table=fieldOf(n*n);
+    // Factor the two axes instead of calculating an interpolation
+    // curve for every cell and octave of the water volume.
+    const a=new Uint16Array(256),b=new Uint16Array(256),k=new Float32Array(256);
+    for(let i=0;i<256;i++){
+     const u=i*n/256;a[i]=u|0;b[i]=(a[i]+1)%n;k[i]=smooth(u-a[i])
+    }
+    addOctave(field,table,n,a,b,k);
+    yield
+   }
+   for(let i=0;i<field.length;i++)cloudMap[i*2+c]=255*clamp((field[i]-.475)*1.44+.5)
+  }
+  function addOctave(field,table,n,a,b,k){
+   let j=0;
+   for(let y=0;y<256;y++){
+    const r=a[y]*n,s=b[y]*n,h=k[y];
+    for(let x=0;x<256;x++){
+     const i=a[x],z=b[x],u=k[x];
+     const upper=table[r+i]+u*(table[r+z]-table[r+i]),lower=table[s+i]+u*(table[s+z]-table[s+i]);
+     field[j++]+=(upper+h*(lower-upper))*4/n
+    }
+   }
+  }
+  const flecks=fieldOf(296*8),lines=[];
+  const {position,triangles}=yield* seaBed(false,lines);
+  return {particles,cloudMap,flecks,lines,position,triangles}
+ }
+ function sculpt(){
+  // Only the red channel of the inlined water atlas reaches the shader.
+  // Hand off one byte per texel instead of four and never send a photo.
+  async function atlas(source){
+   if(!self.OffscreenCanvas||!self.createImageBitmap)return;
+   const text=atob(source.slice(source.indexOf(',')+1)),bytes=new Uint8Array(text.length);
+   for(let i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i);
+   const map=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));
+   const {width:w,height:h}=map;
+   const c=new OffscreenCanvas(w,h).getContext('2d',{willReadFrequently:true});
+   c.drawImage(map,0,0);map.close();
+   const pixels=c.getImageData(0,0,w,h).data,red=new Uint8Array(w*h);
+   for(let i=0;i<red.length;i++)red[i]=pixels[i*4];
+   return {w,h,red}
+  }
+  self.onmessage=async({data:source})=>{
+   const image=atlas(source).catch(()=>null);
+   const parts=waterData();let section;
+   do{section=parts.next()}while(!section.done);
+   const data=section.value;
+   const buffers=[data.position.buffer,data.triangles.buffer,data.particles.buffer,data.cloudMap.buffer,data.flecks.buffer];
+   data.atlas=await image;
+   if(data.atlas)buffers.push(data.atlas.red.buffer);
+   self.postMessage(data,buffers)
+  }
+ }
+ function stopTerrain(){
+  if(!terrainJob)return;
+  terrainJob.worker.terminate();URL.revokeObjectURL(terrainJob.url);terrainJob=null
+ }
+ function startTerrain(){
+  if(terrainJob||preparedBed||typeof Worker==='undefined')return;
+  let url;
+  try{
+   const code=[seaBed.toString(),'\n',waterData.toString(),'\n(',sculpt.toString(),')()'];
+   url=URL.createObjectURL(new Blob(code,{type:'text/javascript'}));
+   const worker=new Worker(url);
+   terrainJob={worker,url};
+   worker.onmessage=({data})=>{
+    if(terrainJob?.worker!==worker)return;
+    preparedBed=data;stopTerrain();if(!data.atlas)warmWaves()
+   };
+   worker.onerror=e=>{
+    e.preventDefault();
+    if(terrainJob?.worker===worker){stopTerrain();warmWaves()}
+   }
+   worker.postMessage(lightMap.src)
+  }catch{if(terrainJob)stopTerrain();else if(url)URL.revokeObjectURL(url)}
+ }
+ function* getTerrain(){
+  // Local HTML can have workers disabled. A synchronous first draw also
+  // needs a complete mesh, without waiting on an event loop we own.
+  while(terrainJob)if(yield 'terrain')stopTerrain();
+  const bed=preparedBed||(yield* waterData());preparedBed=null;
+  for(let i=0;i<bed.lines.length;i++)profiles[i]=bed.lines[i];
+  return bed
+ }
+ function* seaBed(spineOnly=false,lines=profiles){
+  const {sin,cos}=Math,TAU=2*Math.PI;
+  const wrap=a=>Math.atan2(sin(a),cos(a)),fract=x=>x-Math.floor(x);
+  const lerp=(x,y,k)=>x+(y-x)*k;
+  const smooth=v=>(v=Math.min(1,Math.max(0,v)),v*v*(3-2*v));
+  const rows=[23,18,15],counts=[528,474,394];
+  const total=counts.reduce((sum,n,i)=>sum+n*rows[i],0);
+  const position=spineOnly?null:new Float32Array(total*7);
+  const triangles=spineOnly?null:new Uint16Array((total-counts.reduce((a,b)=>a+b))*6);
+  let base=0,head=0,seed=5436;
+  const dice=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296;
+  for(let level=0;level<3;level++){
+   const N=counts[level],M=rows[level],spine=[];
+   const lands=[
+    [[-.99,.47,.61],[-.65,.18,.43],[-.48,.065,.23],[.35,.28,.164],[.795,.194,.87],
+     [1.31,.416,.37],[2.02,.31,.49],[2.356,.114,.51],[2.553,.099,.395],
+     [3.12,.462,.21],[-2.56,.23,.63],[-1.81,.18,.51],[-1.593,.06,.43]],
+    [[-.79,.27,.59],[-.43,.14,.57],[-.315,.048,.46],[.293,.103,.36],[.676,.225,.637],
+     [1.15,.17,.43],[1.82,.47,.23],[2.57,.29,.61],[2.878,.18,.273],
+     [-2.896,.144,.376],[-2.306,.197,.513],[-2.13,.116,.48],[-1.396,.236,.481]],
+    [[-.27,.31,.35],[.191,.246,.264],[.57,.109,.44],[1.07,.331,.436],[1.71,.225,.38],
+     [1.81,.087,.27],[2.16,.296,.43],[2.89,.26,.34],[-2.68,.31,.46],
+     [-2.371,.151,.29],[-1.59,.48,.4],[-.996,.19,.31]]
+   ][level];
+   const phase=level*1.413;
+   const tabs=[25,61,135,225,N].map(l=>Float32Array.from({length:l},dice));
+   const rough=(x,i)=>{
+    const table=tabs[i],l=table.length,k=fract(x)*l,j=k|0;
+    return lerp(table[j],table[(j+1)%l],smooth(k-j))-.5
+   };
+   for(let i=0;i<N;i++){
+    const u=i/N,th=u*TAU;
+    let rise=0;
+    for(const [a,w,h] of lands){
+     const p=wrap(th-a)/w;
+     rise+=h*Math.exp(-p*p)
+    }
+    const r0=[9.15,15.63,26.4][level];
+    const reach=r0*(.974+.095*sin(phase+th*4)+.083*cos(th*7+phase*3)+.131*rough(u,0)+.076*rough(u,1));
+    const bottom=[.557,.362,.221][level];
+    const cut=rough(u,2)*.11+rough(u,1)*.18+rough(u,0)*.33+rough(u,3)*.077+rough(u,4)*.052;
+    const rim=bottom-rise*(.973+cut)-.139*cut+.051*sin(th*11+phase);
+    const ledge=.028+.107*rough(u,1)+.065*rough(u,2);
+    const rimY=reach*rim;
+    if(i%2===0)spine.push([reach*sin(th),rimY,reach*cos(th)]);
+    if(spineOnly){for(let j=1;j<M;j++)dice();continue}
+    for(let j=0;j<M;j++){
+     const v=j/(M-1),foot=(v-.69)*1.42;
+     const s=u+.024*foot+.009*cos(5.3*v+th*6.0+phase);
+     const split=rough(s,1)*.42+rough(s,2)*.251+rough(s,3)*.167+rough(s,4)*.085;
+     const side=1-smooth((v-.72)*4.);
+     // A shallow shelf above a steeper face, eroded by the current.
+     const depth=(j===0&&level===0?-1:(j===0?-.37:foot*(.306+.496*foot*foot+ledge)+split*(.038+.24*foot*foot)));
+     const angle=th+.048*foot+.027*sin(v*5.4+th*7+phase)*foot;
+     const r=reach*(1+depth);
+     const y=j===0?10.8+level*7.2:lerp(rimY,11.4+level*7.5,Math.min(1,Math.abs(foot)**1.36*(foot>0?2.57:1)))+
+      r0*(.019*sin(th*8+v*23)+.073*split+.043*foot*rough(s,2)+.015*(dice()-.5));
+     const id=base+j*N+i,a=id*7;
+     position[a]=r*sin(angle);position[a+1]=y;position[a+2]=r*cos(angle);
+     position[a+6]=side*(.28+.65*smooth((v-.23)/.41))+.19*split;
+     if(j){
+      const next=base+j*N+(i+1)%N;
+      triangles[head++]=id-N;triangles[head++]=id;triangles[head++]=next;
+      triangles[head++]=id-N;triangles[head++]=next;triangles[head++]=next-N
+     }
+    }
+    if(i%78===77)yield
+   }
+   if(!spineOnly)for(let j=0;j<M;j++){
+    for(let i=0;i<N;i++){
+     const a=base+j*N,at=(a+i)*7;
+     const l=(a+(i+N-1)%N)*7,h=(a+(i+1)%N)*7;
+     const p=j>0?at-N*7:at,q=j<M-1?at+N*7:at;
+     const x=position[h]-position[l],y=position[h+1]-position[l+1],z=position[h+2]-position[l+2];
+     const u=position[q]-position[p],v=position[q+1]-position[p+1],w=position[q+2]-position[p+2];
+     const A=y*w-z*v,B=z*u-x*w,C=x*v-y*u,inv=1/Math.max(.00002,Math.sqrt(A*A+B*B+C*C));
+     position[at+3]=A*inv;position[at+4]=j===0?-1:B*inv;position[at+5]=C*inv
+    }
+    if(j%7===6)yield
+   }
+   lines[level]=spine;
+   base+=M*N
+  }
+  return {position,triangles}
+ }
+
+ // Share camera space between the solid cards, suspended matter and the water.
+ const tank=make(2,2);tank.id='albumVolume';planes.prepend(tank);
+ let volume=null,gpuLost=false;
+ const lightMap=new Image();
+ lightMap.src='data:image/webp;base64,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{% endraw %}
