@@ -1,4 +1,93 @@
-{% raw %}5);
+{% raw %}e)*grazingStrength;
+ col+=vec3(.974,.504,.229)*refrain*rim*.69;
+ col+=vec3(.88,.474,.332)*rim*down*.54;
+ col+=vec3(.42,.75,.987)*pow(sat(.54+flake.x*.77+h.y*.42),7.)*(.096+.18*sky);
+ // The light on the nearest arm rolls from the crown toward the flukes.
+ float glancing=soft((t-3.36+(x-.82)*1.94+.37*y)*5.63);
+ col+=glancing*vec3(1.,.678,.295)*(.34*down+.276*rim+.081*nacre);
+ col+=vec3(.77,.56,.12)*pow(sat(.16+.9*flake.g+.53*g.r+.62*flake.b),11.)*(.37+.82*sweep);
+ if(t<2.47){
+  // Only the stars on the near side veil the body. At the crossing,
+  // the arm lights the leading edge before the back breaks through.
+  float sn=sin(disc.z),cs=cos(disc.z);
+  vec2 q=mat2(cs,-sn,sn,cs)*offsetW;
+  float radial=length(q*vec2(1.,1./disc.y))*2./disc.x;
+  float front=q.y*voyage.z/(disc.y*voyage.w);
+  float depthToArm=voyage.z-lens.x+depth-front-.163*nimbus.x;
+  float bank=(1.-smoothstep(.66,1.041,radial))*(.7+.32*nimbus.r);
+  float veil=bank*(1.-smoothstep(-.197,.394,depthToArm));
+  alpha*=1.-.724*veil;
+  col+=vec3(.152,.496,.821)*veil;
+  col+=vec3(.99,.637,.318)*soft((depthToArm-.072)*5.97)*(.44+rim)*bank;
+ }
+ // Paint both sides of the junction with a single continuous field.
+ // It depends on the unbent surface position, not which mesh is visible.
+ float saddle=0.;
+ if(part<.5||abs(part-2.)<.4){
+  float span=abs(z);
+  saddle=(1.-smoothstep(.137,.286,x))*(1.-smoothstep(.046,.127,span));
+  float vert=(y-.004)/(.015+.098*max(.0,x-.067));
+  float shade=smoothstep(-.76,.93,vert);
+  float line=y+.004-.004*sin(x*28.+t*.77)-.042*span;
+  float silk=soft((line+.008)*91.);
+  vec3 rootHue=mix(vec3(.046,.339,.754),vec3(.121,.089,.41),shade);
+  rootHue+=vec3(.071,.183,.226)*silk+vec3(.22,.171,.34)*nimbus.r;
+  rootHue+=vec3(.072,.121,.17)*nacre+vec3(.086,.073,.229)*fleck.g;
+  rootHue+=vec3(.177,.522,.74)*soft((line+.008+.149*span)*364.)*(.23+.35*shine);
+  rootHue+=vec3(.117,.237,.4)*soft((line-.004-.002*g.y)*990.)*(.31+.69*shine);
+  // The pale band opens out into two fine, branching gold veins.
+  float vein=x-.196+1.33*span-3.84*z*z;
+  vec3 split=mix(vec3(.382,.776,1.),vec3(1.,.681,.264),.31+.69*shine);
+  rootHue+=split*soft(vein*449.)*smoothstep(.017,.079,span)*.66;
+  rootHue+=sheen*soft((vein+.017)*336.)*smoothstep(.006,.084,span)*.28;
+  col=mix(col,rootHue,saddle);
+  alpha=mix(alpha,smoothstep(-.089,.3,dissolve),saddle);
+ }
+ // Compress the brightest colours gently so gilt keeps its warm hue.
+ vec3 peak=max(col-.681,vec3(0.));
+ col=min(col,vec3(.681))+peak/(1.+1.94*peak);
+ col+=mix(vec3(.46,.996,1.),vec3(1.,.736,.35),.51+.44*sin(14.*dissolve+.61*x))*reveal;
+ // Distance cools the silhouette. A luminous rim remains a moment longer.
+ float distant=smoothstep(2.2,7.1,lens.x);
+ col=mix(col,col*.63+vec3(.08,.294,.637)*(.48+rim),distant);
+ // Fade the last grazing rays into the surrounding dust, without
+ // softening the gold inlay or the cast shadow on the shoulder.
+ float mistWidth=.381+.091*lens.y+.147*nimbus.r+.088*fleck.g;
+ float boundary=smoothstep(.006,mistWidth,facing);
+ float tenuous=part<.5?1.:.614;
+ float skin=.21+.79*boundary;
+ float airy=mix(1.,skin,tenuous*(1.-.919*saddle));
+ float fringe=(1.-boundary)*grazingStrength*(1.-saddle);
+ col=mix(col,vec3(.27,.73,.998),fringe*.211);
+ float opacity=scene.y*alpha*contact*(1.-.228*distant)*airy;
+ return vec4(col*opacity,opacity);
+}
+
+// Shafts, disturbed dust and two receding fronts. The closest mist moves
+// with the shoulder. The more distant filaments turn much more slowly.
+vec4 whaleSky(){
+ float t=scene.x,birth=smoothstep(0.,.63,t),fall=1.-smoothstep(scene.w-.82,scene.w,t);
+ float fog=scene.y*birth*fall;
+ vec2 point=localW.xy,uv=point/camera.xy;
+ vec2 p=(point-course.xy)/course.z;
+ vec2 heart=(point-camera.zw)/course.z;
+ vec2 frame=(point-camera.xy*.5)/course.z;
+ float roll=swim.x,c=cos(roll),s=sin(roll);
+ vec2 k=mat2(c,-s,s,c)*p;
+ float pool=soft(length(k*vec2(1.43,3.24))/clamp(course.w,.27,1.58));
+ float halo=soft(4.17*length(k-vec2(.23,-.02)*min(course.w,1.))/clamp(course.w,.24,1.27));
+ float wake=soft(k.y*4.17)*soft(1.72*(k.x+.44));
+ float on=smoothstep(4.46,6.64,t)*(1.-smoothstep(8.36,9.84,t));
+ float climb=soft((t-1.67)*1.29);
+ float az=(uv.x-.747+.013*t+.38*voyage.x/(voyage.z+6.))/(uv.y+.51);
+ vec2 far=frame+voyage.xy*voyage.w/(voyage.z+3.42);
+ vec2 w=vec2(far.x,far.y+.124*far.x)*vec2(3.2,7.71)+vec2(0.,-.092*t);
+ vec3 grain=cloud(w);
+ grain+=cloud(2.17*w+grain.xy*.67)*.47;
+ grain+=cloud(4.35*w+grain.yz)*.31;
+ grain+=cloud(9.95*w)*.18;
+ float bands=.27+cloud(vec2(az*42.,1.+t*.094)).x*.34+cloud(vec2(az*114.+t*.35,1.63)).y*.17;
+ float shaft=soft((az+.21)*1.5)*bands*bands*max(.0,1.-uv.y*1.45);
  float density=sat(.61+grain.r*.78+grain.b*.33);
  vec3 shade=vec3(.018,.031,.102)*(.33+.69*density);
  vec3 haze=vec3(.061,.221,.644)*pool*sq(density)*.63+vec3(.046,.414,.706)*halo*(.35+grain.b*.53);
@@ -425,29 +514,43 @@ vec2 carry(vec2 tree,vec2 heartPos,vec2 galaxyPos,vec2 girl,float ga,float t,flo
   return mix(pearl,girl,fill);
  }
  if(kind<3.5){
-  // Light from the brooch winds itself into the continuous garland.
+  if(diveFrame.x>0.){
+   // Tree -> Memories: hold tree form above the rising waterline; once touched,
+   // each grain buoys gently upward into translucent underwater bubbles and stardust.
+   float diveP=1.-u;
+   float dWater=clamp((diveP*2.-1.+.78)/1.66,0.,1.);
+   float waterY=1.21-1.492*smoothstep(.018,.535,dWater);
+   float py=(tree.y+diveFrame.w)/max(1.,diveFrame.y);
+   float sub=clamp((py-waterY+.11+.055*v)/.34,0.,1.);
+   float buoy=ease(sub);
+   q=1.-buoy;
+   heat=bend(buoy);
+   float sway=sin(seed.x*6.283+diveP*7.5+leaf.z*.025);
+   vec2 lift=vec2(sway*(18.+24.*seed.y)+tree.x*.14*buoy,-34.-68.*seed.y-24.*(1.-h));
+   vec2 ripple=vec2(sin(leaf.z*.06+diveP*11.)*3.5,cos(leaf.x*.05+diveP*9.)*2.2)*smoothstep(0.,.18,sub)*(1.-buoy);
+   return tree+ripple+lift*buoy;
+  }
+  // Memories -> Tree: photo pigments buoy gently upward in layered aurora currents
+  // and settle tier by tier from the lower boughs to the top star.
   float twig=mod(leaf.w,3.)-1.;
-  float az=h*21.677+.10+turn+twig*.24+v*.104;
+  float az=h*21.677+.10+turn+twig*.22+v*.095;
   float rad=10.+167.*h;
-  float emerge=ease(f/.56),graft=ease((f-.38)/.62);
-  vec2 curl=polar(az+1.15*(q-.5))*rad;
-  curl.y=curl.y*.205+leaf.z+8.*twig;
+  float emerge=ease(f/.54),graft=ease((f-.36)/.64);
+  vec2 curl=polar(az+1.05*(q-.5))*rad;
+  curl.y=curl.y*.205+leaf.z+6.*twig;
   vec2 tape=girl;
   if(snowCard.z>0.){
-   // Hold the physical image still in screen space while the camera
-   // banks. Only released particles inherit the new camera.
+   // Hold the physical print still in screen space until the soft wave releases it.
    vec2 projected=(snowCard.xy+girl*snowCard.zw)*view.xy;
    tape=turnBy((projected-view.zw)/(motion.w*styleCue.z),-atan(styleCue.y,styleCue.x));
-   // Neighbouring grains roll into a continuous billow. Looser grains
-   // follow a wider ellipse so a small print does not turn into a bar.
-   float cycle=f*7.9+tape.y*.017+tape.x*.009+1.46*v;
+   float cycle=f*5.6+tape.y*.014+tape.x*.008+1.3*v;
    float fluff=wave(emerge);
-   vec2 drift=vec2(cos(cycle),.72*sin(cycle));
-   tape+=fluff*(drift*(35.+19.*line)+vec2(13.*line,-24.+22.*v));
-   curl.x+=14.*fluff*sin(cycle*1.31);
+   vec2 rise=vec2(sin(cycle)*(22.+16.*line)+12.*v,-38.-32.*seed.y-18.*(1.-h));
+   tape+=fluff*rise;
+   curl.x+=11.*fluff*sin(cycle*1.2);
   }
-  vec2 stream=tape+heat*vec2(sin(b*9.+f*4.)*37.,-33.+18.*v);
-  vec2 branch=polar(phi-1.05*(1.-graft))*r;
+  vec2 stream=tape+heat*vec2(sin(b*7.+f*3.6)*28.,-42.+14.*v);
+  vec2 branch=polar(phi-.88*(1.-graft))*r;
   branch.y=leaf.z+.235*branch.y;
   return mix(mix(stream,curl,emerge),branch,graft);
  }
@@ -744,14 +847,25 @@ float nacre=pow(.5+.5*cos(leaf.z*.091+leaf.x*.026-t*.51),6.);
     color.a*=1.-smoothstep(.177,.516,q);
    }
    if(kind==1.)color.a*=1.-.28*heat;
+   if(kind==3.&&diveFrame.x>0.){
+    float buoy=1.-q;
+    vec3 seaPearl=mix(mix(c0,vec3(.52,.86,.98),.58),c2,.35*step(.74,seed.y));
+    color.rgb=mix(icePoint.rgb,seaPearl,smoothstep(.04,.55,buoy));
+    color.rgb+=vec3(.16,.24,.28)*heat*lit;
+    color.a=icePoint.a*(1.-smoothstep(.48,.94,buoy))*(1.+.28*heat);
+    roundness=mix(1.,.86,buoy);
+   }
    if(kind==3.&&snowCard.z>0.){
-    float edge=exp(-pow(abs((peel-.032)/.032),2.));
-    float warm=step(.831,seed.y);
-    vec3 frost=mix(mix(c1,c3,.51),c2,warm);
-    color.rgb=mix(color.rgb,frost,.52*edge+.23*heat);
+    float edge=exp(-pow(abs((peel-.038)/.042),2.));
+    float warm=step(.81,seed.y);
+    vec3 frost=mix(mix(c1,c3,.54),c2,warm);
+    // Keep real photograph pigments visible as they rise before shifting into winter crystal.
+    float keepColor=1.-smoothstep(.16,.66,q);
+    color.rgb=mix(color.rgb,eyeColor,keepColor*.58);
+    color.rgb=mix(color.rgb,frost,.36*edge+.22*heat);
     float ash=pow(.5+.5*sin(198.1*seed.x+13.1*leaf.z+9.*u),5.);
-    color.a*=smoothstep(-.027,.04,peel)*mix(.18+.37*ash,1.,smoothstep(.19,.52,q));
-    color.rgb+=vec3(.26,.35,.38)*ash*edge;
+    color.a*=smoothstep(-.034,.048,peel)*mix(.28+.40*ash,1.,smoothstep(.16,.50,q));
+    color.rgb+=vec3(.22,.30,.34)*ash*edge;
    }
   if(kind>5.5){
    float frost=fract(seed.x*2.18);
@@ -761,6 +875,7 @@ float nacre=pow(.5+.5*cos(leaf.z*.091+leaf.x*.026-t*.51),6.);
   }
   float shape=kind==3.||kind==9.?1.-q:kind==2.||kind==5.?q:0.;
   roundness=mix(kind==0.||kind==4.?1.:.72,kind==3.?1.:.72,q)-shape*.49;
+  if(kind==3.&&diveFrame.x>0.)roundness=mix(1.,.92,1.-q);
   gl_PointSize=max(1.,mix(mix(asize,bsize,q),.85+.53*lit+.48*rim*step(.875,seed.y),heat)*motion.w*pose.w)*styleCue.z*(1.+.17*travel.w*shape);
  }
  smear=vec3(0.);
@@ -794,7 +909,7 @@ float nacre=pow(.5+.5*cos(leaf.z*.091+leaf.x*.026-t*.51),6.);
   // Integrate the motion of a point as a capsule in sensor space.
   vec2 radial=xy-view.zw;
   vec2 tang=vec2(-radial.y,radial.x);
-  vec2 vel=kind==0.?tang:kind==1.?tang*.70-radial*.30:kind==2.?vec2(75.*sin(address.x*.021+u*7.),-116.):kind==3.?vec2(-119.*sin(leaf.z*.056+turn),52.):kind==4.?vec2(sign(heart.x)*76.,-65.):tang*.42+radial*.58;
+  vec2 vel=kind==0.?tang:kind==1.?tang*.70-radial*.30:kind==2.?vec2(75.*sin(address.x*.021+u*7.),-116.):kind==3.?(diveFrame.x>0.?vec2(38.*sin(seed.x*6.+u*6.),-84.):vec2(-82.*sin(leaf.z*.048+turn),-74.)):kind==4.?vec2(sign(heart.x)*76.,-65.):tang*.42+radial*.58;
   if(kind>5.5)vel=-tang*.82+.19*radial;
   vec2 speed=vel*.017*heat*pose.w;
   float lengthPx=length(speed);
@@ -1089,123 +1204,4 @@ function drawCloud(t,progress,elastic,dt){
 
    const from=cuts[kind].from,to=cuts[kind].to;
    const startX=from===0?ax:from===1?hx:from===2?gx:destX,startY=from===0?ay:from===1?hy:from===2?gy:destY;
-   const endX=to===0?ax:to===1?hx:to===2?gx:destX,endY=to===0?ay:to===1?hy:to===2?gy:destY;
-   const wind=heat*(reduced?.0:1);
-   const shape=move>.5?to:from;
-   x=mix(startX,endX,move);y=mix(startY,endY,move);
-   if(kind>=6&&!reduced){
-    const h=clamp((p.py+197)/378),s=p.wiggle*6,z=s%1;
-    const take=smooth((u-.088-.10*(1-h))/.266),land=smooth((u-.47-.18*h)/.256);
-    const a=Math.floor(s)*TAU/6+1.04-6.2*u+.415*Math.cos(z*Math.PI)+.79*(1-Math.sin(Math.PI*z));
-    const r=(18+192*Math.sin(Math.PI*z))*(p.phase*2.18%1>.75?.72:1)+10*Math.sin(p.phase);
-    x=mix(mix(startX,r*Math.cos(a),take),endX,land);
-    y=mix(mix(startY,r*Math.sin(a)*.87-9,take),endY,land);
-    move=(take+land)*.5;
-   }else if(bank){
-    const w=bank.bank,d=p.gr*(1.12-.29*w),a=arc+w*(3.14-.77*p.gr/210);
-    const ix=d*Math.cos(a),iy=d*Math.sin(a)*bank.sz+p.gz*(1-.87*w);
-    const ca=Math.cos(bank.lean),sa=Math.sin(bank.lean),wet=smooth((u-.478)/.298);
-    x=mix(mix(gx,bank.x+ix*ca-iy*sa,w),endX,wet);
-    y=mix(mix(gy,bank.y+ix*sa+iy*ca,w),endY,wet);
-    move=(w+wet)*.5
-   }else if(kind===0){
-    let theta=arc+heat*3,r=mix(Math.hypot(ax,z),p.gr,move);
-    x=mix(x,Math.cos(theta)*r,wind);y=mix(y,Math.sin(theta)*r*.57,wind)
-   }else if(kind===3){
-    const a=21.677*h+turn+.1;
-    x=mix(x,Math.cos(a)*(10+167*h),wind);y=mix(y,p.py+Math.sin(a)*h*35,wind)
-   }else if(kind===2&&!reduced){
-    const arc=Math.abs(p.ringA-Math.PI)/Math.PI,deep=Math.sqrt(clamp(1-p.shellRadius));
-    const ahead=(.485-u)/.405-.768*arc-.222*deep;
-    const sink=1-smooth((ahead+.051*Math.sin(18*arc+p.finish*.524)+.075*(p.wiggle-.5)+.162)/.364);
-    if(sink>.41+p.wiggle*.58)continue;
-    const reach=Math.sin(sink*Math.PI);
-    x=hx*(1-.06*sink)+17*reach*Math.cos(p.phase+8*u);
-    y=hy+reach*(22+12*Math.sin(12*u+p.finish));
-    move=sink*.48
-   }
-   else{const a=p.ringA+move*2;
-    x=mix(x,Math.sign(p.hx)*(67+85*Math.cos(a)),wind);y=mix(y,115*Math.sin(a)-18,wind)}
-   if(kind===2&&!reduced){released=1;k=0}
-   else{k=+(shape===3);released=+(shape===1);if(heat>.34){released=0;k=0}}
-  }
-  if(field.pen&&released>.9&&rippleAge<.78){
-   const bx=field.x-x,by=field.y-y,w=(1-smooth(rippleAge/.78))*(1-smooth(Math.sqrt(bx*bx+by*by)/60))*(reduced?.55:1);
-   x+=(bx*.44-by*.31)*w;y+=(by*.44+bx*.31)*w
-  }
-  if(ripple){const rx=x-field.x,ry=y-field.y,dist=Math.sqrt(rx*rx+ry*ry)+.01,band=(dist-rippleAge*126)/18;
-   if(Math.abs(band)<2.7){const push=Math.exp(-band*band)*(1-rippleAge/1.05)*(m>.5?1.65:5.5);x+=rx/dist*push;y+=ry/dist*push}}
-  const left=Math.floor((x+ox)*resolution),top=Math.floor((y+oy)*resolution);
-  if(left<0||left>=realWidth-5||top<0||top>=realHeight-5)continue;
-  const portraitInk=k>.34+p.wiggle*.40;
-  let color=(optical?(move>.5?cuts[optical.kind].to:cuts[optical.kind].from)===2:weights[2]>.54)?((pearls[p.gr<50?126:p.shade]&0xffffff)|(Math.round(255*(.13+.72*p.glint*p.glint)*(1-.84*smooth((p.gr-149)/55)))<<24)):released>.42?heartInk[p.finish]:portraitInk?(waterCut?photoBridge.ink[i]:p.col):pearls[p.shade];
-  if(twins){
-   const a=hotspots[0],b=hotspots[1];
-   const r=Math.min((x-a.x)**2+(y-a.y)**2,(x-b.x)**2+(y-b.y)**2);
-   if(r<2160)color=(color&0xffffff)|(Math.round((color>>>24)*(.14+.86*smooth((r-238)/1922)))<<24)
-  }
-  let size=mix(.52+.42*front+(p.shade>105?.45:0),1.56,k);
-  size=mix(size,1.05+.55*p.wiggle,released)*(1-.20*Math.min(1,flight));
-  if(optical&&move>.18&&move<.82)color=pearls[p.shade];
-  const side=Math.min(4,Math.max(1,Math.round(size*resolution*(waterCut?1.38:1)+(portraitInk?.44:0)))),index=top*realWidth+left;
-  for(let j=0;j<side;j++)for(let n=0;n<side;n++)pixels[index+j*realWidth+n]=color
- }
-  cloudCtx.putImageData(cloudImage,0,0);g.drawImage(cloud,-ox,-oy,cloud.width/resolution,cloud.height/resolution);}
- if(bead>.02&&!optical){
-  g.save();g.globalAlpha=bead*.51;
-  if(weights[2])glow(tide.frame[0],tide.frame[1]-4,40+bead*16,liveColors[2]);
-  else if(weights[1])glow(0,124,22+bead*8,liveColors[2],.66);
-  else if(weights[3])glow(112,86,20,liveColors[0],.64);
-  else if(progress>.81)spark(0,-217,6+bead*9,liveColors[2]);
-  g.restore()
- }
- if(weights[2]>.45)hotspots.push({x:0,y:-4,r:169,disc:true});
- if(m>.5&&weights[2]<.45&&spread<.45)hotspots.push({x:0,y:0,r:151})
-}
-// Controls that start a performance accept the leading edge of a burst.
-// Other controls (scene targets, drags, the two stars and page turns)
-// keep their own intent. None of them wait for an unrelated timer.
-const inputEdges=new Map();
-function firstPress(key,quiet=.34){
- const last=inputEdges.get(key);
- inputEdges.set(key,clock);
- return last===undefined||clock-last>=quiet
-}
-// A tap still counts towards a combination even when the last glint at
-// that position is alive. Only the short visual/sound accent is coalesced.
-const accents=[];
-function newAccent(kind,x,y,life,radius){
- for(let j=accents.length-1;j>=0;j--){
-  const a=accents[j];
-  if(clock>=a.until){accents.splice(j,1);continue}
-  if(a.kind===kind&&Math.hypot(x-a.x,y-a.y)<radius)return false
- }
- if(accents.length>=14)accents.shift();
- accents.push({kind,x,y,until:clock+life});
- return true
-}
-function clearAccents(){
- accents.length=0;
- rings.length=burst.length=0;
- field.time=-10
-}
-
-// Holding Enter must not repeatedly activate a button, particularly the
-// one that replaces it. Native tabbing, sliders and arrow keys still work.
-document.addEventListener('keydown',e=>{
- if(e.repeat&&(e.key==='Enter'||e.key===' ')&&e.target.closest?.('button')){
-  e.preventDefault();e.stopImmediatePropagation()
- }
-},true);
-
-// If a control disappears under the finger, a second press must not
-// turn into a gesture on the canvas or on the toolbar underneath it.
-// Keep this short and local. The first press elsewhere passes through.
-let lastOverlayTap=null;
-const mutedPointers=new Set();
-let mutedClick=null;
-function shieldNextTap(e){
- if(e&&(e.detail||e.pointerType||e.identifier!==undefined))lastOverlayTap={time:performance.now(),x:e.clientX,y:e.clientY}
-}
-document.addEventListener('pointerdown',e=>{
- mutedPointers.delet{% endraw %}
+   const endX=to===0?ax:to===1?hx:to===2?gx:destX,endY=to===0?ay:to===1?hy:to=={% endraw %}

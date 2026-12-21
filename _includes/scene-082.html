@@ -1,4 +1,212 @@
-{% raw %}.107)+d*cos(f+age*2.1);
+{% raw %}ght)
+}
+function garland(t,o){
+ if(o<.06)return;
+ const intensity=smooth((o-.06)/.94);
+ const flick=musicPulse();
+ g.save();g.globalCompositeOperation='lighter';
+ for(let i=0;i<198;i++){
+  const h=Math.sqrt((i+.5)/198),a=h*TAU*3.45+.1;
+  const pt=pose(h,10+h*167,a,o,h*9),f=smooth((pt.z+.28)/1.14);
+  const light=(.5+.5*Math.cos(t*1.9-h*39.1))**4,primary=i%5===1;
+  const power=intensity*(.10+.77*f)*(.49+light*.31+flick*.12);
+  if(primary){
+   lensLight(g,pt.x,pt.y,33+light*13,'#ff8a23',power*.66);
+   pin(g,pt.x,pt.y,4.6+light*6,power,'#ffae32')
+  }else{
+   if(economy&&i%2)continue;
+   lensLight(g,pt.x,pt.y,7+light*7,'#ffbc5d',power);
+   g.globalAlpha=power;ellipse(pt.x,pt.y,.78,.78,'#fffbd9')
+  }
+ }
+ for(let tier=0;tier<6;tier++){
+  const f=(tier+1)/6,r=17+156*f,y=-198+f*367;
+  for(let i=0;i<18;i++){
+   const a=(i*Math.PI+tier*.66)/9+angle+t*.045,z=Math.sin(a);
+   if(z<-.15)continue;
+   const x=Math.cos(a)*r*.98,Y=y-10-8*f+z*r*.235+(i%2?10:0);
+   const l=(.5+.5*Math.cos(t*1.57+i*1.3+tier*4.4))**5;
+   const k=smooth((z+.15)/.57)*intensity;
+   if(i%2===0)pin(g,x,Y,3.4+l*9,k*(.48+.45*l),'#39cfff');
+   else lensLight(g,x,Y,8+17*l,'#77ffed',k*.74);
+  }
+ }
+ g.restore()
+}
+// Hazy reflections of the actual moving lights. The identical projection is
+// used for the front rim of the carousel and the illuminated grains on the ice.
+function iceField(t,o){
+ if(o<.1)return;
+ const spin=angle+t*.045+ringTurn,energy=smooth((o-.1)/.85);
+ g.save();g.globalCompositeOperation='lighter';g.translate(0,231);g.scale(1,.15);
+ lensLight(g,0,0,268,'#4abdf6',energy*.71);
+ for(let i=0;i<10;i++){
+  const p=wheelPlace(spin-i*wheelStep),z=Math.max(0,p.z);
+  if(!z)continue;
+  lensLight(g,p.x,14+z*14,65,'#ffb352',z*energy*.83);
+ }
+ for(let j=0;j<(economy?117:290);j++){
+  const m=motes[j+30],r=Math.sqrt(m.a)*218,a=m.u*TAU+.21*spin;
+  const x=Math.cos(a)*r,y=Math.sin(a)*r;
+  const b=(.5+.5*Math.sin(j*2+t*1.64+spin*4))**3;
+  g.globalAlpha=energy*b*(.33+.5*m.s);g.fillStyle=j%3===0?'#ffdb93':'#93f7ff';g.fillRect(x,y,.7+2.1*m.s,4+3*m.u)
+ }
+ g.restore()
+}
+// A foreground layer of slowly falling, out-of-focus snow, close enough for
+// an aperture to be visible. Leave the principal subject and text in focus.
+function flurry(t,amount){
+ if(amount<.002||reduced)return;
+ g.save();g.globalCompositeOperation='lighter';
+ const span=H+100;
+ for(let j=0;j<(economy?18:42);j++){
+  const s=motes[411+j],z=.34+.66*s.s;
+  const y=((s.a*span+t*(23+z*34))%span)-50;
+  const x=s.u*W+Math.sin(t*.37+s.a*17)*39-27*Math.sin(t*.125)+Math.sin(angle)*22*z;
+  const opacity=amount*(.4+.5*Math.sin(t*.67+j)**2)*(.18+.20*z);
+  const golden=j%5===0;
+  const dim=1-.79*Math.exp(-(((x-cx)/unit/144)**2+((y-cy)/unit/200)**2));
+  const r=(1.3+z**6*10.7)*Math.min(1.4,unit);
+  lensLight(g,x,y,r*2.7,golden?'#ffb460':'#a2dcff',opacity*dim);
+  g.globalAlpha=opacity*dim*(.9-.55*z);ellipse(x,y,r,r,golden?'#ffd298':'#d8f3ff')
+ }
+ g.restore()
+}
+
+
+const meteor=(function makeMeteor(){
+ const albumLens=document.getElementById('albumLens'),layer=screenCanvas(),ctx=layer.getContext('2d');
+ document.getElementById('albumGlow').after(layer);layer.style.zIndex='2';
+ // Cache a hazy aureole and a pin of cool light separately. Drawing these
+ // as independent glints leaves darkness between the older grains.
+ const flecks=['#ffc678','#80beff','#ff9abe','#7ef0d8'].map(ink=>{
+  const c=document.createElement('canvas');c.width=c.height=80;
+  const a=c.getContext('2d'),shade=a.createRadialGradient(40,40,0,40,40,40);
+  shade.addColorStop(0,'#fffef4');shade.addColorStop(.105,'#fff8e7ea');
+  shade.addColorStop(.19,ink+'b0');shade.addColorStop(.34,ink+'56');
+  shade.addColorStop(.64,ink+'18');shade.addColorStop(1,ink+'00');
+  a.fillStyle=shade;a.fillRect(0,0,80,80);return c
+ });
+ function fleck(g,x,y,r,a,tint){
+  if(a<.015||r<.3)return;
+  g.globalAlpha=Math.min(a,1);g.drawImage(flecks[tint],x-r,y-r,2*r,2*r)
+ }
+ function glint(g,x,y,s,a,tint){
+  if(a<.02)return;
+  fleck(g,x,y,s*2.77,a*.31,tint);fleck(g,x,y,s*.96,a,tint);
+  g.globalAlpha=Math.min(a,1);g.fillStyle='#fff9ef';g.beginPath();
+  g.moveTo(x,y-s);g.quadraticCurveTo(x+.08*s,y-.08*s,x+.72*s,y);
+  g.quadraticCurveTo(x+.08*s,y+.08*s,x,y+s);g.quadraticCurveTo(x-.08*s,y+.08*s,x-.72*s,y);
+  g.quadraticCurveTo(x-.08*s,y-.08*s,x,y-s);g.fill()
+ }
+ // Separate springs for the two fingers. No segment crosses a pinch,
+ // a detached cursor, an inactive tab or a cut to a different scene.
+ const hands=new Map(),grains=Array.from({length:320},()=>({t:-1}));
+ let n=0,tip=0,seed=1821,mode=-1,wide=0,high=0;
+ function noise(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+ function hideLayer(){
+  if(!layer.hidden){layer.hidden=true;layer.width=layer.height=1}
+ }
+ function reset(){hands.clear();n=tip=0;for(const b of grains)b.t=-1;hideLayer()}
+ function sample(e){
+  if(reduced||guide||journey||e.button>0||e.isPrimary===false&&e.pointerType!=='touch')return;
+  const id=e.pointerId,x=e.clientX,y=e.clientY,down=e.type==='pointerdown';
+  let p=hands.get(id);
+  if(!p&&hands.size>=2){
+   for(const [key,v] of hands)if(v.out)hands.delete(key);
+   if(hands.size>=2)return
+  }
+  if(!p||p.out||clock-p.last>.29||Math.hypot(p.tx-x,p.ty-y)>Math.max(210,.55*Math.min(W,H))){
+   p={x,y,tx:x,ty:y,vx:0,vy:0,hot:0,space:0,touch:e.pointerType==='touch',held:down};
+   hands.set(id,p)
+  }
+  p.tx=x;p.ty=y;p.last=clock;p.held=!!e.buttons||down||e.pointerType==='touch'
+ }
+ function release(e){
+  const p=hands.get(e.pointerId);if(!p)return;
+  p.out=true;p.held=false
+ }
+ for(const node of [canvas,albumLens]){
+  for(const type of ['pointerdown','pointermove'])node.addEventListener(type,sample,{passive:true});
+  for(const type of ['pointerup','pointercancel','lostpointercapture','pointerleave'])node.addEventListener(type,release,{passive:true})
+ }
+ window.addEventListener('blur',reset);document.addEventListener('visibilitychange',reset);
+ canvas.addEventListener('contextrestored',reset);
+
+ function advance(p,t,dt){
+  // Exact critically-damped response: only the destination changes on
+  // pointermove. Lifetime and spacing never depend on event frequency.
+  const x0=p.x,y0=p.y,dx=x0-p.tx,dy=y0-p.ty,k=p.touch?57:67,loss=Math.exp(-dt*k);
+  const ax=p.vx+k*dx,ay=p.vy+k*dy;
+  p.x=p.tx+(dx+ax*dt)*loss;p.y=p.ty+(dy+ay*dt)*loss;
+  p.vx=(p.vx-ax*k*dt)*loss;p.vy=(p.vy-ay*k*dt)*loss;
+  const x=p.x-x0,y=p.y-y0,d=Math.hypot(x,y),speed=d/Math.max(dt,.001);
+  const energy=smooth(speed/1100),level=p.touch||p.held?1:.81;
+  p.hot=Math.max(p.hot*Math.exp(-dt*11),level*smooth(speed/143)*(.72+.28*energy));
+  if(d<.04)return;
+  const ux=x/d,uy=y/d,space=(economy?6.4:3.7)*(hands.size===1?1:1.42)*(1+.36*smooth((speed-1550)/1700));
+  for(let i=p.space;i<d;i+=space){
+   // At high pointer speeds recycle the oldest specks first, so even a
+   // sustained fling always has a fresh head.
+   const b=grains[tip],v=i/d,spin=noise()*2-1,fast=noise(),bright=noise(),dust=noise();
+   tip=(tip+1)%grains.length;if(b.t<0)n++;
+   const side=spin*(31+energy*73)*(.27+fast*fast*2.12),along=(noise()-.66)*(16+energy*56);
+   const offset=(dust-.5)*(1.3+4.6*fast);
+   b.x=x0+x*v-uy*offset;b.y=y0+y*v+ux*offset;b.t=t-dt*(1-v);
+   b.vx=ux*along-uy*side;b.vy=uy*along+ux*side;
+   b.twist=spin*(2+1.9*dust);b.phase=noise()*6.283;
+   b.a=level*(.6+.54*bright);b.r=(1.88+bright*3.32)*(.88+.22*energy)*(W>850?1.16:1);
+   b.life=.36+noise()*.49+.085*energy;b.flare=fast<.065;
+   b.tint=visibleMode===3?(noise()<.62?3:0):visibleMode===1?(noise()<.49?2:1):visibleMode===2?(noise()<.79?1:0):(pal===2&&noise()<.42?3:noise()<.66?0:1)
+  }
+  p.space=((p.space-d)%space+space)%space
+ }
+ function tick(t,dt){
+  if(reduced||guide||journey||mode!==visibleMode||wide!==W||high!==H){
+   if(hands.size||n||!layer.hidden)reset();
+   mode=visibleMode;wide=W;high=H;return
+  }
+  if(!n&&!hands.size){hideLayer();return}
+  for(const [id,p] of hands){
+   if(t-p.last>.39){hands.delete(id);continue}
+   advance(p,t,Math.min(.09,dt))
+  }
+  if(!n){hideLayer();return}
+  if(layer.hidden)layer.hidden=false;
+  sizePass(layer,Math.min(dpr,economy?1:1.65,Math.sqrt(1570000/(W*H))));
+  ctx.setTransform(layer.width/W,0,0,layer.height/H,0,0);ctx.clearRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  for(const b of grains){
+   if(b.t<0)continue;
+   const age=t-b.t,f=age/b.life;
+   if(f>=1){b.t=-1;n--;continue}
+   const fade=(1-f)*(1-f*.60),tail=age/(1+1.4*age),angle=b.twist*age;
+   const c=Math.cos(angle)*tail,s=Math.sin(angle)*tail;
+   const x=b.x+b.vx*c-b.vy*s,y=b.y+b.vx*s+b.vy*c+age*age*19;
+   const light=b.a*fade*(.86+.23*Math.cos(b.phase+age*17));
+   if(age<.15)fleck(ctx,x,y,10+5*f,.23*(1-age/.15)**2,b.tint);
+   if(b.flare)glint(ctx,x,y,b.r*(.85+.42*fade),light,b.tint);
+   else fleck(ctx,x,y,b.r*(.48+.64*fade),light,b.tint)
+  }
+  for(const p of hands.values()){
+   const tint=mode===3?3:mode===2?1:mode===1?2:(pal===2?3:0);
+   fleck(ctx,p.x,p.y,25,p.hot*.44,tint);glint(ctx,p.x,p.y,6.4,p.hot,tint)
+  }
+ }
+
+ // A short particle flight between photographs. Sample the curve at birth
+ // so the grains fall away from the old path as the head accelerates.
+ function arc(g,u,from,to,side,power,cloud){
+  if(u<=0||u>=1||reduced)return;
+  const {sin,cos,PI}=Math,bend=.184*Math.min(W,H);
+  const alpha=power*smooth(u/.14)*(1-smooth((u-.70)/.30));
+  g.save();g.globalCompositeOperation='lighter';
+  for(let i=economy?78:132;i>=0;i--){
+   const [stamp,r,j,z,f]=cloud[i],age=i?u-stamp*.85:0;
+   if(age<0||age>.54)continue;
+   const w=clamp((u-age)/.85),q=w*.3+smooth(w)*.7,arc=sin(PI*q)*bend;
+   const d=i?(age+.009)*(.5+1.2*j)*63:0;
+   const x=mix(from[0],to[0],q)+side*arc*(.48*cos(q*4.13)+.107)+d*cos(f+age*2.1);
    const y=mix(from[1],to[1],q)-.74*arc+.31*side*bend*sin(q*TAU)+d*sin(f+age*2.1)+29*age*age;
    const a=alpha*(1-age/.54)**1.42,tint=r<.4?1:0;
    if(!i){
@@ -1387,262 +1595,4 @@ function createFrost() {
   function buildBreathCanvas(bufW, bufH, w, h, rng) {
     var bw = Math.max(1, Math.round(bufW * 0.5));
     var bh = Math.max(1, Math.round(bufH * 0.5));
-    var c = makeCanvas(bw, bh);
-    if (!c) return null;
-    var g = c.getContext('2d');
-    g.setTransform(bw / w, 0, 0, bh / h, 0, 0);
-
-    var minDim = Math.min(w, h);
-    var clouds = [
-      { x: 0.04 * w, y: 0.06 * h, rx: 0.28 * minDim, ry: 0.24 * minDim, a: 0.085 },
-      { x: 0.96 * w, y: 0.07 * h, rx: 0.28 * minDim, ry: 0.24 * minDim, a: 0.082 },
-      { x: 0.05 * w, y: 0.94 * h, rx: 0.30 * minDim, ry: 0.26 * minDim, a: 0.095 },
-      { x: 0.95 * w, y: 0.93 * h, rx: 0.30 * minDim, ry: 0.26 * minDim, a: 0.090 },
-      { x: 0.00 * w, y: 0.42 * h, rx: 0.16 * minDim, ry: 0.30 * minDim, a: 0.062 },
-      { x: 1.00 * w, y: 0.56 * h, rx: 0.16 * minDim, ry: 0.30 * minDim, a: 0.062 },
-      { x: 0.22 * w, y: 0.00 * h, rx: 0.22 * minDim, ry: 0.10 * minDim, a: 0.048 },
-      { x: 0.78 * w, y: 1.00 * h, rx: 0.22 * minDim, ry: 0.11 * minDim, a: 0.050 }
-    ];
-
-    for (var i = 0; i < clouds.length; i++) {
-      var cl = clouds[i];
-      g.save();
-      g.translate(cl.x + (rng() - 0.5) * 10, cl.y + (rng() - 0.5) * 10);
-      g.scale(1, cl.ry / cl.rx);
-      var gr = g.createRadialGradient(0, 0, 0, 0, 0, cl.rx);
-      gr.addColorStop(0.0, 'rgba(186,218,242,' + cl.a.toFixed(4) + ')');
-      gr.addColorStop(0.55, 'rgba(170,206,236,' + (cl.a * 0.36).toFixed(4) + ')');
-      gr.addColorStop(1.0, 'rgba(170,206,236,0)');
-      g.fillStyle = gr;
-      g.beginPath();
-      g.arc(0, 0, cl.rx, 0, TWO_PI);
-      g.fill();
-      g.restore();
-    }
-    return c;
-  }
-
-  function buildFrostLayers(w, h, dpr, isSoft) {
-    initSprites();
-    var scale = computeBufferScale(w, h, dpr, isSoft);
-    var bufW = Math.max(1, Math.round(w * scale));
-    var bufH = Math.max(1, Math.round(h * scale));
-
-    cachedW = w;
-    cachedH = h;
-    cachedScale = scale;
-    cachedSoft = isSoft;
-    hasSize = true;
-    glints = [];
-
-    cornerCanvas = makeCanvas(bufW, bufH);
-    edgeCanvas = makeCanvas(bufW, bufH);
-    if (!cornerCanvas || !edgeCanvas) return;
-
-    var cCtx = cornerCanvas.getContext('2d');
-    var eCtx = edgeCanvas.getContext('2d');
-    cCtx.setTransform(scale, 0, 0, scale, 0, 0);
-    eCtx.setTransform(scale, 0, 0, scale, 0, 0);
-
-    var rng = createRng(20251225);
-    var minDim = Math.min(w, h);
-    var isLandscape = w > h * 1.15;
-    var cScale = clamp(minDim * 0.255, 86, 210);
-    var lwScale = clamp(minDim / 420, 0.88, 1.36);
-    var detailHero = isSoft ? 2 : 3;
-    var detailSub = isSoft ? 1 : 2;
-
-    // ---- Layer 1: Deep Corner Hoarfrost (cornerCanvas) ----
-    paintCornerMist(cCtx, w, h, minDim, rng);
-    var cornerBatch = createBatcher();
-
-    // Curated asymmetric corner fern bouquets respecting top logo/pills & bottom dock.
-    var cornerSpecs = [
-      // Top-left (gently frames whale logo without obscuring text)
-      {
-        x: -3, y: -3,
-        plumes: [
-          { a: 1.18, l: 1.06, curv: -0.26, sb: 0.10, sp: 0.27 },
-          { a: 0.72, l: 0.76, curv: 0.22, sb: -0.08, sp: 0.25 },
-          { a: 0.22, l: 0.84, curv: 0.18, sb: 0.06, sp: 0.24 },
-          { a: 1.38, l: 0.62, curv: -0.18, sb: 0.05, sp: 0.23 },
-          { a: 0.48, l: 0.50, curv: -0.15, sb: 0.04, sp: 0.26 }
-        ],
-        fans: [
-          { ox: 26, oy: 2, a: 1.15, sp: 1.1, l: 0.22 },
-          { ox: 2, oy: 30, a: 0.42, sp: 1.1, l: 0.25 }
-        ],
-        ext: [
-          { a: 0.94, l: 1.24, curv: -0.32, sb: 0.12, sp: 0.22 }
-        ]
-      },
-      // Top-right (sweeps gracefully down right edge & frames top pill)
-      {
-        x: w + 3, y: -3,
-        plumes: [
-          { a: Math.PI - 1.14, l: 1.10, curv: 0.28, sb: -0.09, sp: 0.27 },
-          { a: Math.PI - 0.68, l: 0.80, curv: -0.20, sb: 0.08, sp: 0.26 },
-          { a: Math.PI - 0.20, l: 0.82, curv: -0.16, sb: -0.06, sp: 0.23 },
-          { a: Math.PI - 1.36, l: 0.66, curv: 0.20, sb: -0.04, sp: 0.24 },
-          { a: Math.PI - 0.44, l: 0.48, curv: 0.14, sb: -0.04, sp: 0.25 }
-        ],
-        fans: [
-          { ox: -28, oy: 2, a: Math.PI - 1.15, sp: 1.1, l: 0.22 },
-          { ox: -2, oy: 28, a: Math.PI - 0.44, sp: 1.1, l: 0.26 }
-        ],
-        ext: [
-          { a: Math.PI - 0.88, l: 1.28, curv: 0.30, sb: -0.11, sp: 0.22 }
-        ]
-      },
-      // Bottom-left (lush sweeping winter fern curling up left margin)
-      {
-        x: -3, y: h + 3,
-        plumes: [
-          { a: -1.16, l: 1.18, curv: 0.28, sb: -0.10, sp: 0.28 },
-          { a: -0.74, l: 0.92, curv: -0.22, sb: 0.09, sp: 0.27 },
-          { a: -0.22, l: 0.90, curv: -0.18, sb: -0.06, sp: 0.24 },
-          { a: -1.38, l: 0.72, curv: 0.22, sb: -0.05, sp: 0.25 },
-          { a: -0.48, l: 0.58, curv: 0.16, sb: 0.05, sp: 0.26 }
-        ],
-        fans: [
-          { ox: 28, oy: -2, a: -1.10, sp: 1.15, l: 0.24 },
-          { ox: 2, oy: -34, a: -0.45, sp: 1.15, l: 0.28 }
-        ],
-        ext: [
-          { a: -0.94, l: 1.36, curv: 0.34, sb: -0.12, sp: 0.23 },
-          { a: -0.42, l: 1.08, curv: -0.26, sb: 0.08, sp: 0.20 }
-        ]
-      },
-      // Bottom-right (balanced asymmetry against bottom-left)
-      {
-        x: w + 3, y: h + 3,
-        plumes: [
-          { a: -Math.PI + 1.12, l: 1.14, curv: -0.26, sb: 0.11, sp: 0.28 },
-          { a: -Math.PI + 0.70, l: 0.88, curv: 0.24, sb: -0.08, sp: 0.26 },
-          { a: -Math.PI + 0.24, l: 0.92, curv: 0.18, sb: 0.05, sp: 0.24 },
-          { a: -Math.PI + 1.36, l: 0.68, curv: -0.20, sb: 0.05, sp: 0.24 },
-          { a: -Math.PI + 0.46, l: 0.56, curv: -0.15, sb: -0.04, sp: 0.25 }
-        ],
-        fans: [
-          { ox: -26, oy: -2, a: -Math.PI + 1.12, sp: 1.15, l: 0.24 },
-          { ox: -2, oy: -32, a: -Math.PI + 0.44, sp: 1.15, l: 0.27 }
-        ],
-        ext: [
-          { a: -Math.PI + 0.90, l: 1.32, curv: -0.32, sb: 0.10, sp: 0.23 },
-          { a: -Math.PI + 0.40, l: 1.05, curv: 0.24, sb: -0.08, sp: 0.20 }
-        ]
-      }
-    ];
-
-    var edgeBatch = createBatcher();
-
-    for (var ci = 0; ci < cornerSpecs.length; ci++) {
-      var cs = cornerSpecs[ci];
-      var cDirX = cs.x < w * 0.5 ? 1 : -1;
-      var cDirY = cs.y < h * 0.5 ? 1 : -1;
-      var rootOffsets = [
-        [0, 0.10],
-        [0.08, 0],
-        [0.18, 0],
-        [0, 0.22],
-        [0.03, 0.03]
-      ];
-      for (var pi = 0; pi < cs.plumes.length; pi++) {
-        var pm = cs.plumes[pi];
-        var ro = rootOffsets[pi] || [0, 0];
-        var pLen = cScale * pm.l * (0.94 + 0.12 * rng());
-        addFernPlume(
-          cornerBatch,
-          cs.x + cDirX * cScale * ro[0],
-          cs.y + cDirY * cScale * ro[1],
-          pm.a + (rng() - 0.5) * 0.07,
-          pLen,
-          pm.curv, pm.sb, pm.sp,
-          pi < 3 ? detailHero : detailSub,
-          0, w, h, rng, pi < 3
-        );
-      }
-      for (var fi = 0; fi < cs.fans.length; fi++) {
-        var fn = cs.fans[fi];
-        addIceFan(
-          cornerBatch,
-          cs.x + fn.ox, cs.y + fn.oy,
-          fn.a, fn.sp, cScale * fn.l,
-          isSoft ? 4 : 6, detailSub, rng
-        );
-      }
-      // Corner extension filigree goes on edgeCanvas so it dissolves inward-out first.
-      for (var ei = 0; ei < cs.ext.length; ei++) {
-        var ex = cs.ext[ei];
-        addFernPlume(
-          edgeBatch,
-          cs.x, cs.y,
-          ex.a + (rng() - 0.5) * 0.06,
-          cScale * ex.l,
-          ex.curv, ex.sb, ex.sp,
-          detailSub, 1, w, h, rng, true
-        );
-      }
-    }
-
-    flushBatcher(cCtx, cornerBatch, 1.0, lwScale);
-    paintRimeGrain(cCtx, w, h, isSoft ? 120 : 280, true, rng);
-
-    // ---- Layer 2: Edge Frost Plumes & Rim Filigree (edgeCanvas) ----
-    paintEdgeMist(eCtx, w, h, minDim, rng);
-
-    // Left & Right edge asymmetrical frost clusters.
-    var sideSlots = isSoft ? 3 : (isLandscape ? 4 : 5);
-    for (var sSide = 0; sSide < 2; sSide++) {
-      var isLeft = sSide === 0;
-      var ex0 = isLeft ? -2 : w + 2;
-      for (var si = 0; si < sideSlots; si++) {
-        var frac = (si + 0.5 + (rng() - 0.5) * 0.36) / sideSlots;
-        var ey0 = h * (0.17 + frac * 0.66);
-        var sweepUp = (si % 2 === 0) ? -1 : 1;
-        var baseA = isLeft
-          ? (sweepUp * (0.58 + 0.38 * rng()))
-          : (Math.PI - sweepUp * (0.58 + 0.38 * rng()));
-        var sLen = minDim * (0.085 + 0.055 * rng());
-        addFernPlume(
-          edgeBatch,
-          ex0, ey0,
-          baseA, sLen,
-          sweepUp * (isLeft ? 0.24 : -0.24) * (0.7 + 0.5 * rng()),
-          (rng() - 0.5) * 0.14,
-          0.26,
-          detailSub, 1, w, h, rng, true
-        );
-
-        // Secondary delicate companion spray near the same seam.
-        addIceFan(
-          edgeBatch,
-          ex0, ey0 + (rng() - 0.5) * 18,
-          isLeft ? (rng() - 0.5) * 0.9 : Math.PI + (rng() - 0.5) * 0.9,
-          1.25,
-          minDim * (0.042 + 0.028 * rng()),
-          isSoft ? 3 : 5, detailSub, rng
-        );
-      }
-    }
-
-    // Top & Bottom edges: subtle outer-third wisps + very shallow rim tufts, keeping center open.
-    var tbPositions = isLandscape ? [0.19, 0.31, 0.69, 0.81] : [0.23, 0.77];
-    for (var tb = 0; tb < 2; tb++) {
-      var isTop = tb === 0;
-      var ty0 = isTop ? -2 : h + 2;
-      for (var ti = 0; ti < tbPositions.length; ti++) {
-        var tx0 = w * (tbPositions[ti] + (rng() - 0.5) * 0.04);
-        var towardCorner = tbPositions[ti] < 0.5 ? -1 : 1;
-        var tAng = isTop
-          ? (Math.PI * 0.5 + towardCorner * (0.55 + 0.28 * rng()))
-          : (-Math.PI * 0.5 - towardCorner * (0.55 + 0.28 * rng()));
-        var tLen = minDim * (0.058 + 0.036 * rng());
-        addFernPlume(
-          edgeBatch,
-          tx0, ty0,
-          tAng, tLen,
-          towardCorner * (isTop ? -0.22 : 0.22),
-          (rng() - 0.5) * 0.10,
-          0.24,
-          detailSub, {% endraw %}
+    var c = ma{% endraw %}

@@ -1,4 +1,91 @@
-{% raw %}.108,smooth(u/.35));
+{% raw %}1404 248 1349 226 Q1277 196 1094 287',pearl,0,.87);
+ draw('M 1218 235 C1344 124 1394 303 1545 236 C1434 310 1347 155 1218 235',gold);
+ draw('M 1402 251 C1436 264 1480 279 1519 254 Q1472 292 1402 251',pearl,0,.82);
+ // One unbroken sweep over the temple and forehead, continuous with
+ // the long gold line below the shoulder.
+ draw('M 1358 352 C1462 346 1487 269 1564 257 C1687 238 1696 306 1886 168 C1716 327 1678 255 1567 271 C1487 282 1466 356 1358 352',pearl,0,.77);
+ draw('M 1436 322 C1581 174 1634 384 1845 202',gold,2.05,.93);
+ draw('M 1536 301 C1618 255 1672 335 1782 254 C1683 352 1619 280 1536 301',pearl,0,.51);
+ draw('M 1240 23 C1380 -18 1405 203 1612 97 C1735 35 1750 -31 1916 28 C1781 0 1722 81 1613 138 C1420 231 1385 36 1240 23',pearl,0,.51);
+ draw('M 1301 31 C1418 28 1415 228 1626 146 S1816 -10 1970 122',gold,1.92,.94);
+ draw('M 1587 228 C1704 224 1751 118 1801 135 C1833 147 1856 227 1983 252 C1851 254 1815 144 1766 166 C1704 209 1659 248 1587 228',pearl,0,.94);
+ draw('M1667 211 C1754 186 1797 47 1924 198',gold,2.36);
+ draw('M1674 241 Q1745 206 1773 203 Q1732 234 1674 241',gold);
+ draw('M 1330 356 C1431 338 1444 281 1538 276 Q1473 292 1427 339 Q1382 372 1330 356',pearl,0,.92);
+ draw('M1305 377 C1436 359 1458 280 1545 280',gold,1.78);
+ draw('M1413 355 C1448 334 1464 300 1522 306 Q1452 319 1413 355',gold);
+ // Smaller accents have a rhythmic spacing, interrupted at the shoulder.
+ for(const [x,y,r,aspect] of [[509,210,15,2.9],[1007,256,15,2.1],[1224,133,23,2.54],[1500,193,11,2.1],[1773,128,13,2.71]]){
+  mark(x,y,r*1.63,aspect,gold,.86,.058);
+  mark(x,y,r*.80,aspect,star,1,.058);
+  mark(x,y,r*.82,aspect*.55,star,.89,.786);
+  dot(x-28,y+11,2.4,4.5,.45,star,.94);dot(x+32,y-16,2.9,5,-.29,gold,1)
+ }
+ for(let j=0;j<12;j++){
+  const f=j/11,x=923+236*f,y=91+24*Math.sin(3.2*f)+21*f;
+  dot(x,y,1.2+1.6*f,2.3+3.8*f,.78,gold,.83)
+ }
+ for(let i=0;i<9;i++){
+  const u=i/8;
+  dot(1517+46*u,321-19*u,1.46-.59*u,3.3-1.6*u,.94,star,.94)
+ }
+ let seed=87123;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ for(let i=0;i<800;i++){
+  const x=118+rand()*1781,r=rand(),s=x*.0043,v=rand();
+  const y=24+267*v+53*Math.sin(s*2.06+.3);
+  if(x>1495&&y>238||x<128||y<4)continue;
+  const h=1.2+5*r**8;
+  if(r>.978)mark(x,y,h*1.23,1.95,star,.92);
+  else dot(x,y,h*.60,h,-.18,rand()>.66?gold:star,.27+rand()*.71)
+ }
+ return c
+}
+// Length along the backbone, back, throat and half beam. A smooth, high
+// forehead, a soft cheek and a narrow caudal peduncle carry the silhouette.
+const whaleStations=[
+ [.056,-.0001,.0001,.0001],[.074,-.007,.008,.011],[.105,-.014,.014,.017],
+ [.146,-.029,.023,.022],[.211,-.044,.034,.035],[.292,-.057,.055,.051],
+ [.387,-.077,.078,.076],[.49,-.098,.102,.095],[.61,-.118,.122,.117],
+ [.705,-.122,.128,.125],[.79,-.116,.119,.121],[.865,-.103,.098,.109],
+ [.921,-.094,.074,.09],[.962,-.084,.039,.065],[.984,-.072,.005,.045],
+ [.996,-.058,-.02,.024],[1,-.041,-.041,.00024]
+];
+function whaleSection(x,j){
+ const rows=whaleStations;
+ let i=1;while(i<rows.length-1&&x>rows[i][0])i++;
+ const a=rows[Math.max(0,i-2)],b=rows[i-1],c=rows[i],d=rows[Math.min(rows.length-1,i+1)],length=c[0]-b[0];
+ const f=clamp((x-b[0])/length),m=(c[j]-a[j])*length/(c[0]-a[0]),n=(d[j]-b[j])*length/(d[0]-b[0]);
+ return mix(b[j],c[j],smooth(f))+f*(1-f)*((1-f)*m-f*n)
+}
+function whaleSurface(part,u,v){
+ const {sin,cos,sqrt,abs,PI}=Math,side=part<0?-1:1,b=abs(part),k=cos(v),z=sin(v);
+ if(!part){
+  const s=.056+.944*(1-(1-u)**1.49);
+  const roof=whaleSection(s,1),keel=whaleSection(s,2),beam=whaleSection(s,3);
+  return [s-.5,mix(roof,keel,.5+.5*z),k*beam,s]
+ }
+ const arch=sin(PI*u),tip=1-u;
+ if(b===1||b===5){
+  // The pectoral is two thin, cambered lobes that unfold on the downstroke.
+  const second=b===5;
+  const w=(.023+.044*sin(PI*u**.74))*sqrt(1-u**1.46)*(second?.72:1);
+  const pleat=.008*sin(8*u-2.7*k+.16)*arch;
+  const x=.142-.120*u-.243*u*u+.033*arch+w*k-(second?.083*u:0);
+  const y=.017+.317*u-.116*u**4+.42*w*k+(second?-.088*u:0);
+  const r=.063+.203*u+.033*arch+z*w*.27-.26*w*k+pleat-(second?.083*u:0);
+  return [x,y,side*r,.642]
+ }
+ if(b===2){
+  // The two broad blades span the local Z axis. Their root continues
+  // the tail stock, tapering to a fine central notch at the back.
+  const fan=sqrt(u*u+.0009)-.03;
+  const lead=-.281-.119*(1-Math.exp(-15*fan))+.027*arch-.232*u**2.61;
+  const trailing=-.444-.066*smooth(u/.42)-.023*u-.099*u*u;
+  const width=(lead-trailing)*.5;
+  const x=trailing+width*(1+k)-.051*u*u;
+  const y=-.001+.014*arch-.010*u**4+z*width*(.23-.102*smooth(u/.52))-.014*k*arch*smooth(u/.24);
+  const station=mix(Math.max(.063,x+.5),.108,smooth(u/.35));
   return [x,y,side*(.314*u+.018*arch),station]
  }
  if(b===3){
@@ -1254,93 +1341,4 @@ vec4 glassWhale(){
  float grazingStrength=mix(.39,.93,veilLight);
  col+=sheen*(.098*edge+.45*rim)*grazingStrength;
  col+=lightColour*grazing*(.136+.31*nacre+.21*refrain)*grazingStrength;
- col+=crown*corona*(.112+.164*shine)*grazingStrength;
- col+=vec3(.974,.504,.229)*refrain*rim*.69;
- col+=vec3(.88,.474,.332)*rim*down*.54;
- col+=vec3(.42,.75,.987)*pow(sat(.54+flake.x*.77+h.y*.42),7.)*(.096+.18*sky);
- // The light on the nearest arm rolls from the crown toward the flukes.
- float glancing=soft((t-3.36+(x-.82)*1.94+.37*y)*5.63);
- col+=glancing*vec3(1.,.678,.295)*(.34*down+.276*rim+.081*nacre);
- col+=vec3(.77,.56,.12)*pow(sat(.16+.9*flake.g+.53*g.r+.62*flake.b),11.)*(.37+.82*sweep);
- if(t<2.47){
-  // Only the stars on the near side veil the body. At the crossing,
-  // the arm lights the leading edge before the back breaks through.
-  float sn=sin(disc.z),cs=cos(disc.z);
-  vec2 q=mat2(cs,-sn,sn,cs)*offsetW;
-  float radial=length(q*vec2(1.,1./disc.y))*2./disc.x;
-  float front=q.y*voyage.z/(disc.y*voyage.w);
-  float depthToArm=voyage.z-lens.x+depth-front-.163*nimbus.x;
-  float bank=(1.-smoothstep(.66,1.041,radial))*(.7+.32*nimbus.r);
-  float veil=bank*(1.-smoothstep(-.197,.394,depthToArm));
-  alpha*=1.-.724*veil;
-  col+=vec3(.152,.496,.821)*veil;
-  col+=vec3(.99,.637,.318)*soft((depthToArm-.072)*5.97)*(.44+rim)*bank;
- }
- // Paint both sides of the junction with a single continuous field.
- // It depends on the unbent surface position, not which mesh is visible.
- float saddle=0.;
- if(part<.5||abs(part-2.)<.4){
-  float span=abs(z);
-  saddle=(1.-smoothstep(.137,.286,x))*(1.-smoothstep(.046,.127,span));
-  float vert=(y-.004)/(.015+.098*max(.0,x-.067));
-  float shade=smoothstep(-.76,.93,vert);
-  float line=y+.004-.004*sin(x*28.+t*.77)-.042*span;
-  float silk=soft((line+.008)*91.);
-  vec3 rootHue=mix(vec3(.046,.339,.754),vec3(.121,.089,.41),shade);
-  rootHue+=vec3(.071,.183,.226)*silk+vec3(.22,.171,.34)*nimbus.r;
-  rootHue+=vec3(.072,.121,.17)*nacre+vec3(.086,.073,.229)*fleck.g;
-  rootHue+=vec3(.177,.522,.74)*soft((line+.008+.149*span)*364.)*(.23+.35*shine);
-  rootHue+=vec3(.117,.237,.4)*soft((line-.004-.002*g.y)*990.)*(.31+.69*shine);
-  // The pale band opens out into two fine, branching gold veins.
-  float vein=x-.196+1.33*span-3.84*z*z;
-  vec3 split=mix(vec3(.382,.776,1.),vec3(1.,.681,.264),.31+.69*shine);
-  rootHue+=split*soft(vein*449.)*smoothstep(.017,.079,span)*.66;
-  rootHue+=sheen*soft((vein+.017)*336.)*smoothstep(.006,.084,span)*.28;
-  col=mix(col,rootHue,saddle);
-  alpha=mix(alpha,smoothstep(-.089,.3,dissolve),saddle);
- }
- // Compress the brightest colours gently so gilt keeps its warm hue.
- vec3 peak=max(col-.681,vec3(0.));
- col=min(col,vec3(.681))+peak/(1.+1.94*peak);
- col+=mix(vec3(.46,.996,1.),vec3(1.,.736,.35),.51+.44*sin(14.*dissolve+.61*x))*reveal;
- // Distance cools the silhouette. A luminous rim remains a moment longer.
- float distant=smoothstep(2.2,7.1,lens.x);
- col=mix(col,col*.63+vec3(.08,.294,.637)*(.48+rim),distant);
- // Fade the last grazing rays into the surrounding dust, without
- // softening the gold inlay or the cast shadow on the shoulder.
- float mistWidth=.381+.091*lens.y+.147*nimbus.r+.088*fleck.g;
- float boundary=smoothstep(.006,mistWidth,facing);
- float tenuous=part<.5?1.:.614;
- float skin=.21+.79*boundary;
- float airy=mix(1.,skin,tenuous*(1.-.919*saddle));
- float fringe=(1.-boundary)*grazingStrength*(1.-saddle);
- col=mix(col,vec3(.27,.73,.998),fringe*.211);
- float opacity=scene.y*alpha*contact*(1.-.228*distant)*airy;
- return vec4(col*opacity,opacity);
-}
-
-// Shafts, disturbed dust and two receding fronts. The closest mist moves
-// with the shoulder. The more distant filaments turn much more slowly.
-vec4 whaleSky(){
- float t=scene.x,birth=smoothstep(0.,.63,t),fall=1.-smoothstep(scene.w-.82,scene.w,t);
- float fog=scene.y*birth*fall;
- vec2 point=localW.xy,uv=point/camera.xy;
- vec2 p=(point-course.xy)/course.z;
- vec2 heart=(point-camera.zw)/course.z;
- vec2 frame=(point-camera.xy*.5)/course.z;
- float roll=swim.x,c=cos(roll),s=sin(roll);
- vec2 k=mat2(c,-s,s,c)*p;
- float pool=soft(length(k*vec2(1.43,3.24))/clamp(course.w,.27,1.58));
- float halo=soft(4.17*length(k-vec2(.23,-.02)*min(course.w,1.))/clamp(course.w,.24,1.27));
- float wake=soft(k.y*4.17)*soft(1.72*(k.x+.44));
- float on=smoothstep(4.46,6.64,t)*(1.-smoothstep(8.36,9.84,t));
- float climb=soft((t-1.67)*1.29);
- float az=(uv.x-.747+.013*t+.38*voyage.x/(voyage.z+6.))/(uv.y+.51);
- vec2 far=frame+voyage.xy*voyage.w/(voyage.z+3.42);
- vec2 w=vec2(far.x,far.y+.124*far.x)*vec2(3.2,7.71)+vec2(0.,-.092*t);
- vec3 grain=cloud(w);
- grain+=cloud(2.17*w+grain.xy*.67)*.47;
- grain+=cloud(4.35*w+grain.yz)*.31;
- grain+=cloud(9.95*w)*.18;
- float bands=.27+cloud(vec2(az*42.,1.+t*.094)).x*.34+cloud(vec2(az*114.+t*.35,1.63)).y*.17;
- float shaft=soft((az+.21)*1.5)*bands*bands*max(.0,1.-uv.y*1.4{% endraw %}
+ col+=crown*corona*(.112+.164*shin{% endraw %}

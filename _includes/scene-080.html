@@ -1,4 +1,226 @@
-{% raw %}.56))*vec2(1.18,.64);
+{% raw %}rismatic line is strongest in the varnish over the foil.
+  float bandEdge=gauss(band+.263+.18*b+.047*a,.047);
+  vec3 oil=.5+.5*cos(vec3(.36,2.46,4.55)+22.*band+3.7*local.y+3.*facing+.41*a);
+  col+=oil*bandEdge*edgeSoft*(.193+.13*light.z+.12*metal);
+  col+=speckle*.006;
+ }
+ // Warmer or cooler reflected light reaches the edge nearest its source.
+ vec3 lit=max(vec3(0.),bounce*vec3(1.,2.28*local.x,1.67*local.y));
+ float border=smoothstep(.808,1.,max(3.*abs(local.x),2.*abs(local.y)));
+ col+=lit*(.026+.179*border+.113*fres)*(1.-.55*reading)*vec3(.86,.97,1.06);
+ // Soft highlight rolloff preserves the colour of the gold.
+ vec3 excess=max(vec3(0.),col-.764);
+ col=min(col,vec3(.764))+.284*excess/(excess+vec3(.284));
+ // Absorption in the water column reduces the red wavelengths first.
+ col*=vec3(1.)-vec3(.61,.35,.148)*fog;
+ col=mix(col,seaLight(vec3(.026,.109,.216),waterDye),fog*.49);
+ col=mix(col,vec3(.021,.074,.157),blur*.44);
+ float coat=scene.w;
+ if(underGlass>=0.){
+  // Gold foil rim catches the underwater shafts first, then the print develops softly.
+  float frameIn=smoothstep(.05,.46,underGlass);
+  float faceIn=smoothstep(.18,.70,underGlass);
+  float rimBloom=gauss(underGlass-.40,.17)*border;
+  col+=mix(cold,gold,.54)*rimBloom*.32;
+  coat*=mix(faceIn,frameIn,border);
+ }
+ if(releasePrint.z>=0.){
+  vec2 st=vec2(gl_FragCoord.x*releasePrint.x,1.-gl_FragCoord.y*releasePrint.y);
+  float age=releasePrint.z-iceLine(st)+.024*border;
+  float mote=fract(52.982*fract(dot(floor(st*vec2(420.,610.)),vec2(.06711056,.00583715))));
+  float wave=.006*sin(29.*st.x+17.*st.y)+.004*cos(41.*st.x-23.*st.y);
+  float crack=age+.012*(mote-.5)+wave;
+  if(crack>.088)discard;
+  float band=gauss(crack,.024);
+  vec3 cold=mix(vec3(.54,.83,1.),vec3(1.,.86,.60),mote*mote);
+  vec3 pigmentFlow=mix(col*1.12+vec3(.08),cold,.46);
+  col=mix(col,pigmentFlow,.34*smoothstep(-.075,.048,crack));
+  col+=band*pigmentFlow*(.16+.34*pow(mote,3.));
+  coat*=1.-smoothstep(-.042,.084,crack);
+ }
+ ink=vec4(col,coat);
+}
+`);
+  const glints=program(`#version 300 es
+precision highp float;
+layout(location=0) in vec4 seed;
+layout(location=1) in vec4 other;
+layout(location=2) in vec4 centre;
+layout(location=3) in vec4 u;
+layout(location=4) in vec4 v;
+layout(location=5) in vec4 topLight;
+layout(location=6) in vec4 baseLight;
+layout(location=7) in vec4 anchor;
+uniform mat3 bearing;
+uniform vec4 observer;
+uniform vec4 lens;
+uniform float focal;
+out vec4 shade;
+out vec2 defocus;
+// +Y is descent. The same slanted light coordinates are used for
+// the bed, light shafts, gold, swimmers, dust and card shadows.
+const vec2 sunSlope=vec2(.478,-.286);
+const vec3 toSun=vec3(-.4175,-.8731,.2497);
+vec2 sunPlane(vec3 p){return p.xz-p.y*sunSlope;}
+float poolAt(vec2 s){
+ vec2 a=(s-vec2(-.44,2.56))*vec2(1.18,.64);
+ vec2 b=(s-vec2(2.27,-2.9))*vec2(.56,.89);
+ vec2 c=(s+vec2(3.61,1.725))*vec2(.74,.53);
+ return .21+.94*exp2(-dot(a,a)*.536)+.71*exp2(-dot(b,b))+.85*exp2(-dot(c,c));
+}
+// Shadow depth is pre-multiplied by solid coverage in an orthographic
+// view from the light. A larger footprint lower down softens the shadow.
+uniform sampler2D eclipses;
+float shadowAt(vec3 p,float radius){
+ vec2 coord=sunPlane(p)/16.+.5;
+ vec2 depth=textureLod(eclipses,coord,radius).rg;
+ float dy=p.y+6.-12.*depth.r/max(.001,depth.g);
+ float gate=1.-smoothstep(.413,.49,max(abs(coord.x-.5),abs(coord.y-.5)));
+ return depth.g*gate*smoothstep(.05,.26+.042*radius,dy)*exp(-.25*abs(dy));
+}
+
+// Outgoing pressure and return flow. World positions and delay use
+// the units of the floating cards. The compact support keeps distant
+// objects still even when they happen to line up with the fingertip.
+uniform int activeWaves;
+uniform vec4 fronts[6];
+uniform vec4 jets[6];
+vec3 waveForce(vec3 world,out float glow){
+ vec3 force=vec3(0.);
+ glow=0.;
+ for(int i=0;i<6;i++){
+  if(i>=activeWaves)break;
+  vec3 arm=world-fronts[i].xyz;
+  float len=sqrt(dot(arm,arm)+.012);
+  float phase=fronts[i].w-.213*len;
+  if(phase<=0.||phase>1.75||len>8.4)continue;
+  float mag=jets[i].w*exp2(-3.91*phase-.49*len)*(1.-smoothstep(6.3,8.4,len));
+  vec3 dir=arm/len;
+  vec3 swirl=cross(jets[i].xyz+vec3(0.,-.17,.36),dir);
+  force+=mag*sin(phase*5.34)*(dir*.58+jets[i].xyz*.64+swirl*.49);
+  glow+=mag*smoothstep(.0,.071,phase)*(1.-smoothstep(.1,.6,phase));
+ }
+ return force;
+}
+
+void main(){
+ float time=observer.w;
+ float id=anchor.w;
+ float angle=6.283185*fract(other.x+id*.381966);
+ // Particles float in the ambient current around the resting point,
+ // independently of the tilt and short-term movement of the print.
+ vec3 s=fract(seed.xyz+id*vec3(.518,.137,.625));
+ s.y=fract(s.y-time*(.042+.053*other.z));
+ float drift=.134*sin(2.29*s.y+.56*time+angle);
+ vec3 local=vec3(s.x-.5+.088*sin(time*.76+angle)+drift,
+     s.y-.5,(s.z-.5)*.63+.099*cos(.45*time+angle));
+ vec3 p=anchor.xyz+local*vec3(1.403,1.628,1.23)*centre.w;
+ float kick;
+ p+=waveForce(p,kick)*.77;
+ vec3 normal=cross(u.xyz,v.xyz);
+ mat3 card=mat3(u.xyz,v.xyz,normal);
+ vec3 pt=transpose(card)*(p-centre.xyz)/centre.w;
+ vec3 box=abs(pt)-vec3(.3333,.5,.0081);
+ float dist=length(max(box,vec3(.0)));
+ // Splay the current before a broad face. The thin pressure layer
+ // carries light off the seal as it cuts through the water on a turn.
+ float edge=max(box.x,box.y);
+ float face=1.-smoothstep(-.05,.081,edge);
+ float sweep=exp(-dist*8.9)*u.w;
+ pt.xy+=sweep*.112*pt.xy;
+ pt.z+=face*sign(pt.z)*.054*exp(-abs(pt.z)*12.);
+ p=centre.xyz+card*pt*centre.w;
+ vec3 C=transpose(bearing)*(p-observer.xyz);
+ float z=max(.16,C.z);
+ vec3 tex=mix(topLight.rgb,baseLight.rgb,smoothstep(-.37,.47,pt.y));
+ float t=.5+.5*sin(angle*2.27+time*(.78+other.w*.73)+4.*drift);
+ float pearl=pow(other.x,9.);
+ float shimmer=pow(t,3.)+.52*pow(t,16.);
+ float near=exp2(-dist*4.12);
+ float glint=exp2(-abs(edge)*13.-abs(pt.z)*4.);
+ float lift=near*(.31+.47*v.w+kick*.92)+glint*(.37+.36*pearl)+.49*sweep;
+ float opacity=lift*(.209+.66*shimmer+.36*pearl+.71*kick);
+ opacity*=.068+.932*smoothstep(-.057,.019,edge);
+ opacity*=smoothstep(.0,.19,min(s.y,1.-s.y))*baseLight.a;
+ opacity*=smoothstep(.2,.7,z)*(.84+.16*poolAt(sunPlane(p))-.62*shadowAt(p,1.27));
+ vec3 tint=mix(vec3(.106,.534,.931),vec3(.84,.952,1.),other.w);
+ // Two bands of actual photograph colour supply indirect illumination.
+ vec3 hue=(tex+.014)/(max(max(tex.r,tex.g),tex.b)+.08);
+ tint=mix(tint,hue,.49);
+ tint=mix(tint,vec3(1.,.682,.267),smoothstep(.73,.891,other.z+.112*glint));
+ float size=(1.92+4.31*seed.w+6.72*pearl)*(1.+.61*kick+.45*u.w);
+ size*=clamp(.53+.0023*focal/z,.6,1.42);
+ gl_PointSize=clamp(size*lens.w,1.2,34.);
+ gl_Position=vec4(C.x*lens.x,z*lens.z-C.y*lens.y,C.z-.08,z);
+ shade=vec4(tint+.19*shimmer,min(.85,opacity)*topLight.a);
+ defocus=vec2(.13*other.y,pearl);
+}
+`,`#version 300 es
+precision highp float;
+uniform vec2 waterDye;
+// Warm foil and white specular peaks keep their own colour. Only light
+// scattered through blue water picks up rose dusk or a green aurora.
+vec3 seaLight(vec3 light, vec2 dye) {
+ float blue=max(0.,light.b-light.r*.84);
+ float cyan=max(0.,light.g-light.r*.85);
+ return light+dye.x*vec3(.33*blue+.17*cyan,-.161*cyan,.041*blue)
+             +dye.y*vec3(-.052*cyan,.171*blue,-.207*blue);
+}
+
+
+in vec4 shade;
+in vec2 defocus;
+out vec4 colour;
+void main(){
+ vec2 p=gl_PointCoord*2.-1.;
+ float d=dot(p,p);
+ float q=mix(24.,5.,defocus.x);
+ float core=exp2(-q*d), halo=exp2(-5.*d);
+ float a=core+.24*halo+.073*defocus.y*exp2(-1.9*d);
+ a+=.21*defocus.x*smoothstep(.65,.1+1.,1.-abs(d-.56));
+ colour=vec4(seaLight(shade.rgb,waterDye*.89),shade.a*a*(1.-smoothstep(.58,.98,d)));
+}
+`);
+  const snow=program(`#version 300 es
+precision highp float;
+layout(location=0) in vec4 seed;
+layout(location=1) in vec4 other;
+uniform mat3 view;
+uniform vec4 eye;
+uniform vec4 tide;
+uniform vec4 lens;
+uniform vec4 drift;
+// Outgoing pressure and return flow. World positions and delay use
+// the units of the floating cards. The compact support keeps distant
+// objects still even when they happen to line up with the fingertip.
+uniform int activeWaves;
+uniform vec4 fronts[6];
+uniform vec4 jets[6];
+vec3 waveForce(vec3 world,out float glow){
+ vec3 force=vec3(0.);
+ glow=0.;
+ for(int i=0;i<6;i++){
+  if(i>=activeWaves)break;
+  vec3 arm=world-fronts[i].xyz;
+  float len=sqrt(dot(arm,arm)+.012);
+  float phase=fronts[i].w-.213*len;
+  if(phase<=0.||phase>1.75||len>8.4)continue;
+  float mag=jets[i].w*exp2(-3.91*phase-.49*len)*(1.-smoothstep(6.3,8.4,len));
+  vec3 dir=arm/len;
+  vec3 swirl=cross(jets[i].xyz+vec3(0.,-.17,.36),dir);
+  force+=mag*sin(phase*5.34)*(dir*.58+jets[i].xyz*.64+swirl*.49);
+  glow+=mag*smoothstep(.0,.071,phase)*(1.-smoothstep(.1,.6,phase));
+ }
+ return force;
+}
+
+// +Y is descent. The same slanted light coordinates are used for
+// the bed, light shafts, gold, swimmers, dust and card shadows.
+const vec2 sunSlope=vec2(.478,-.286);
+const vec3 toSun=vec3(-.4175,-.8731,.2497);
+vec2 sunPlane(vec3 p){return p.xz-p.y*sunSlope;}
+float poolAt(vec2 s){
+ vec2 a=(s-vec2(-.44,2.56))*vec2(1.18,.64);
  vec2 b=(s-vec2(2.27,-2.9))*vec2(.56,.89);
  vec2 c=(s+vec2(3.61,1.725))*vec2(.74,.53);
  return .21+.94*exp2(-dot(a,a)*.536)+.71*exp2(-dot(b,b))+.85*exp2(-dot(c,c));
@@ -753,6 +975,7 @@ void main(){
    if(activeWaves)gl.uniform4fv(sky['rings[0]'],causticRings);
    gl.uniform4f(sky.time,t,focus,dive,W/H);
    gl.uniform1f(sky.splash,journey?.kind===5?journey.seaPhase:-1);
+   gl.uniform1f(sky.thaw,journey?.thaw??-1);
    if(journey?.kind===2&&journey.seaPhase>=0){
     const [x,y]=heartSeam();
     gl.uniform3f(sky.cusp,x/W,y/H,journey.seaPhase)
@@ -768,7 +991,8 @@ void main(){
    const key=eyeVector([-.4175,-.8731,.2497]);
    gl.useProgram(solid.p);gl.uniform2f(solid.waterDye,toneMix[1],toneMix[2]);gl.uniform1f(solid.tiltLustre,winterGlass.sway);useMatrix(solid.bearing,eye.L,eye.V,eye.Z);gl.uniform3f(solid.lens,lx,ly,lz);
    gl.uniform3f(solid.releasePrint,1/gl.drawingBufferWidth,1/gl.drawingBufferHeight,journey?.thaw??-1);
-   gl.uniform1f(solid.underGlass,journey?.seaPhase??-1);
+   const snowReveal=journey?.kind===3&&journey.destination===3&&!journey.cameo&&!reduced?clamp((dive-.12)/.74):-1;
+   gl.uniform1f(solid.underGlass,snowReveal>=0?snowReveal:(journey?.seaPhase??-1));
    usePic(2,lightMap);handle(4,pending);
    gl.useProgram(scatter.p);gl.uniform3f(scatter.lens,lx,ly,lz);
    for(const o of cards){
@@ -778,15 +1002,18 @@ void main(){
     const phase=.76*at[0]+.62*at[1]+.135*at[2];
     const l=.56+.44*cos(phase+t*.284);
     if(o.h>19){
-     gl.bindVertexArray(null);gl.useProgram(scatter.p);
-     gl.uniform4f(scatter.centre,...o.C,o.size);useMatrix(scatter.axes,o.U,o.V,o.normal);
-     const glow=(.36+l*.32+.36*o.spin+h*.44)*(1-o.defocus*.71)*(1-.64*o.fog);
-     const turned=o.side;
-     gl.uniform3fv(scatter.spillA,turned?[.36,.48,.95]:pic.bounce[0]);
-     gl.uniform3fv(scatter.spillB,turned?[.71,.34,.09]:pic.bounce[1]);
-     gl.uniform3f(scatter.sun,dot3(o.U,key),dot3(o.V,key),dot3(o.normal,key));
-     gl.uniform4f(scatter.shine,0,0,phase+t*.42,o.a*glow);
-     gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)
+     const cardGate=snowReveal>=0?smooth((snowReveal-.10)/.65):journey?.thaw>=0?1-smooth((journey.thaw-.04)/.24):1;
+     if(cardGate>.004){
+      gl.bindVertexArray(null);gl.useProgram(scatter.p);
+      gl.uniform4f(scatter.centre,...o.C,o.size);useMatrix(scatter.axes,o.U,o.V,o.normal);
+      const glow=(.36+l*.32+.36*o.spin+h*.44)*(1-o.defocus*.71)*(1-.64*o.fog)*cardGate;
+      const turned=o.side;
+      gl.uniform3fv(scatter.spillA,turned?[.36,.48,.95]:pic.bounce[0]);
+      gl.uniform3fv(scatter.spillB,turned?[.71,.34,.09]:pic.bounce[1]);
+      gl.uniform3f(scatter.sun,dot3(o.U,key),dot3(o.V,key),dot3(o.normal,key));
+      gl.uniform4f(scatter.shine,0,0,phase+t*.42,o.a*glow);
+      gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)
+     }
     }
     gl.bindVertexArray(shell.vao);gl.useProgram(solid.p);
     usePic(1,backPrint,true);
@@ -1209,224 +1436,4 @@ void main(){
     const [u,v,r,f]=grains[i+level*31|0];
     c.save();c.translate((u-.5)*s*2.31+s*.12*sin(t*.14+i),-s*(.74+1.14*r));
     c.rotate((v-.5)*.056);
-    c.scale(.008+.087*f*f,1);shine(0,0,h*(.58+.51*v),col,.037+.073*v);c.restore()
-   }
-   c.restore()
-  };
-  shineAt(-.39,4.46,1,2);shineAt(4.07,-4.75,.72,3);
-  shineAt(-5.63,-2.56,.81,2);shineAt(-1.85,-11.67,.57,3);
-  c.globalCompositeOperation='source-over';
-  if(profiles.length<3){for(const _ of seaBed(true)){}}
-  for(let i=2;i>=0&&eye.far<.78;i--){
-   const line=profiles[i],n=line.length;
-   const start=(Math.round(.5*n+n*Math.atan2(eye.Z[0],eye.Z[2])/TAU)+n)%n;
-   const gradient=c.createLinearGradient(0,-H*.1,0,H);
-   gradient.addColorStop(0,['#103b58','#1c3b61','#244567'][i]);
-   gradient.addColorStop(.55,['#06152d','#091c35','#0e2746'][i]);
-   gradient.addColorStop(1,'#010618');
-   c.globalAlpha=fade*(.82-.157*i)*(1-smooth(eye.far/.78));
-   c.fillStyle=gradient;
-   let first=-1,last=0;
-   for(let j=0;j<=n;j++){
-    const C=toEye(line[(j+start)%n]);
-    if(C[2]>.13&&j<n){
-     const [px,py]=screenPoint(C);
-     if(first<0){first=j;c.beginPath();c.moveTo(px,3*H)}
-     c.lineTo(px,py);last=px
-    }else if(first>=0){
-     c.lineTo(last,H*3);c.closePath();c.fill();first=-1
-    }
-   }
-  }
-  // Light the water and distant rock first. The print is drawn later.
-  if(rose+pine>.001){
-   c.save();c.globalCompositeOperation='screen';
-   for(const [col,k] of [['#ac468e',rose],['#01a873',pine]]){
-    if(k<.001)continue;
-    const wash=c.createLinearGradient(0,0,W*.26,H);
-    wash.addColorStop(0,col);wash.addColorStop(.49,col+'8a');wash.addColorStop(1,col+'0c');
-    c.globalAlpha=.186*fade*k;c.fillStyle=wash;c.fillRect(0,0,W,H)
-   }
-   c.restore()
-  }
-  c.globalCompositeOperation='lighter';
-  for(let j=0;j<(economy?378:782);j++){
-   const [u,v,z,r,f]=dust[j];
-   const d=z*2.13+.17,theta=u*TAU+.046*sin(f+t*.28);
-   const y=(fract(v-.014*t+.037*cos(.73*t+f))-.5)*d*1.314*H/focal;
-   const C=toEye([d*sin(theta),y,d*cos(theta)]);
-   if(C[2]<.62)continue;
-   const [x,py]=screenPoint(C);if(x<0||x>W||py<0||py>H)continue;
-   c.globalAlpha=fade*(.237+.191*sin(t+f))*(1-.62*focus)*smooth((C[2]-.62)*1.4);
-   const s=limit(3.31/C[2],.54,2.16);
-   c.fillStyle=tones[j%4];c.fillRect(x,py,s*(.63+r),s*(.59+r));
-   if(j%4===0)shine(x,py,s*(5+3*r),r<.53?2:3,.58)
-  }
-  c.globalAlpha=1;
-  seaLife(t,focus,dive,(type,C,size,clock,seed,hue,tilt,opacity)=>{
-   if(type!==0||opacity<.066)return;
-   const [x,y,d]=screenPoint(C),w=size*focal/d;
-   if(w>12)jellyBell(clock,x,y,w,tilt,opacity*.835,hue>.54,seed,w>67)
-  });
-  c.restore()
- }
-
- // Transient bubbles stay where they were released, even as the eye moves.
- const water={debris:[],ripples:[],last:-10};
- const fract=x=>x-Math.floor(x);
- function releaseWater(){water.debris.length=0;water.ripples.length=0;water.last=-10}
- const bubbleFaces=[];
- function bubbleFace(n){
-  if(bubbleFaces[n])return bubbleFaces[n];
-  const out=make(104,104),c=out.getContext('2d');
-  c.translate(52,52);
-  c.beginPath();c.arc(0,0,42,0,TAU);c.clip();
-  const shell=c.createRadialGradient(-4,-5,6,0,0,42);
-  for(const [p,col] of [[0,'#14154a0c'],[.66,'#23357712'],[.8,'#7fcfff24'],[.94,'#9ad4f24a'],[1,'#c8faffba']])shell.addColorStop(p,col);
-  c.fillStyle=shell;c.fillRect(-44,-44,88,88);
-  function arc(x,y,r,start,end,col,w){
-   c.beginPath();c.arc(x,y,r,start,end);c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.stroke()
-  }
-  arc(0,0,40,3.29,5.16,'#e4ffffdb',3);
-  arc(0,1,39,1.11,2.45,'#5af1ffaf',3.8);
-  arc(-3,0,39,.01,1.16,n?'#ffb891be':'#ffa9febe',3.6);
-  arc(0,-1,37,2.55,3.35,'#f0c5f972',2.1);
-  radial(c,-23,-26,21,[[0,'#f4ffffe8'],[.46,'#9cf8ff94'],[1,'#6bbdf400']]);
-  radial(c,7,30,16,[[0,'#deffffb6'],[.52,'#6bdfff73'],[1,'#57c0ff00']]);
-  c.fillStyle='#ffffff';c.beginPath();c.ellipse(-19,-26,12,4.9,-.66,0,TAU);c.fill();
-  c.beginPath();c.arc(-30,-13,3.4,0,TAU);c.fill();
-  bubbleFaces[n]=out;return out
- }
- function bubble(x,y,r,a,seed){
-  if(x<-r||y<-r||x>W+r||y>H+r||a<.012)return;
-  const c=ctx;
-  c.globalAlpha=clamp(a);
-  if(r<1.30){c.fillStyle='#c4faff';c.beginPath();c.arc(x,y,r*.83,0,TAU);c.fill();return}
-  const sz=r*1.236;
-  c.drawImage(bubbleFace(seed&1),x-sz,y-sz,sz*2,sz*2)
- }
-
- function emitAir(P,radius,speed,drift,delay=0,tint){
-  const n=water.debris;
-  if(n.length>=100)n.shift();
-  n.push({P,push:[0,0,0],age:0,tint,L:eye.L,Z:eye.Z,r:radius,id:17*rand(),speed,drift,t:now+delay,life:1.36+1.67*rand()})
- }
- function foamBurst(o,count){
-  if(!o||o.a<.14||!o.inFrame)return;
-  fromEdge(o);
-  for(let i=0;i<count;i++){
-   const sign=i%2?-1:1;
-   const lateral=o.worldU,up=o.worldV;
-   const x=o.size*sign*(.451+.077*rand())*ratio;
-   const P=along(along(along(o.centre,lateral,x),up,(rand()-.47)*.94*o.size),eye.Z,-.056-rand()*.053);
-   const radius=.0032+.0134*rand()**2,speed=.185+.123*rand();
-   const wind=sign*(.063+.142*rand()),delay=.153*rand();
-   emitAir(P,radius,speed,wind,delay,o.side?amber:images[o.i].bounce[i%2]);
-   if(radius>.0081&&i%3!==1){
-    const pair=along(along(P,up,.033),lateral,.019*sign);
-    emitAir(pair,radius*.39,speed*.879,wind*.78,delay+.062)
-   }
-  }
- }
- function touchWater(x,y){
-  if(!newAccent('water',x,y,.51,Math.max(26,frame*.086)))return;
-  sendRipple(x,y,false);
-  for(let i=0;i<14;i++){
-   const d=1.21+rand()*1.24;
-   const P=along(along(along(eye.P,eye.Z,d),eye.L,(x-ax)/focal*d+.105*(rand()-.5)),eye.V,(y-eye.axis)/focal*d+.041*rand());
-   emitAir(P,d*(1.29+8.91*rand()**3)/focal,.31+.17*rand(),(rand()-.5)*.32,.26*rand())
-  }
-  albumAudio.cue('bubble',x/W*2-1)
- }
- function disturb(x,y,vx,vy){
-  if(Math.hypot(vx,vy)<1.2)return;
-  sendRipple(x,y,true,vx,vy);
-  if(now-water.last<.1)return;water.last=now;
-  const d=1.38+rand()*.27;
-  const P=along(along(along(eye.P,eye.Z,d),eye.L,(x-ax)*d/focal),eye.V,(y-eye.axis)*d/focal);
-  emitAir(P,(1.2+1.07*rand())*d/focal,.23,-vx*.002)
- }
- function waterFront(t,focus,dive,gpu){
-  ctx.save();
-  if(dive>.35&&!gpu){
-   bubblesInWater(t,focus,dive,(P,radius,a,seed,kind)=>{
-    const C=toEye(P),[x,y,d]=screenPoint(C);
-    if(d<.15||x< -40||y< -40||x>W+40||y>H+40)return;
-    const r=radius*focal/d;
-    if(kind===2){ctx.globalAlpha=1;flash(x,y,r,a,seed%2?1:0);return}
-    for(const c of shown){
-     if(!c.inFrame||c.a<.2||Math.abs(y-c.y)>c.extent[1]*1.4||Math.abs(x-c.x)>c.extent[0]*1.4)continue;
-     const beam=dot3(c.normal,C);
-     if(Math.abs(beam)<1e-4)continue;
-     const alongRay=dot3(c.normal,c.C)/beam;
-     if(alongRay<=0||alongRay>=1)continue;
-     const q=along(c.C,C,-alongRay);
-     if(Math.abs(dot3(q,c.U))<c.size/3&&Math.abs(dot3(q,c.V))<c.size/2)a*=1-c.a
-    }
-    bubble(x,y,r,a,seed|0)
-   });
-   ctx.globalCompositeOperation='lighter';
-   for(let i=0;i<activeWaves;i++){
-    const j=i*4,r=causticRings[j+2]*H,a=causticRings[j+3];
-    if(a<.002)continue;
-    ctx.globalAlpha=1;
-    const x=causticRings[j]*W,y=causticRings[j+1]*H;
-    shine(x,y,r*1.14,2,.109*a);
-    ctx.lineWidth=.9;ctx.strokeStyle='#71dfff';
-    for(let n=0;n<3;n++){
-     ctx.globalAlpha=a*.22;ctx.beginPath();
-     ctx.ellipse(x,y,r*(1+n*.071),r*(.63+n*.08),-.31,t+n*2,t+n*2+1.26);
-     ctx.stroke()
-    }
-   }
-   ctx.globalCompositeOperation='source-over'
-  }
-  if(dive<1){
-   // Bubbles race up past the lens only as the waterline covers it.
-   for(let i=0;i<(economy?75:161);i++){
-    const [u,v,s,r,p]=grains[i+40],k=clamp((dive-.104-v*.266)/(.414+r*.245));
-    if(k<=0||k>=1)continue;
-    const x=(u+.033*sin(6.6*k+p)+.056*(u-.5)*k)*W;
-    const y=(1.25-(1.73+.3*s)*k)*H;
-    const radius=(1.25+.033*frame*s**5)*(1+.56*k);
-    // Follow the low-frequency part of the refracted surface. Keep the
-    // bubbles submerged while a crest is still crossing the scene.
-    const depth=journey?.iris?1:smooth((y/H-waterline(x,dive)+.028)/.071);
-    const a=smooth(k/.19)*(1-smooth((k-.59)/.41))*(.49+.46*r)*depth;
-    bubble(x,y,radius,a,i);
-    if(radius>5)bubble(x+radius*1.66,y+radius*2.33,radius*.31,a*.94,i+1)
-   }
-  }
-  ctx.restore()
- }
- function fallbackWater(cards,t,focus,dive){
-  ctx=base;ctx.setTransform(lens.width/W,0,0,lens.height/H,0,0);
-  paintDeep(t,focus,dive);
-  for(const o of cards){band(o);displayPlane(o)}
- }
- function fingerGlow(){
-  if(!drag||reduced)return;
-  if(view>=0&&drag.id===view&&!drag.held&&!drag.moved&&!drag.blocked&&!travel&&!pinch){
-   const q=clamp((now-drag.at-.1)/.48);
-   if(q<=0)return;
-   ctx.save();ctx.translate(drag.x0,drag.y0);ctx.lineCap='round';
-   const angle=-pi*.5+TAU*q;
-   for(const [r,col,a]of [[24,liveColors[0],.63],[21.7,'#ffebbb',.94]]){
-    ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=1.09;ctx.beginPath();ctx.arc(0,0,r,-pi*.5,angle);ctx.stroke()
-   }
-   pin(ctx,21.7*cos(angle),21.7*sin(angle),3.5,q,'#fcda97');ctx.restore()
-  }else if(!drag.held&&!drag.moved&&drag.id>=0&&mode==='wall'){
-   let p=clamp((now-drag.at-.12)/.57);
-   if(p>0){ctx.save();ctx.beginPath();ctx.arc(drag.x,drag.y,22,-pi/2,-pi/2+p*TAU);ctx.strokeStyle='#ffdfa5';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
-  }
- }
- let lensTap=null;
- function cancel(){seal=null;lensTap=null;tap=null;fingers.clear();drag=pinch=null;velocity.x=velocity.y=0;hover=-1;swipe=0;lookX=lookY=0;gaze=null}
- function wall(keepWater=false){
-  cancel();mode='wall';travel=null;view=intent=-1;bearing=0;
-  if(!keepWater)releaseWater();
-  Object.assign(cam,{x:0,y:0,z:0});Object.assign(home,cam);dx=dy=breezeX=breezeY=0;
-  for(const k of images)Object.assign(k,{turn:0,want:0,spin:null,sx:0,sy:0,vx:0,vy:0,hover:0,rock:0,speed:0})
- }
- const turnButton=$('aFlip');
- let to{% endraw %}
+    c.scale(.008+.087*f*f,1);shine(0,0,h*(.58+.51*v),co{% endraw %}

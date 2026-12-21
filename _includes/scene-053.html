@@ -1,4 +1,11 @@
-{% raw %}t)),swimmer:side})
+{% raw %}4),touch);
+  const lean=motion*(.24*Math.sin(t*1.13+side)+tilt*.96+side*jump*.26)*(1-.64*touch);
+  const pitch=motion*(.21*Math.cos(t*.73+side)+side*.12)*(1-.77*touch);
+  g.save();g.translate(d,up);g.scale(size,size);
+  cutStar(t,side,roll,lean,pitch,signal*.37+jump*.52+duet.meet*.46,amount);
+  g.restore();
+  hotspots.push({x:d*Math.cos(angle)-up*Math.sin(angle),y:y+up*Math.cos(angle)+d*Math.sin(angle),
+                 r:Math.max(33*size,Math.min(38,22/unit)),swimmer:side})
  }
  // Lead the meeting by a whole arc. The inner orbit clears the pink gem
  // without a sudden jump on contact, even as the pulse changes its radius.
@@ -719,7 +726,7 @@ const cuts=[
  {from:0,to:2,duration:2.54,mark:.50,leg:.64},
  {from:2,to:1,duration:2.43,mark:.50,leg:.66},
  {from:1,to:3,duration:2.56,mark:.50,leg:.34},
- {from:3,to:0,duration:2.58,mark:.50,leg:.49},
+ {from:3,to:0,duration:2.74,mark:.50,leg:.49},
  {from:0,to:1,duration:2.37,mark:.50,leg:.63},
  {from:2,to:3,duration:2.48,mark:.50,leg:.48}
 ];
@@ -998,6 +1005,38 @@ function whirl(ctx,t,u,energy){
 }
 function changeSky(ctx,u,k){
  if(reduced)return;
+ const snowDive=k===3&&journey?.source===0&&!journey.cameo;
+ const snowReturn=k===3&&journey?.source===3;
+ if(snowDive){
+  // Subtle deep-sea hush gathering under the ice lake before the waterline rises.
+  const diveP=1-u,hush=smooth((diveP-.08)/.30)*(1-smooth((diveP-.56)/.24));
+  if(hush<.003)return;
+  ctx.save();
+  const veil=ctx.createLinearGradient(0,H*.38,0,H);
+  veil.addColorStop(0,'rgba(4,16,38,0)');
+  veil.addColorStop(.55,'rgba(5,24,48,.34)');
+  veil.addColorStop(1,'rgba(3,18,38,.58)');
+  ctx.globalAlpha=hush;ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  ctx.translate(.5*W,H*.76);ctx.scale(1,.28);
+  lensLight(ctx,0,0,340*unit,liveColors[0],.16*hush);
+  ctx.restore();
+  return
+ }
+ if(snowReturn){
+  // Smooth boreal-water mist veil between surfacing from the sea and revealing the winter village.
+  const veilAmt=Math.exp(-(((u-.42)/.175)**2))*Math.sin(u*Math.PI);
+  if(veilAmt<.003)return;
+  ctx.save();
+  const mist=ctx.createLinearGradient(0,0,.28*W,H);
+  mist.addColorStop(0,'#061830');mist.addColorStop(.48,'#092341');mist.addColorStop(1,'#061124');
+  ctx.fillStyle=mist;ctx.globalAlpha=.68*veilAmt;ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  lensLight(ctx,cx,cy-42*unit,340*unit,liveColors[0],.22*veilAmt);
+  lensLight(ctx,cx,cy+156*unit,260*unit,liveColors[2],.11*veilAmt);
+  ctx.restore();
+  return
+ }
  const amount=Math.exp(-(((u-.50)/(k===5?.245:.192))**2))*Math.sin(u*Math.PI)**2;
  if(amount<.003)return;
  ctx.save();
@@ -1037,11 +1076,28 @@ function followStar(ctx,u,k,energy){
 function renderFlight(cue,t,dt,h){
  const k=cue.kind,edit=cuts[k],v=h*cue.dir,u=(1+v)*.5;
  const envelope=Math.sin(Math.PI*u)**2,energy=reduced?0:envelope,progress=smooth((u-.085)/.83);
+ const snowDive=k===3&&cue.source===0&&!cue.cameo&&!reduced;
+ const snowReturn=k===3&&cue.source===3&&!reduced;
  const tilt=k>5?-.078:[-.126,.056,-.031,.069,-.044,-.062][k];
- camera.roll=energy*tilt*(1-.72*v);
- camera.z=1+(k===5?.086*energy**3:k===4?.092*energy**3:k===1?.26*energy**2:0)+energy*(k>=6?-.10+.085*Math.sin(v*4.7):[.049,.14,.077,.018,.066,.10][k]-.035*Math.cos(v*5.3));
- camera.y=unit*energy*(k>=6?-11:[32,8,18*v,9,-5,0][k]);
- camera.x=unit*energy*(k>=6?0:[0,0,-8*v,4*v,0,5*v][k]);
+ if(snowDive){
+  const p=.5+.5*h;
+  const sink=smooth(p/.68);
+  camera.roll=-.022*Math.sin(Math.PI*p);
+  camera.z=1+.112*smooth(p/.74);
+  camera.y=unit*(4*Math.sin(Math.PI*clamp(p/.38))-26*sink);
+  camera.x=unit*6*Math.sin(Math.PI*p)
+ }else if(snowReturn){
+  const p=.5+.5*h,settle=1-smooth((p-.22)/.76);
+  camera.roll=.021*Math.sin(Math.PI*p)*(1-.45*p);
+  camera.z=1+.078*settle;
+  camera.y=unit*(24*settle-4*Math.sin(Math.PI*clamp((p-.45)/.55)));
+  camera.x=unit*-5*Math.sin(Math.PI*p)*settle
+ }else{
+  camera.roll=energy*tilt*(1-.72*v);
+  camera.z=1+(k===5?.086*energy**3:k===4?.092*energy**3:k===1?.26*energy**2:0)+energy*(k>=6?-.10+.085*Math.sin(v*4.7):[.049,.14,.077,.018,.066,.10][k]-.035*Math.cos(v*5.3));
+  camera.y=unit*energy*(k>=6?-11:[32,8,18*v,9,-5,0][k]);
+  camera.x=unit*energy*(k>=6?0:[0,0,-8*v,4*v,0,5*v][k]);
+ }
  if(k===5&&!reduced)starSea.tilt(u);
  const win=cue.source===0&&!reduced&&t-start<4.15?1-smooth((h+1)/.61):0;
  if(win)winterLens(t-start,win);
@@ -1057,12 +1113,18 @@ function renderFlight(cue,t,dt,h){
  optical={kind:k,v,u,energy,progress,params:[k,u,(t-cue.stamp)*.04+tide.spin-(cue.spinStart??tide.spin),+reduced]};
  const through=cue.glassU>=0;
  mistMix.fill(0);
- if(through)mistMix[0]=1;
- else{mistMix[edit.from]=1-progress;mistMix[edit.to]=progress}
+ if(through||snowDive)mistMix[0]=1;
+ else if(snowReturn){
+  const reveal=smooth((u-.40)/.34);
+  mistMix[0]=reveal;mistMix[3]=1-reveal
+ }else{mistMix[edit.from]=1-progress;mistMix[edit.to]=progress}
  const host=g,scale=Math.min(dpr,Math.sqrt((economy?494000:1510000)/(W*H)));
  host.setTransform(dpr,0,0,dpr,0,0);host.clearRect(0,0,W,H);
  deepSky(t);background(t);changeSky(host,u,k);suspendedDust(t);driftScene(t);
- const ornament=rewind?1-smooth((u-.033)/.244)+smooth((u-.587)/.331):smooth((Math.abs(v)-.26)/.67);
+ const ornament=rewind?1-smooth((u-.033)/.244)+smooth((u-.587)/.331)
+  :snowDive?1-smooth(((.5+.5*h)-.34)/.30)
+  :snowReturn?smooth((u-.44)/.38)
+  :smooth((Math.abs(v)-.26)/.67);
  wheelSurface.hidden=true;
  if(ornament>.001){
   // Only the solid trim needs a separate surface. The motes never cross-fade.
@@ -1098,7 +1160,7 @@ function renderFlight(cue,t,dt,h){
  host.restore();
  if(mistMix[0]>.01)driftScene(t,true);
  if(win)lightTree(t,t-start,win);
- projection.hidden=!projector||through||energy<.004;
+ projection.hidden=!projector||through||snowDive||energy<.004;
  effects.hidden=energy<.004;
  if(energy>.004){
   if(!projection.hidden){
@@ -1158,7 +1220,7 @@ function showCut(t,dt){
  // Once submerged, neither the reflected image nor the old scene is
  // visible. Do not keep animating three more full-screen passes below it.
  const passage=(cue.kind===5||cue.kind===2)&&!reduced;
- if(cue.kind===3&&cue.source===0&&!reduced&&canSeeGlass()){
+ if(cue.kind===3&&cue.source===0&&cue.cameo&&!reduced&&canSeeGlass()){
   // The seat, the physical lens and its edge share one projected circle.
   cue.bead??=wrapPose(Math.round((angle+t*.045+ringTurn)/wheelStep));
   cue.glassU=.5+.5*h
@@ -1166,7 +1228,7 @@ function showCut(t,dt){
  cue.seaPhase=passage ? .5+.5*h*cue.dir : -1;
  cue.thaw=cue.kind===3&&cue.source===3&&!reduced ? .5+.5*h : -1;
  cue.submerge=passage?starSea.dive(cue.seaPhase,cue.kind===2):0;
- if(passage?cue.submerge>=.59:cue.destination===3&&!reduced&&h>(cue.glassU>=0?.418:.466)){
+ if(passage?cue.submerge>=.59:cue.destination===3&&!reduced&&h>(cue.glassU>=0?.418:.24)){
   effects.hidden=projection.hidden=wheelSurface.hidden=true
  }else renderFlight(cue,t,dt,h);
  if(cue.glassU>=0&&!reduced)cue.iris=locketLens(cue,t);
@@ -1364,75 +1426,4 @@ function luminousThreads(ctx,k,u,t,power){
  if(k===0){
   // The top star descends along the axis shared by all of the opening skirts.
   const y=mix(-217+2*Math.sin(t),-4,lift);
-  luma(tide.frame[0]*lift,y+tide.frame[1]*lift,18-5*lift,1);luma(tide.frame[0]*lift,y+tide.frame[1]*lift,7,.99,white);
-  for(let j=0;j<4;j++){
-   
-   function furl(z){
-    const h=z*(.99-.038*j),first=onGarland(h);
-    const f=smooth((u-.036-.226*(1-h))/.57);
-    const rr=12+z*171+19*Math.sin(f*Math.PI),theta=j*Math.PI/2+armPitch(rr)+disc-3.1*(1-f);
-    const last=onArm(rr,theta);
-    const az=h*TAU*3.45+.1+a+f*3.8+j*.087;
-    const radius=10+167*h;
-    return [mix(radius*Math.cos(az),last[0],f),mix(first[1],last[1],f)]
-   }
-   silk(furl,j%2?ice:gold,.64-.058*j,.85,113);
-   const head=smooth((u-.06-.042*j)/.66);
-   const tip=furl(head);luma(...tip,6,.91,j%2?ice:gold);
-   for(let i=0;i<9;i++){let z=(head+i*.107)%1;luma(...furl(z),1.2+2.3* Math.sin(z*Math.PI),.71,white)}
-  }
- }else if(k===1||k===4){
-  for(const side of [-1,1]){
-   const bloom=smooth((u-.413)/.36);
-   const head=clamp((u-.20)/.59);
-   const arc=z=>{
-    const h=z*Math.PI,dest=lobes(z,side);
-    let x,y;
-    if(k===1){
-     const phi=-2.68+z*5.11+1.09*(u-.5),r=53+z*54;
-     x=side*(62+r*Math.cos(phi));y=-13+r*Math.sin(phi)+35*z;
-     const start=onArm(13+z*169,(side<0?Math.PI:0)+disc+armPitch(13+z*169)+.83*power);
-     const w=smooth((u-.11)/.34);
-     x=mix(start[0],x,w);y=mix(start[1],y,w)
-    }else{
-     const start=onGarland(z);
-     const w=smooth((u-.047-z*.21)/.29);
-     x=mix(start[0],side*(70*Math.sin(h*2+.35)*(1+Math.sin(h))+32*Math.sin(h)),w);
-     y=mix(start[1],-141*Math.cos(h),w)
-    }
-    return [mix(x,dest[0],bloom),mix(y,dest[1],bloom)]
-   };
-   silk(arc,gold,.52,1,104);
-   silk(z=>arc(clamp(head-z*.185)),white,.78,1.2,32);
-   luma(...arc(head),9,.94);luma(...arc(head),4.3,.91,white);
-   for(let i=0;i<14;i++)luma(...arc((head+i*.076)%1),1.5+1.6*Math.sin(i*1.3+u*14)**2,.69,ice)
-  }
- }else if(k===2){
-  for(let j=0;j<3;j++){
-   const wave=z=>{
-    const x=(z-.5)*485;
-    return [x,waterX(x)+j*(5*Math.sin(x*.041+u*9)+3)]
-   };
-   silk(wave,j===0?white:ice,j===0?.58:.24,1.15-j*.25,84);
-   for(let i=0;i<7;i++)luma(...wave((i*.148+j*.22+.4*u)%1),2+5*Math.sin(i+u*11)**6,.8,ice)
-  }
- }else if(k===3){
-  const trail=z=>onGarland(clamp(height+.27*(z-.25)));
-  silk(trail,gold,.91,1.55,87);
-  const tip=onGarland(clamp(height));luma(...tip,10,.95);luma(...tip,5,.97,white);
-  for(let i=0;i<15;i++)luma(...trail(i/15),1.7+3.1*(1-i/15),.68,ice);
-  const dock=smooth((u-.56)/.24);
-  if(dock>.0)luma(0,-217,18,dock)
- }else{
-  for(let j=0;j<4;j++){
-   const edge=z=>{
-    const az=disc+j*TAU/4+z*1.50+u*4;
-    const r=shell+8*Math.sin(az*4+9*u)+9*z;
-    return [r*Math.cos(az),r*Math.sin(az)*.94]
-   };
-   silk(edge,ice,.52,1);
-   silk(z=>edge(.65+.35*z),white,.55,.87,24);
-   luma(...edge(1),7,.89,j%2?gold:white)
-  }
- }
- // Flakes and plankton are carried by the same curr{% endraw %}
+  luma(tide.frame[0]*lift,y+tide.frame[1]*lift,18-5*lift,1);luma(tide.frame[0]*lift,y+tide.f{% endraw %}

@@ -1,4 +1,262 @@
-{% raw %}1, w, h, rng, !isSoft
+{% raw %}keCanvas(bw, bh);
+    if (!c) return null;
+    var g = c.getContext('2d');
+    g.setTransform(bw / w, 0, 0, bh / h, 0, 0);
+
+    var minDim = Math.min(w, h);
+    var clouds = [
+      { x: 0.04 * w, y: 0.06 * h, rx: 0.28 * minDim, ry: 0.24 * minDim, a: 0.085 },
+      { x: 0.96 * w, y: 0.07 * h, rx: 0.28 * minDim, ry: 0.24 * minDim, a: 0.082 },
+      { x: 0.05 * w, y: 0.94 * h, rx: 0.30 * minDim, ry: 0.26 * minDim, a: 0.095 },
+      { x: 0.95 * w, y: 0.93 * h, rx: 0.30 * minDim, ry: 0.26 * minDim, a: 0.090 },
+      { x: 0.00 * w, y: 0.42 * h, rx: 0.16 * minDim, ry: 0.30 * minDim, a: 0.062 },
+      { x: 1.00 * w, y: 0.56 * h, rx: 0.16 * minDim, ry: 0.30 * minDim, a: 0.062 },
+      { x: 0.22 * w, y: 0.00 * h, rx: 0.22 * minDim, ry: 0.10 * minDim, a: 0.048 },
+      { x: 0.78 * w, y: 1.00 * h, rx: 0.22 * minDim, ry: 0.11 * minDim, a: 0.050 }
+    ];
+
+    for (var i = 0; i < clouds.length; i++) {
+      var cl = clouds[i];
+      g.save();
+      g.translate(cl.x + (rng() - 0.5) * 10, cl.y + (rng() - 0.5) * 10);
+      g.scale(1, cl.ry / cl.rx);
+      var gr = g.createRadialGradient(0, 0, 0, 0, 0, cl.rx);
+      gr.addColorStop(0.0, 'rgba(186,218,242,' + cl.a.toFixed(4) + ')');
+      gr.addColorStop(0.55, 'rgba(170,206,236,' + (cl.a * 0.36).toFixed(4) + ')');
+      gr.addColorStop(1.0, 'rgba(170,206,236,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, cl.rx, 0, TWO_PI);
+      g.fill();
+      g.restore();
+    }
+    return c;
+  }
+
+  function buildFrostLayers(w, h, dpr, isSoft) {
+    initSprites();
+    var scale = computeBufferScale(w, h, dpr, isSoft);
+    var bufW = Math.max(1, Math.round(w * scale));
+    var bufH = Math.max(1, Math.round(h * scale));
+
+    cachedW = w;
+    cachedH = h;
+    cachedScale = scale;
+    cachedSoft = isSoft;
+    hasSize = true;
+    glints = [];
+
+    cornerCanvas = makeCanvas(bufW, bufH);
+    edgeCanvas = makeCanvas(bufW, bufH);
+    if (!cornerCanvas || !edgeCanvas) return;
+
+    var cCtx = cornerCanvas.getContext('2d');
+    var eCtx = edgeCanvas.getContext('2d');
+    cCtx.setTransform(scale, 0, 0, scale, 0, 0);
+    eCtx.setTransform(scale, 0, 0, scale, 0, 0);
+
+    var rng = createRng(20251225);
+    var minDim = Math.min(w, h);
+    var isLandscape = w > h * 1.15;
+    var cScale = clamp(minDim * 0.255, 86, 210);
+    var lwScale = clamp(minDim / 420, 0.88, 1.36);
+    var detailHero = isSoft ? 2 : 3;
+    var detailSub = isSoft ? 1 : 2;
+
+    // ---- Layer 1: Deep Corner Hoarfrost (cornerCanvas) ----
+    paintCornerMist(cCtx, w, h, minDim, rng);
+    var cornerBatch = createBatcher();
+
+    // Curated asymmetric corner fern bouquets respecting top logo/pills & bottom dock.
+    var cornerSpecs = [
+      // Top-left (gently frames whale logo without obscuring text)
+      {
+        x: -3, y: -3,
+        plumes: [
+          { a: 1.18, l: 1.06, curv: -0.26, sb: 0.10, sp: 0.27 },
+          { a: 0.72, l: 0.76, curv: 0.22, sb: -0.08, sp: 0.25 },
+          { a: 0.22, l: 0.84, curv: 0.18, sb: 0.06, sp: 0.24 },
+          { a: 1.38, l: 0.62, curv: -0.18, sb: 0.05, sp: 0.23 },
+          { a: 0.48, l: 0.50, curv: -0.15, sb: 0.04, sp: 0.26 }
+        ],
+        fans: [
+          { ox: 26, oy: 2, a: 1.15, sp: 1.1, l: 0.22 },
+          { ox: 2, oy: 30, a: 0.42, sp: 1.1, l: 0.25 }
+        ],
+        ext: [
+          { a: 0.94, l: 1.24, curv: -0.32, sb: 0.12, sp: 0.22 }
+        ]
+      },
+      // Top-right (sweeps gracefully down right edge & frames top pill)
+      {
+        x: w + 3, y: -3,
+        plumes: [
+          { a: Math.PI - 1.14, l: 1.10, curv: 0.28, sb: -0.09, sp: 0.27 },
+          { a: Math.PI - 0.68, l: 0.80, curv: -0.20, sb: 0.08, sp: 0.26 },
+          { a: Math.PI - 0.20, l: 0.82, curv: -0.16, sb: -0.06, sp: 0.23 },
+          { a: Math.PI - 1.36, l: 0.66, curv: 0.20, sb: -0.04, sp: 0.24 },
+          { a: Math.PI - 0.44, l: 0.48, curv: 0.14, sb: -0.04, sp: 0.25 }
+        ],
+        fans: [
+          { ox: -28, oy: 2, a: Math.PI - 1.15, sp: 1.1, l: 0.22 },
+          { ox: -2, oy: 28, a: Math.PI - 0.44, sp: 1.1, l: 0.26 }
+        ],
+        ext: [
+          { a: Math.PI - 0.88, l: 1.28, curv: 0.30, sb: -0.11, sp: 0.22 }
+        ]
+      },
+      // Bottom-left (lush sweeping winter fern curling up left margin)
+      {
+        x: -3, y: h + 3,
+        plumes: [
+          { a: -1.16, l: 1.18, curv: 0.28, sb: -0.10, sp: 0.28 },
+          { a: -0.74, l: 0.92, curv: -0.22, sb: 0.09, sp: 0.27 },
+          { a: -0.22, l: 0.90, curv: -0.18, sb: -0.06, sp: 0.24 },
+          { a: -1.38, l: 0.72, curv: 0.22, sb: -0.05, sp: 0.25 },
+          { a: -0.48, l: 0.58, curv: 0.16, sb: 0.05, sp: 0.26 }
+        ],
+        fans: [
+          { ox: 28, oy: -2, a: -1.10, sp: 1.15, l: 0.24 },
+          { ox: 2, oy: -34, a: -0.45, sp: 1.15, l: 0.28 }
+        ],
+        ext: [
+          { a: -0.94, l: 1.36, curv: 0.34, sb: -0.12, sp: 0.23 },
+          { a: -0.42, l: 1.08, curv: -0.26, sb: 0.08, sp: 0.20 }
+        ]
+      },
+      // Bottom-right (balanced asymmetry against bottom-left)
+      {
+        x: w + 3, y: h + 3,
+        plumes: [
+          { a: -Math.PI + 1.12, l: 1.14, curv: -0.26, sb: 0.11, sp: 0.28 },
+          { a: -Math.PI + 0.70, l: 0.88, curv: 0.24, sb: -0.08, sp: 0.26 },
+          { a: -Math.PI + 0.24, l: 0.92, curv: 0.18, sb: 0.05, sp: 0.24 },
+          { a: -Math.PI + 1.36, l: 0.68, curv: -0.20, sb: 0.05, sp: 0.24 },
+          { a: -Math.PI + 0.46, l: 0.56, curv: -0.15, sb: -0.04, sp: 0.25 }
+        ],
+        fans: [
+          { ox: -26, oy: -2, a: -Math.PI + 1.12, sp: 1.15, l: 0.24 },
+          { ox: -2, oy: -32, a: -Math.PI + 0.44, sp: 1.15, l: 0.27 }
+        ],
+        ext: [
+          { a: -Math.PI + 0.90, l: 1.32, curv: -0.32, sb: 0.10, sp: 0.23 },
+          { a: -Math.PI + 0.40, l: 1.05, curv: 0.24, sb: -0.08, sp: 0.20 }
+        ]
+      }
+    ];
+
+    var edgeBatch = createBatcher();
+
+    for (var ci = 0; ci < cornerSpecs.length; ci++) {
+      var cs = cornerSpecs[ci];
+      var cDirX = cs.x < w * 0.5 ? 1 : -1;
+      var cDirY = cs.y < h * 0.5 ? 1 : -1;
+      var rootOffsets = [
+        [0, 0.10],
+        [0.08, 0],
+        [0.18, 0],
+        [0, 0.22],
+        [0.03, 0.03]
+      ];
+      for (var pi = 0; pi < cs.plumes.length; pi++) {
+        var pm = cs.plumes[pi];
+        var ro = rootOffsets[pi] || [0, 0];
+        var pLen = cScale * pm.l * (0.94 + 0.12 * rng());
+        addFernPlume(
+          cornerBatch,
+          cs.x + cDirX * cScale * ro[0],
+          cs.y + cDirY * cScale * ro[1],
+          pm.a + (rng() - 0.5) * 0.07,
+          pLen,
+          pm.curv, pm.sb, pm.sp,
+          pi < 3 ? detailHero : detailSub,
+          0, w, h, rng, pi < 3
+        );
+      }
+      for (var fi = 0; fi < cs.fans.length; fi++) {
+        var fn = cs.fans[fi];
+        addIceFan(
+          cornerBatch,
+          cs.x + fn.ox, cs.y + fn.oy,
+          fn.a, fn.sp, cScale * fn.l,
+          isSoft ? 4 : 6, detailSub, rng
+        );
+      }
+      // Corner extension filigree goes on edgeCanvas so it dissolves inward-out first.
+      for (var ei = 0; ei < cs.ext.length; ei++) {
+        var ex = cs.ext[ei];
+        addFernPlume(
+          edgeBatch,
+          cs.x, cs.y,
+          ex.a + (rng() - 0.5) * 0.06,
+          cScale * ex.l,
+          ex.curv, ex.sb, ex.sp,
+          detailSub, 1, w, h, rng, true
+        );
+      }
+    }
+
+    flushBatcher(cCtx, cornerBatch, 1.0, lwScale);
+    paintRimeGrain(cCtx, w, h, isSoft ? 120 : 280, true, rng);
+
+    // ---- Layer 2: Edge Frost Plumes & Rim Filigree (edgeCanvas) ----
+    paintEdgeMist(eCtx, w, h, minDim, rng);
+
+    // Left & Right edge asymmetrical frost clusters.
+    var sideSlots = isSoft ? 3 : (isLandscape ? 4 : 5);
+    for (var sSide = 0; sSide < 2; sSide++) {
+      var isLeft = sSide === 0;
+      var ex0 = isLeft ? -2 : w + 2;
+      for (var si = 0; si < sideSlots; si++) {
+        var frac = (si + 0.5 + (rng() - 0.5) * 0.36) / sideSlots;
+        var ey0 = h * (0.17 + frac * 0.66);
+        var sweepUp = (si % 2 === 0) ? -1 : 1;
+        var baseA = isLeft
+          ? (sweepUp * (0.58 + 0.38 * rng()))
+          : (Math.PI - sweepUp * (0.58 + 0.38 * rng()));
+        var sLen = minDim * (0.085 + 0.055 * rng());
+        addFernPlume(
+          edgeBatch,
+          ex0, ey0,
+          baseA, sLen,
+          sweepUp * (isLeft ? 0.24 : -0.24) * (0.7 + 0.5 * rng()),
+          (rng() - 0.5) * 0.14,
+          0.26,
+          detailSub, 1, w, h, rng, true
+        );
+
+        // Secondary delicate companion spray near the same seam.
+        addIceFan(
+          edgeBatch,
+          ex0, ey0 + (rng() - 0.5) * 18,
+          isLeft ? (rng() - 0.5) * 0.9 : Math.PI + (rng() - 0.5) * 0.9,
+          1.25,
+          minDim * (0.042 + 0.028 * rng()),
+          isSoft ? 3 : 5, detailSub, rng
+        );
+      }
+    }
+
+    // Top & Bottom edges: subtle outer-third wisps + very shallow rim tufts, keeping center open.
+    var tbPositions = isLandscape ? [0.19, 0.31, 0.69, 0.81] : [0.23, 0.77];
+    for (var tb = 0; tb < 2; tb++) {
+      var isTop = tb === 0;
+      var ty0 = isTop ? -2 : h + 2;
+      for (var ti = 0; ti < tbPositions.length; ti++) {
+        var tx0 = w * (tbPositions[ti] + (rng() - 0.5) * 0.04);
+        var towardCorner = tbPositions[ti] < 0.5 ? -1 : 1;
+        var tAng = isTop
+          ? (Math.PI * 0.5 + towardCorner * (0.55 + 0.28 * rng()))
+          : (-Math.PI * 0.5 - towardCorner * (0.55 + 0.28 * rng()));
+        var tLen = minDim * (0.058 + 0.036 * rng());
+        addFernPlume(
+          edgeBatch,
+          tx0, ty0,
+          tAng, tLen,
+          towardCorner * (isTop ? -0.22 : 0.22),
+          (rng() - 0.5) * 0.10,
+          0.24,
+          detailSub, 1, w, h, rng, !isSoft
         );
       }
 
@@ -1314,215 +1572,4 @@ const winterGlass=(()=>{
  }
  // The aperture acts on all live layers underneath at once (including
  // WebGL). No pixel readback or additional copy of the scene is needed.
- const focus=document.createElement('div');
- focus.hidden=true;focus.id='rackFocus';focus.setAttribute('aria-hidden','true');
- document.querySelector('header').before(focus);
- let touchX=0,touchY=0;
- const windowPane=layer('frostWindow'),foreground=layer('wanderLight');
- let hand=0,tilt=0,sway=0,neutral=null,lastHand=-50;
- // Only use naturally delivered readings. Do not prompt for motion access;
- // on restricted browsers a short sweep across the glass gives the same light.
- if('ondeviceorientation' in window){
-  // A permission method may exist even when readings are already allowed.
-  // Never invoke it. With no samples this stays at zero and touch still works.
-  document.addEventListener('visibilitychange',()=>{neutral=null;tilt=0});
-  window.addEventListener('deviceorientation',e=>{
-   if(reduced||document.hidden||e.gamma==null||e.beta==null)return;
-   const angle=((window.screen?.orientation?.angle??window.orientation??0)+360)%360;
-   const reading=angle===90?e.beta:angle===270?-e.beta:angle===180?-e.gamma:e.gamma;
-   if(!Number.isFinite(reading))return;
-   if(!neutral||neutral.angle!==angle)neutral={angle,x:reading};
-   tilt=Math.tanh((reading-neutral.x)/8)
-  },{passive:true})
- }
- function gesture(e){
-  lastHand=clock;hand=clamp(e.clientX/Math.max(1,W))*2-1;
-  lastActivity=clock;
-  if(!journey&&visibleMode===0&&e.target===canvas&&(e.type==='pointerdown'||e.buttons===1||(e.pointerType==='touch'&&pointer&&e.pointerId===pointer.id))){
-   if(veil>.008||clock-opening<2.12){
-    if(!Number.isFinite(meltAt))meltAt=clock;
-    touchX=e.clientX;touchY=e.clientY;frost.touch(touchX,touchY,clock)
-   }
-  }
- }
- let opening=-10,meltAt=Infinity,veil=0,lastActivity=0,quiet=0;
- document.addEventListener('pointerdown',gesture,{passive:true,capture:true});
- document.addEventListener('pointermove',gesture,{passive:true,capture:true});
- document.addEventListener('keydown',()=>{lastActivity=clock;hand=0},{passive:true});
- function reveal(t,age,level){
-  const warm=t-meltAt;
-  const rack=level*(1-smooth((age-.96)/1.12))*(1-smooth((warm-.08)/.84));
-  if(rack<.006||economy){if(!focus.hidden)focus.hidden=true;return}
-  if(focus.hidden)focus.hidden=false;
-  const star=fallingLight.stamp===t;
-  const x=warm>=0?touchX:star?fallingLight.x:cx;
-  const y=warm>=0?touchY:star?fallingLight.y:cy;
-  const radius=warm>=0?31+.64*Math.hypot(W,H)*smooth(warm/.90):unit*(19+96*smooth(age/1.27));
-  const f=(warm>=0?54:118)*Math.min(1.6,unit);
-  const mask='radial-gradient(circle at '+Math.round(x)+'px '+Math.round(y)+'px,transparent '+Math.round(radius)+'px,#000 '+Math.round(radius+f)+'px)';
-  focus.style.webkitMaskImage=mask;
-  focus.style.maskImage=mask;
-  focus.style.opacity=String(rack*.9)
- }
- function breath(t,dt){
-  if(start!==opening){
-   opening=start;lastActivity=t;quiet=0;meltAt=Infinity;frost.reset()
-  }
-  const tree=visibleMode===0&&!journey&&selected===0&&!stage.classList.contains('clean');
-  const age=t-opening;
-  const leaving=journey?.source===0&&!reduced?1-smooth((journey.progress||0)/.18):0;
-  const level=(tree||leaving)&&!reduced?(tree?1:leaving)*(1-smooth((age-1.16)/2.18))*(1-smooth((t-meltAt)/1.48)):0;
-  if(!tree)lastActivity=t;
-  reveal(t,age,level);
-  const idle=tree&&!guide&&!reduced&&!pointer&&t-lastActivity>15&&stage.classList.contains('rest');
-  if(idle&&quiet<.01){frost.reset();meltAt=Infinity}
-  quiet+=((idle?.245:0)-quiet)*(1-Math.exp(-dt*(idle?.54:2.96)));
-  veil=Math.max(level,quiet*(tree?1:leaving));
-  const ctx=windowPane(veil>.007);
-  if(!ctx)return;
-  ctx.save();frost.draw(ctx,W,H,t,veil,economy);ctx.restore()
- }
- let drop=null,lastBead=-10;
- const pigment=rgb=>'#'+rgb.map(c=>Math.round(65+188*clamp(c)).toString(16).padStart(2,'0')).join('');
- function descend(c,cue,t){
-  if(reduced)return;
-  // One reflected point leaves the selected print, meets the frozen
-  // lake, and remains visible until the ornament can receive it.
-  const u=cue.thaw,from=cue.ember;
-  if(!from.tints)from.tints=from.shade.map(pigment);
-  const [glass,light]=from.tints;
-  const dx=(from.x*W-cx)/unit,dy=(from.y*H-cy)/unit;
-  const start=.053+.333*(1-from.y);
-  const landing=Math.max(.345,start+.146);
-  const v=clamp((u-start+.015)/(landing+.015-start)),s=smooth(v);
-  const wake=smooth((u-start+.064)/.079);
-  if(wake<.003)return;
-  const path=r=>{
-   r=clamp(r);const w=smooth(r),wave=Math.sin(Math.PI*r);
-   return [mix(dx,-74,w)+wave*(dx<-74?52:-48)*Math.sin(4.12*r),
-      mix(dy,243,w)-wave*(29+25*r)]
-  };
-  const [x,y]=path(v),strike=Math.exp(-(((u-landing)/.046)**2));
-  c.save();c.translate(cx,cy);c.scale(unit,unit);
-  c.globalCompositeOperation='screen';
-  if(v>0&&v<1){
-   for(let j=(economy?10:20);j>=1;j--){
-    const d=j/(economy?10:20);
-    const [px,py]=path(v-d*.33);
-    const l=Math.sin(Math.PI*v)*(1-d)*.92;
-    lensLight(c,px,py,12-d*6,j%3?glass:light,.76*l);
-    if(j%4===0)pin(c,px,py,1.75+1.22*d,l,light)
-   }
-  }
-  const lag=clamp((u-landing+.052)/.46);
-  if(lag>0&&lag<1){
-   const pulse=Math.sin(Math.PI*lag)**.7;
-   c.save();c.translate(-74,243);c.scale(1,.163);
-   lensLight(c,0,0,166,glass,pulse*.67);
-   for(let k=0;k<3;k++){
-    const z=clamp((lag-.14*k)/.66);if(z===0||z===1)continue;
-    const r=7+(89-9*k)*(1-(1-z)**2);
-    c.strokeStyle=k%2?glass:'#eeffff';c.lineWidth=1.94-z;
-    for(let j=0;j<6;j++){
-     const a=j*1.0472+.23*k+z*.52;
-     c.globalAlpha=pulse*(1-z)*(.61+.29*Math.sin(3*j+u*21));
-     c.beginPath();c.arc(0,0,r,a,a+.43+.32*Math.cos(3*j+u*13));c.stroke()
-    }
-   }
-   c.restore()
-  }
-  const r=4+2*Math.sin(v*Math.PI)+strike*5.48;
-  c.save();c.translate(x,y);
-  lensLight(c,0,0,52+strike*43,glass,wake*(.41+.43*strike));
-  if(strike>.03)snowJewel(c,9+27*strike,.91+u*3.1,strike*.85,false);
-  c.globalAlpha=.74*wake;c.lineWidth=1.1;c.strokeStyle=light;
-  c.beginPath();c.arc(0,0,r+.72,0,TAU);c.stroke();
-  pin(c,0,0,r+2.5*(1-s),wake*(1-.48*s+.24*strike),light);
-  c.restore();c.restore();
-  if(u>.77)lastBead=t
- }
- function receive(t){
-  // Wait until the *actual* landing, even after a reset or rapid retarget.
-  if(journey||visibleMode!==0||selected!==0){drop=null;return}
-  const gift=album.takeLight();
-  if(!gift||(guide&&guide.part<7))return;
-  const shade=gift.map(pigment);
-  const j=wrapPose(Math.round((angle+(t+(reduced?0:1.48))*.045+ringTurn)/wheelStep));
-  drop={born:t,j,shade,landed:false,joined:!reduced&&t-lastBead<.26}
- }
- function carry(c,t){
-  const age=t-drop.born,j=drop.j,[sky,water]=drop.shade;
-  if(age>(reduced?1.26:3.86)){drop=null;return}
-  const orbit=angle+t*.045+ringTurn,place=wheelPlace(orbit-j*wheelStep);
-  const p=glassSeat(j,place,t),u=reduced?1:clamp(age/1.32);
-  const a=smooth(u),s=Math.sin(u*Math.PI),tail=reduced?1-smooth((age-.45)/.81):1-smooth((age-1.7)/2.16);
-  const fall=tail*smooth((place.z+.08)/.5)*(drop.joined ? .66+.34*smooth(age/.25) : smooth(age/.25));
-  if(fall<=.002)return;
-  c.save();c.translate(cx,cy);c.scale(unit,unit);
-  const x=mix(-74,p.x,a)+21*s*Math.sin(u*6.9),y=mix(243,p.y,a)-10*s;
-  const r=mix(5,p.r*.94,a)+4*s;
-  if(!reduced&&u<1){
-   // The glint lifts off a reflected pool on the actual ice plane.
-   // Only the ornament travels with it, never a copy of the photo.
-   c.save();c.globalCompositeOperation='screen';
-   c.translate(-74,240);c.scale(1,.19);
-   lensLight(c,0,0,77+42*u,sky,fall*(1-a));
-   c.lineWidth=1.86;c.strokeStyle=water;
-   for(let i=0;i<2;i++){
-    const q=clamp((u-i*.19)/.80);
-    if(q===0||q===1)continue;
-    c.globalAlpha=.81*fall*Math.sin(Math.PI*q);
-    c.beginPath();c.arc(0,0,5+65*q,0,TAU);c.stroke()
-   }
-   c.restore();
-   c.save();c.globalCompositeOperation='lighter';
-   for(let i=1;i<12;i++){
-    const q=u-i*.025;
-    if(q<=0)break;
-    const a=smooth(q),wav=Math.sin(q*Math.PI);
-    const px=mix(-74,p.x,a)+21*wav*Math.sin(q*6.9);
-    const py=mix(243,p.y,a)-10*wav;
-    const b=(1-i/12)*fall*s;
-    lensLight(c,px,py,8+i%3,water,b*.84);
-    if(i%4===1)pin(c,px+4*Math.cos(i*2),py+2,2.14,b,sky)
-   }
-   c.restore()
-  }
-  c.save();c.translate(x,y);
-  c.globalCompositeOperation='screen';
-  const contact=reduced?0:Math.exp(-(((age-1.36)/.22)**2));
-  lensLight(c,0,0,r*(3.15+1.5*contact),water,(.43+.24*s+.20*contact)*fall);
-  const glass=c.createLinearGradient(0,-r,0,r);
-  for(const [k,z] of [[0,sky+'b8'],[.47,sky+'18'],[.72,water+'36'],[1,water+'d9']])glass.addColorStop(k,z);
-  c.globalAlpha=fall*(1-.56*smooth((age-1.29)/.42));c.fillStyle=glass;c.beginPath();c.arc(0,0,r,0,TAU);c.fill();
-  c.lineWidth=1.26;c.strokeStyle=sky;c.stroke();
-  const turn=-2.39+(reduced?0:smooth((age-1.16)/1.06)*3.92);
-  pin(c,.96*r*Math.cos(turn),.96*r*Math.sin(turn),3.8+contact*5.2,fall,sky);
-  if(contact>.01){
-   c.globalAlpha=fall*.77*contact;c.lineWidth=1.52;c.strokeStyle=water;
-   c.beginPath();c.arc(0,0,r*(1.06+.48*smooth((age-1.19)/.63)),0,TAU);c.stroke()
-  }
-  c.restore();
-  if(u===1&&!drop.landed){
-   drop.landed=true;
-   if(!reduced){kickOrnament(40+j);touchNote(0,p.x,38)}
-  }
-  if(!reduced){
-   c.globalCompositeOperation='lighter';
-   // Travel from the locket to its two neighbours on the real carousel.
-   for(let d of [-1,1])for(let k=0;k<16;k++){
-    const f=clamp((age-1.28-.017*k)/1.29);
-    if(!f||f===1)continue;
-    const q=wheelPlace(orbit-(j+d*f*2.1)*wheelStep);
-    const Y=q.foot-q.scale*(57.6-3.1*(1-Math.cos(f*TAU*2.1)));
-    const opacity=Math.sin(Math.PI*f)*fall*(1-k/17)*smooth(q.z/.39);
-    pin(c,mix(p.x,q.x,smooth(f/.18)),mix(y,Y,smooth(f/.18)),k?2.18:5.33,opacity,k%2?sky:water)
-   }
-  }
-  c.restore()
- }
- function tick(t,dt){
-  if(!W||!H)return;
-  const recent=1-smooth((t-lastHand-.36)/1.76);
-  const target=reduced?0:mix(tilt,hand,recent);
-  s{% endraw %}
+ con{% endraw %}

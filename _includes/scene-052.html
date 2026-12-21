@@ -158,31 +158,38 @@ function ribbon(t,o,l,c){
  g.restore();g.globalAlpha=1
 }
 // A cut-gold crown, with a transparent enamel core and a slowly rotating setting.
-function crown(o,t){
+function crown(o,t,ignite=0){
  const power=smooth((o-.70)/.30);
- if(!power)return;
+ if(!power&&ignite<.005)return;
  const beat=musicPulse();
+ const shine=Math.max(power,ignite*.55);
  g.save();g.translate(0,-217+2*Math.sin(t));
- g.globalAlpha=power;
+ g.globalAlpha=shine;
  g.save();g.globalCompositeOperation='lighter';
- lensLight(g,0,0,124,'#ffa640',power*(.68+.18*beat));g.restore();
- glow(0,0,78,'#f6b76e',.88+.12*beat);
- g.save();g.scale(1,.046);glow(0,0,88,'#ffe1a8',.8);g.restore();
+ lensLight(g,0,0,124+38*ignite,'#ffa640',shine*(.68+.18*beat+.32*ignite));
+ if(ignite>.01){
+  lensLight(g,0,0,76+34*ignite,liveColors[0],ignite*.42);
+  g.save();g.scale(1,.052);lensLight(g,0,0,156+44*ignite,'#ffefc8',ignite*.62);g.restore();
+  g.save();g.scale(.052,1);lensLight(g,0,0,92+26*ignite,'#dff9ff',ignite*.44);g.restore();
+ }
+ g.restore();
+ glow(0,0,78+16*ignite,'#f6b76e',.88+.12*beat+.18*ignite);
+ g.save();g.scale(1,.046);glow(0,0,88+22*ignite,'#ffe1a8',.8+.2*ignite);g.restore();
  g.save();g.rotate(-t*.164);
  for(let j=0;j<32;j++){
-  const long=j%4===0,r=long?35:28;
-  g.globalAlpha=power*(long?.68:.35);g.lineWidth=long?.72:.49;g.strokeStyle='#fae1aa';
+  const long=j%4===0,r=(long?35:28)+ignite*(long?7:3);
+  g.globalAlpha=shine*(long?.68:.35);g.lineWidth=long?.72:.49;g.strokeStyle='#fae1aa';
   g.beginPath();g.moveTo(0,-24);g.lineTo(0,-r);g.stroke();g.rotate(TAU/32)
  }
  g.restore();
- g.rotate(.092*Math.sin(t*.7));g.globalAlpha=power;
+ g.rotate(.092*Math.sin(t*.7));g.globalAlpha=Math.max(power,ignite*.35);
  for(let j=0;j<5;j++){
   const a=-Math.PI/2+j*TAU/5,b=a+TAU/10,c=a-TAU/10;
   const tip=[Math.cos(a)*25,Math.sin(a)*25],p=[Math.cos(c)*10,Math.sin(c)*10],q=[Math.cos(b)*10,Math.sin(b)*10];
   path('M0 0L'+p+'L'+tip+'Z',gradient(-23,21,['#ffecc3','#ffdf99','#b57543']),'#ffe3b5',.4);
   path('M0 0L'+tip+'L'+q+'Z',j%2?'#ffe7b2':'#fffcda','#fffae5',.45);
  }
- ellipse(0,0,5.2,5.2,'#fff7d9');glow(0,0,14,'#fff8db',1);g.restore()
+ ellipse(0,0,5.2+1.2*ignite,5.2+1.2*ignite,'#fff7d9');glow(0,0,14+10*ignite,'#fff8db',1);g.restore()
 }
 // Warm lamps and icy edges move over the scallops, rather than over the whole cone.
 function crownLights(t,o,colors){
@@ -478,11 +485,4 @@ function starHalo(t,amount,colors){
   // At contact, meet along the two tips with a clear gap for the pink
   // centre. The face of each crystal catches a different side light.
   const size=mix(1+.05*motion*side*Math.sin(hover+steering.heart)+.08*jump,duet.mode===2?.592:.624,touch);
-  const roll=mix(motion*side*(.19*Math.sin(t*.73+side)+.15*hop.turn*react+tilt)+(duet.mode?starPose.tilt:0),-side*(Math.PI/6-.04),touch);
-  const lean=motion*(.24*Math.sin(t*1.13+side)+tilt*.96+side*jump*.26)*(1-.64*touch);
-  const pitch=motion*(.21*Math.cos(t*.73+side)+side*.12)*(1-.77*touch);
-  g.save();g.translate(d,up);g.scale(size,size);
-  cutStar(t,side,roll,lean,pitch,signal*.37+jump*.52+duet.meet*.46,amount);
-  g.restore();
-  hotspots.push({x:d*Math.cos(angle)-up*Math.sin(angle),y:y+up*Math.cos(angle)+d*Math.sin(angle),
-                 r:Math.max(33*size,Math.min(38,22/uni{% endraw %}
+  const roll=mix(motion*side*(.19*Math.sin(t*.73+side)+.15*hop.turn*react+tilt)+(duet.mode?starPose.tilt:0),-side*(Math.PI/6-.0{% endraw %}
